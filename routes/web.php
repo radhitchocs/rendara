@@ -1,9 +1,44 @@
 <?php
 
 use App\Actions\ExpirePendingRentals;
+use App\Http\Controllers\BookingController;
+use App\Http\Controllers\BookingStatusController;
+use App\Http\Controllers\LandingController;
+use App\Http\Controllers\VehicleController;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Web Routes - Sistem Rental Kendaraan Rendara
+|--------------------------------------------------------------------------
+*/
+
+// Landing Page
+Route::get('/', [LandingController::class, 'index'])->name('home');
+
+// Katalog Armada & Detail
+Route::get('/armada', [VehicleController::class, 'index'])->name('vehicles.index');
+Route::get('/armada/{vehicle}', [VehicleController::class, 'show'])->name('vehicles.show');
+
+// Alur Booking Online (Rate limited: 10 per menit)
+Route::get('/booking', [BookingController::class, 'create'])->name('booking.create');
+Route::post('/booking', [BookingController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('booking.store');
+
+// Instruksi Pembayaran & Upload Bukti Transfer (Rate limited: 10 per menit)
+Route::get('/booking/{code}/pembayaran', [BookingController::class, 'payment'])->name('booking.payment');
+Route::post('/booking/{code}/pembayaran', [BookingController::class, 'uploadProof'])
+    ->middleware('throttle:10,1')
+    ->name('booking.upload-proof');
+
+// Cek Status Booking Pelanggan (Rate limited: 15 per menit)
+Route::get('/cek-booking', [BookingStatusController::class, 'index'])->name('booking.status');
+Route::post('/cek-booking', [BookingStatusController::class, 'check'])
+    ->middleware('throttle:15,1')
+    ->name('booking.status.check');
 
 // External Cron Webhook Endpoint (Token Protected)
 Route::match(['get', 'post'], '/cron/expire-pending', function (Request $request, ExpirePendingRentals $action) {
@@ -22,7 +57,3 @@ Route::match(['get', 'post'], '/cron/expire-pending', function (Request $request
         'message' => "Proses kedaluwarsa selesai. {$count} rental dibatalkan.",
     ]);
 })->withoutMiddleware([VerifyCsrfToken::class]);
-
-Route::get('/', function () {
-    return view('welcome');
-});
