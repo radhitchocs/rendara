@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" width="100%" height="100%" fill="none">
+  <rect width="400" height="240" fill="#1E293B" rx="12"/>
+  <path d="M70 150 L110 100 L230 100 L280 130 L330 130 C340 130 350 140 350 150 L350 165 C350 170 345 175 340 175 L320 175 C320 160 305 150 290 150 C275 150 260 160 260 175 L140 175 C140 160 125 150 110 150 C95 150 80 160 80 175 L60 175 C55 175 50 170 50 165 L50 150 C50 145 55 140 60 140 Z" fill="#334155"/>
+  <path d="M120 108 L220 108 L265 132 L120 132 Z" fill="#475569"/>
+  <circle cx="110" cy="175" r="22" fill="#0F172A" stroke="#64748B" stroke-width="4"/>
+  <circle cx="110" cy="175" r="10" fill="#CBD5E1"/>
+  <circle cx="290" cy="175" r="22" fill="#0F172A" stroke="#64748B" stroke-width="4"/>
+  <circle cx="290" cy="175" r="10" fill="#CBD5E1"/>
+  <text x="200" y="215" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="14" font-weight="600" text-anchor="middle">RENDARA VEHICLE</text>
+</svg>
