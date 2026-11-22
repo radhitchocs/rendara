@@ -16,7 +16,7 @@ class CustomerFactory extends Factory
             'name' => fake()->name(),
             'phone' => '08'.fake()->numerify('##########'),
             'email' => fake()->safeEmail(),
-            'nik' => fake()->unique()->numerify('317101############'),
+            'nik' => fake()->unique()->numerify('317101##########'),
             'driver_license_no' => fake()->optional(0.8)->numerify('############'),
             'address' => fake()->address(),
         ];
