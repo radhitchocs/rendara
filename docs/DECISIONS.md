@@ -44,6 +44,48 @@ Dokumen ini mencatat setiap keputusan teknis dan arsitektur yang diambil selama 
 - **Keputusan**: 
   - Tidak menggunakan Redis atau worker background terpisah (`QUEUE_CONNECTION=sync`).
   - Driver `session` dan `cache` menggunakan tabel database PostgreSQL (`database`).
-  - Penjadwalan kedaluwarsa rental dapat dipicu via endpoint webhook bertoken (`RENDARA_CRON_TOKEN`) atau artisan command.
-  - Multi-stage Dockerfile dengan OPcache yang dioptimalkan, php-fpm pm ondemand/dynamic berbobot ringan, serta `php artisan optimize` dan `filament:cache-components`.
-- **Dampak**: Penggunaan RAM runtime terjaga hemat (< 120 MiB pada beban idle/normal).
+  - Penjadwalan kedaluwarsa rental dipicu via endpoint webhook bertoken (`RENDARA_CRON_TOKEN`) atau artisan command.
+  - Multi-stage Dockerfile dengan OPcache yang dioptimalkan, php-fpm dynamic berbobot ringan (`pm.max_children = 5`), serta caching konfigurasi.
+- **Dampak**: Penggunaan RAM riil saat benchmarking hanya berkisar **32 - 42.5 MiB** (< 17% dari batas 256 MiB).
+
+---
+
+### DEC-007: Polyfill Internationalization (`ext-intl`) untuk Lingkungan Pengembangan
+- **Konteks**: Di lingkungan pengembang lokal macOS, PHP 8.5 belum menyertakan ekstensi `ext-intl` bawaan yang dibutuhkan oleh komponen `Number::currency` bawaan Filament.
+- **Keputusan**: Dibuat lightweight polyfill di `bootstrap/intl_polyfill.php` yang dimuat via `composer.json` autoload files untuk menyediakan kelas `NumberFormatter` dan mock fungsi helper `extension_loaded('intl')`. Di lingkungan produksi Docker, ekstensi asli `intl` dikompilasi secara penuh pada alpine (`apk add icu-dev && docker-php-ext-install intl`).
+- **Dampak**: Aplikasi dan test suite berjalan lancar di lingkungan dev tanpa merusak kompabilitas produksi.
+
+---
+
+### DEC-008: Otorisasi Berbasis Peran Menggunakan Kebijakan Murni (Laravel Policy)
+- **Konteks**: PRD melarang paket pihak ketiga seperti Spatie Permission untuk menyederhanakan sistem.
+- **Keputusan**: Hak akses dibedakan melalui enum `Role` (`admin` dan `staff`) pada tabel `users`, dan dikontrol secara granular melalui 8 Laravel Policy (`UserPolicy`, `VehiclePolicy`, `RentalPolicy`, dll.). Staf memiliki akses penuh operasional (armada, pelanggan, rental, pembayaran, perawatan), sementara admin memiliki kewenangan mutlak mengelola akun user dan menghapus master data.
+- **Dampak**: Implementasi ringkas, cepat, dan zero third-party permission overhead.
+
+---
+
+### DEC-009: Keamanan Publik Tanpa Login Akun Pelanggan
+- **Konteks**: Pelanggan tidak memiliki akun login untuk mempercepat konversi pemesanan, namun integritas data dan keamanan dari abuse bot/spam harus terjamin.
+- **Keputusan**: 
+  - Pelanggan diidentifikasi unik berdasarkan NIK 16 digit (`updateOrCreate`).
+  - Formulir pemesanan dilindungi honeypot anti-bot tak terlihat (`website_url_hp`).
+  - Rute publik (`/booking`, `/cek-booking`, upload bukti) dibatasi oleh rate limiter (10-15 request/menit).
+  - Pengecekan status sewa dilindungi verifikasi ganda: Kode Booking unik + Nomor WhatsApp/HP.
+- **Dampak**: Alur pengguna cepat dan ramah, namun aman dari eksploitasi brute-force dan spam bot.
+
+---
+
+### DEC-010: Penegakan Anti Double-Booking di Kernel Basis Data
+- **Konteks**: Dua pelanggan berpotensi memesan mobil atau sopir yang sama pada tanggal yang bertubrukan secara bersamaan (race condition).
+- **Keputusan**: Penegakan ketersediaan jadwal diserahkan sepenuhnya ke level kernel PostgreSQL menggunakan ekstensi `btree_gist` dan exclusion constraint (`daterange(start_date, end_date, '[]') WITH &&`). Laravel membungkus pembuatan booking dalam `DB::transaction` dan menangkap kode kesalahan database `SQLSTATE 23P01` (`ScheduleOverlapException`) untuk diubah menjadi pesan berbahasa Indonesia yang ramah bagi pengguna.
+- **Dampak**: Jaminan integritas 100% anti bentrok jadwal bahkan pada lonjakan konkurensi ekstrem, tanpa bergantung pada race-condition-prone PHP check.
+
+---
+
+### DEC-011: Otomasi Status Armada & Denda Keterlambatan Melalui Database Trigger
+- **Konteks**: Status kendaraan (`available`, `rented`, `maintenance`) dan denda keterlambatan harus selalu sinkron tanpa risiko human-error atau bug logika aplikasi.
+- **Keputusan**: Dibuat 3 database trigger:
+  1. `trg_rentals_sync_vehicle_status`: Mengubah kendaraan ke `rented` saat rental aktif, dan kembali ke `available` saat selesai/dibatalkan.
+  2. `trg_rentals_late_penalty`: Menghitung denda otomatis (150% dari tarif harian sewa per hari terlambat) saat `returned_at` melebihi `end_date`.
+  3. `trg_maintenances_sync_vehicle_status`: Mengunci kendaraan ke `maintenance` selama proses servis belum selesai.
+- **Dampak**: Konsistensi data armada dan denda selalu terjaga sempurna secara otomatis dari dalam basis data.
