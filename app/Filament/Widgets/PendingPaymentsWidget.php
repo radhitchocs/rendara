@@ -21,12 +21,17 @@ class PendingPaymentsWidget extends BaseWidget
 
     public function table(Table $table): Table
     {
+        $user = auth()->user();
+        $query = Payment::query()
+            ->where('status', PaymentStatus::Pending);
+
+        if ($user && $user->isPartner()) {
+            $query->whereHas('rental.vehicle', fn ($q) => $q->where('partner_id', $user->partner_id));
+        }
+
         return $table
             ->query(
-                Payment::query()
-                    ->where('status', PaymentStatus::Pending)
-                    ->latest()
-                    ->take(5)
+                $query->latest()->take(5)
             )
             ->columns([
                 TextColumn::make('rental.booking_code')

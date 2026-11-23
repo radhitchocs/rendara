@@ -10,11 +10,13 @@ use App\Enums\PaymentType;
 use App\Enums\RentalStatus;
 use App\Enums\Role;
 use App\Enums\VehicleStatus;
+use App\Filament\Resources\PartnerResource;
 use App\Filament\Resources\PaymentResource;
 use App\Filament\Resources\RentalResource;
 use App\Filament\Resources\UserResource;
 use App\Filament\Resources\VehicleResource;
 use App\Models\Customer;
+use App\Models\Partner;
 use App\Models\Payment;
 use App\Models\Rental;
 use App\Models\User;
@@ -39,12 +41,22 @@ beforeEach(function () {
         'role' => Role::Staff,
     ]);
 
+    $this->partner = Partner::factory()->create([
+        'name' => 'Mitra Alfa Rent',
+    ]);
+
+    $this->partnerUser = User::factory()->partner($this->partner)->create([
+        'name' => 'Staff Mitra Alfa',
+        'email' => 'partner.alfa@rendara.test',
+    ]);
+
     $this->category = VehicleCategory::create([
         'name' => 'MPV Test',
         'slug' => 'mpv-test',
     ]);
 
     $this->vehicle = Vehicle::create([
+        'partner_id' => $this->partner->id,
         'category_id' => $this->category->id,
         'plate_number' => 'B 1234 FLM',
         'brand' => 'Toyota',
@@ -70,7 +82,7 @@ test('unauthenticated visitors are redirected to admin login', function () {
     $response->assertRedirect('/admin/login');
 });
 
-test('admin can access dashboard and all resources including users', function () {
+test('admin can access dashboard and all resources including users and partners', function () {
     $this->actingAs($this->admin);
 
     $this->get('/admin')->assertSuccessful();
@@ -78,9 +90,10 @@ test('admin can access dashboard and all resources including users', function ()
     $this->get(RentalResource::getUrl('index'))->assertSuccessful();
     $this->get(PaymentResource::getUrl('index'))->assertSuccessful();
     $this->get(UserResource::getUrl('index'))->assertSuccessful();
+    $this->get(PartnerResource::getUrl('index'))->assertSuccessful();
 });
 
-test('staff can access operational resources but is forbidden from user management', function () {
+test('staff can access operational resources but is forbidden from user and partner management', function () {
     $this->actingAs($this->staff);
 
     $this->get('/admin')->assertSuccessful();
@@ -88,8 +101,39 @@ test('staff can access operational resources but is forbidden from user manageme
     $this->get(RentalResource::getUrl('index'))->assertSuccessful();
     $this->get(PaymentResource::getUrl('index'))->assertSuccessful();
 
-    // Staff cannot access UserResource per UserPolicy
+    // Staff cannot access UserResource per UserPolicy and PartnerResource per PartnerPolicy
     $this->get(UserResource::getUrl('index'))->assertForbidden();
+    $this->get(PartnerResource::getUrl('index'))->assertForbidden();
+});
+
+test('partner staff can access operational resources but is forbidden from user and partner management', function () {
+    $this->actingAs($this->partnerUser);
+
+    $this->get('/admin')->assertSuccessful();
+    $this->get(VehicleResource::getUrl('index'))->assertSuccessful();
+    $this->get(RentalResource::getUrl('index'))->assertSuccessful();
+    $this->get(PaymentResource::getUrl('index'))->assertSuccessful();
+
+    $this->get(UserResource::getUrl('index'))->assertForbidden();
+    $this->get(PartnerResource::getUrl('index'))->assertForbidden();
+});
+
+test('resource eloquent query scopes records to authenticated partner', function () {
+    $otherPartner = Partner::factory()->create(['name' => 'Mitra Beta']);
+    $otherVehicle = Vehicle::factory()->create(['partner_id' => $otherPartner->id]);
+
+    // When logged in as partnerUser (Mitra Alfa)
+    $this->actingAs($this->partnerUser);
+
+    $vehicles = VehicleResource::getEloquentQuery()->pluck('id')->all();
+    expect($vehicles)->toContain($this->vehicle->id);
+    expect($vehicles)->not->toContain($otherVehicle->id);
+
+    // When logged in as Admin, can see both
+    $this->actingAs($this->admin);
+    $adminVehicles = VehicleResource::getEloquentQuery()->pluck('id')->all();
+    expect($adminVehicles)->toContain($this->vehicle->id);
+    expect($adminVehicles)->toContain($otherVehicle->id);
 });
 
 test('start rental action transitions status and syncs vehicle to rented', function () {

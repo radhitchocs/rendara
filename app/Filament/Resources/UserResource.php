@@ -9,6 +9,7 @@ use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
+use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
@@ -59,9 +60,24 @@ class UserResource extends Resource
                             ->label('Peran / Hak Akses')
                             ->options([
                                 Role::Admin->value => 'Admin (Akses Penuh)',
-                                Role::Staff->value => 'Staff (Operasional)',
+                                Role::Staff->value => 'Staff (Operasional Rendara)',
+                                Role::Partner->value => 'Staff Mitra (Operasional Mitra)',
                             ])
+                            ->live()
+                            ->afterStateUpdated(function ($state, Set $set) {
+                                if ($state !== Role::Partner->value) {
+                                    $set('partner_id', null);
+                                }
+                            })
                             ->required(),
+
+                        Select::make('partner_id')
+                            ->label('Mitra Rental')
+                            ->relationship('partner', 'name')
+                            ->searchable()
+                            ->preload()
+                            ->required(fn ($get) => $get('role') === Role::Partner->value)
+                            ->visible(fn ($get) => $get('role') === Role::Partner->value),
                     ])->columns(2),
             ]);
     }
@@ -86,6 +102,11 @@ class UserResource extends Resource
                     ->badge()
                     ->formatStateUsing(fn ($state) => $state instanceof Role ? $state->label() : Role::from($state)->label())
                     ->color(fn ($state) => $state instanceof Role ? $state->color() : Role::from($state)->color())
+                    ->sortable(),
+
+                TextColumn::make('partner.name')
+                    ->label('Mitra')
+                    ->placeholder('-')
                     ->sortable(),
 
                 TextColumn::make('created_at')

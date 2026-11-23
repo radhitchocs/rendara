@@ -19,12 +19,18 @@ class TodayDueRentalsWidget extends BaseWidget
 
     public function table(Table $table): Table
     {
+        $user = auth()->user();
+        $query = Rental::query()
+            ->where('status', RentalStatus::Active)
+            ->where('end_date', '<=', Carbon::today());
+
+        if ($user && $user->isPartner()) {
+            $query->whereHas('vehicle', fn ($q) => $q->where('partner_id', $user->partner_id));
+        }
+
         return $table
             ->query(
-                Rental::query()
-                    ->where('status', RentalStatus::Active)
-                    ->where('end_date', '<=', Carbon::today())
-                    ->orderBy('end_date')
+                $query->orderBy('end_date')
             )
             ->columns([
                 TextColumn::make('booking_code')

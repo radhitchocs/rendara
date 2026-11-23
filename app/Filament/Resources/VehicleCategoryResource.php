@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources;
 
+use App\Enums\VehicleType;
 use App\Filament\Resources\VehicleCategoryResource\Pages;
 use App\Models\VehicleCategory;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Forms\Set;
@@ -40,10 +42,18 @@ class VehicleCategoryResource extends Resource
                     ->live(onBlur: true)
                     ->afterStateUpdated(fn (Set $set, ?string $state) => $set('slug', Str::slug($state))),
 
+                Select::make('type')
+                    ->label('Tipe Kendaraan')
+                    ->options([
+                        VehicleType::Car->value => 'Mobil',
+                        VehicleType::Motorcycle->value => 'Motor',
+                    ])
+                    ->default(VehicleType::Car->value)
+                    ->required(),
+
                 TextInput::make('slug')
                     ->label('Slug URL')
                     ->required()
-                    ->unique(ignoreRecord: true)
                     ->maxLength(255),
             ]);
     }
@@ -55,6 +65,13 @@ class VehicleCategoryResource extends Resource
                 TextColumn::make('name')
                     ->label('Nama Kategori')
                     ->searchable()
+                    ->sortable(),
+
+                TextColumn::make('type')
+                    ->label('Tipe')
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state instanceof VehicleType ? $state->label() : ($state === 'motorcycle' ? 'Motor' : 'Mobil'))
+                    ->color(fn ($state) => ($state === 'motorcycle' || $state === VehicleType::Motorcycle) ? 'info' : 'primary')
                     ->sortable(),
 
                 TextColumn::make('slug')

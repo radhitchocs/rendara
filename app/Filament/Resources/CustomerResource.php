@@ -13,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class CustomerResource extends Resource
 {
@@ -29,6 +30,18 @@ class CustomerResource extends Resource
     protected static ?string $pluralModelLabel = 'Pelanggan';
 
     protected static ?int $navigationSort = 1;
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $user = auth()->user();
+
+        if ($user && $user->isPartner()) {
+            $query->whereHas('rentals.vehicle', fn (Builder $q) => $q->where('partner_id', $user->partner_id));
+        }
+
+        return $query;
+    }
 
     public static function form(Form $form): Form
     {

@@ -16,6 +16,7 @@ use Filament\Tables;
 use Filament\Tables\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class MaintenanceResource extends Resource
 {
@@ -33,6 +34,18 @@ class MaintenanceResource extends Resource
 
     protected static ?int $navigationSort = 4;
 
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $user = auth()->user();
+
+        if ($user && $user->isPartner()) {
+            $query->whereHas('vehicle', fn (Builder $q) => $q->where('partner_id', $user->partner_id));
+        }
+
+        return $query;
+    }
+
     public static function form(Form $form): Form
     {
         return $form
@@ -41,7 +54,13 @@ class MaintenanceResource extends Resource
                     ->schema([
                         Select::make('vehicle_id')
                             ->label('Kendaraan')
-                            ->relationship('vehicle', 'plate_number')
+                            ->relationship(
+                                'vehicle',
+                                'plate_number',
+                                modifyQueryUsing: fn (Builder $query) => auth()->user()?->isPartner()
+                                    ? $query->where('partner_id', auth()->user()->partner_id)
+                                    : $query
+                            )
                             ->searchable()
                             ->required(),
 
@@ -79,6 +98,12 @@ class MaintenanceResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->weight('bold'),
+
+                TextColumn::make('vehicle.partner.name')
+                    ->label('Mitra')
+                    ->searchable()
+                    ->sortable()
+                    ->visible(fn () => ! auth()->user()?->isPartner()),
 
                 TextColumn::make('description')
                     ->label('Uraian Servis')

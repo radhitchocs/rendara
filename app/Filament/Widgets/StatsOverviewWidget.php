@@ -2,8 +2,10 @@
 
 namespace App\Filament\Widgets;
 
+use App\Enums\PaymentStatus;
 use App\Enums\RentalStatus;
 use App\Enums\VehicleStatus;
+use App\Models\Payment;
 use App\Models\Rental;
 use App\Models\Vehicle;
 use Carbon\Carbon;
@@ -17,14 +19,29 @@ class StatsOverviewWidget extends BaseWidget
 
     protected function getStats(): array
     {
-        $availableVehicles = Vehicle::where('status', VehicleStatus::Available)->count();
-        $rentedVehicles = Vehicle::where('status', VehicleStatus::Rented)->count();
-        $activeRentals = Rental::where('status', RentalStatus::Active)->count();
+        $user = auth()->user();
+        $isPartner = $user && $user->isPartner();
 
-        // Current month revenue from verified payments
-        $currentMonth = Carbon::now()->format('Y-m');
-        $monthlyRevenueRow = DB::table('v_monthly_revenue')->where('month', $currentMonth)->first();
-        $monthlyRevenue = $monthlyRevenueRow ? (float) $monthlyRevenueRow->total_revenue : 0.0;
+        if ($isPartner) {
+            $availableVehicles = Vehicle::where('partner_id', $user->partner_id)->where('status', VehicleStatus::Available)->count();
+            $rentedVehicles = Vehicle::where('partner_id', $user->partner_id)->where('status', VehicleStatus::Rented)->count();
+            $activeRentals = Rental::whereHas('vehicle', fn ($q) => $q->where('partner_id', $user->partner_id))->where('status', RentalStatus::Active)->count();
+
+            $currentMonthStart = Carbon::now()->startOfMonth();
+            $monthlyRevenue = (float) Payment::where('status', PaymentStatus::Verified)
+                ->where('verified_at', '>=', $currentMonthStart)
+                ->whereHas('rental.vehicle', fn ($q) => $q->where('partner_id', $user->partner_id))
+                ->sum('amount');
+        } else {
+            $availableVehicles = Vehicle::where('status', VehicleStatus::Available)->count();
+            $rentedVehicles = Vehicle::where('status', VehicleStatus::Rented)->count();
+            $activeRentals = Rental::where('status', RentalStatus::Active)->count();
+
+            // Current month revenue from verified payments
+            $currentMonth = Carbon::now()->format('Y-m');
+            $monthlyRevenueRow = DB::table('v_monthly_revenue')->where('month', $currentMonth)->first();
+            $monthlyRevenue = $monthlyRevenueRow ? (float) $monthlyRevenueRow->total_revenue : 0.0;
+        }
 
         return [
             Stat::make('Kendaraan Tersedia', $availableVehicles.' Unit')

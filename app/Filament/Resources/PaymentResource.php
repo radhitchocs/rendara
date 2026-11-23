@@ -14,6 +14,7 @@ use Filament\Resources\Resource;
 use Filament\Tables\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class PaymentResource extends Resource
 {
@@ -31,9 +32,28 @@ class PaymentResource extends Resource
 
     protected static ?int $navigationSort = 2;
 
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $user = auth()->user();
+
+        if ($user && $user->isPartner()) {
+            $query->whereHas('rental.vehicle', fn (Builder $q) => $q->where('partner_id', $user->partner_id));
+        }
+
+        return $query;
+    }
+
     public static function getNavigationBadge(): ?string
     {
-        $pendingCount = Payment::where('status', PaymentStatus::Pending)->count();
+        $user = auth()->user();
+        $query = Payment::where('status', PaymentStatus::Pending);
+
+        if ($user && $user->isPartner()) {
+            $query->whereHas('rental.vehicle', fn (Builder $q) => $q->where('partner_id', $user->partner_id));
+        }
+
+        $pendingCount = $query->count();
 
         return $pendingCount > 0 ? (string) $pendingCount : null;
     }
@@ -52,6 +72,12 @@ class PaymentResource extends Resource
                     ->searchable()
                     ->copyable()
                     ->weight('bold'),
+
+                TextColumn::make('rental.vehicle.partner.name')
+                    ->label('Mitra')
+                    ->searchable()
+                    ->sortable()
+                    ->visible(fn () => ! auth()->user()?->isPartner()),
 
                 TextColumn::make('rental.customer.name')
                     ->label('Pelanggan')

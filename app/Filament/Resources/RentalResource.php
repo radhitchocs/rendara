@@ -45,6 +45,18 @@ class RentalResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $user = auth()->user();
+
+        if ($user && $user->isPartner()) {
+            $query->whereHas('vehicle', fn (Builder $q) => $q->where('partner_id', $user->partner_id));
+        }
+
+        return $query;
+    }
+
     public static function form(Form $form): Form
     {
         return $form
@@ -57,13 +69,25 @@ class RentalResource extends Resource
 
                 Select::make('vehicle_id')
                     ->label('Kendaraan')
-                    ->relationship('vehicle', 'plate_number')
+                    ->relationship(
+                        'vehicle',
+                        'plate_number',
+                        modifyQueryUsing: fn (Builder $query) => auth()->user()?->isPartner()
+                            ? $query->where('partner_id', auth()->user()->partner_id)
+                            : $query
+                    )
                     ->searchable()
                     ->required(),
 
                 Select::make('driver_id')
                     ->label('Sopir (Opsional)')
-                    ->relationship('driver', 'name')
+                    ->relationship(
+                        'driver',
+                        'name',
+                        modifyQueryUsing: fn (Builder $query) => auth()->user()?->isPartner()
+                            ? $query->where('partner_id', auth()->user()->partner_id)
+                            : $query
+                    )
                     ->searchable()
                     ->nullable(),
 
@@ -139,6 +163,12 @@ class RentalResource extends Resource
                 TextColumn::make('vehicle.plate_number')
                     ->label('Kendaraan')
                     ->description(fn ($record) => "{$record->vehicle?->brand} {$record->vehicle?->model}"),
+
+                TextColumn::make('vehicle.partner.name')
+                    ->label('Mitra')
+                    ->searchable()
+                    ->sortable()
+                    ->visible(fn () => ! auth()->user()?->isPartner()),
 
                 TextColumn::make('driver.name')
                     ->label('Sopir')

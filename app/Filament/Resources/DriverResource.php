@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\DriverResource\Pages;
 use App\Models\Driver;
 use Filament\Forms\Components\Section;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Form;
@@ -13,6 +14,7 @@ use Filament\Tables;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class DriverResource extends Resource
 {
@@ -30,12 +32,34 @@ class DriverResource extends Resource
 
     protected static ?int $navigationSort = 3;
 
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $user = auth()->user();
+
+        if ($user && $user->isPartner()) {
+            $query->where('partner_id', $user->partner_id);
+        }
+
+        return $query;
+    }
+
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
                 Section::make('Data Sopir')
                     ->schema([
+                        Select::make('partner_id')
+                            ->label('Mitra Rental')
+                            ->relationship('partner', 'name')
+                            ->searchable()
+                            ->preload()
+                            ->required()
+                            ->visible(fn () => ! auth()->user()?->isPartner())
+                            ->default(fn () => auth()->user()?->partner_id)
+                            ->columnSpanFull(),
+
                         TextInput::make('name')
                             ->label('Nama Sopir')
                             ->required()
@@ -69,6 +93,12 @@ class DriverResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->weight('bold'),
+
+                TextColumn::make('partner.name')
+                    ->label('Mitra')
+                    ->searchable()
+                    ->sortable()
+                    ->visible(fn () => ! auth()->user()?->isPartner()),
 
                 TextColumn::make('phone')
                     ->label('Nomor HP')

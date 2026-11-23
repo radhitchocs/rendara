@@ -19,6 +19,7 @@ use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class VehicleResource extends Resource
 {
@@ -36,12 +37,34 @@ class VehicleResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $user = auth()->user();
+
+        if ($user && $user->isPartner()) {
+            $query->where('partner_id', $user->partner_id);
+        }
+
+        return $query;
+    }
+
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
                 Section::make('Informasi Utama')
                     ->schema([
+                        Select::make('partner_id')
+                            ->label('Mitra Rental')
+                            ->relationship('partner', 'name')
+                            ->searchable()
+                            ->preload()
+                            ->required()
+                            ->visible(fn () => ! auth()->user()?->isPartner())
+                            ->default(fn () => auth()->user()?->partner_id)
+                            ->columnSpanFull(),
+
                         Grid::make(3)->schema([
                             Select::make('category_id')
                                 ->label('Kategori')
@@ -144,6 +167,12 @@ class VehicleResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->weight('bold'),
+
+                TextColumn::make('partner.name')
+                    ->label('Mitra')
+                    ->searchable()
+                    ->sortable()
+                    ->visible(fn () => ! auth()->user()?->isPartner()),
 
                 TextColumn::make('brand')
                     ->label('Merek')
