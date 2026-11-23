@@ -40,16 +40,20 @@
                     </div>
                     <div>
                         <span class="text-2xl font-black tracking-tight text-white">RENDARA</span>
-                        <span class="hidden sm:inline-block text-xs uppercase tracking-widest text-amber-400 font-semibold ml-1.5 px-2 py-0.5 rounded bg-amber-400/10 border border-amber-400/20">Rent Car</span>
+                        <span class="hidden sm:inline-block text-xs uppercase tracking-widest text-amber-400 font-semibold ml-1.5 px-2 py-0.5 rounded bg-amber-400/10 border border-amber-400/20">Mobil & Motor</span>
                     </div>
                 </a>
 
                 <!-- Desktop Navigation -->
-                <nav class="hidden md:flex items-center gap-8 text-sm font-medium">
+                <nav class="hidden md:flex items-center gap-7 text-sm font-medium">
                     <a href="{{ route('home') }}" class="hover:text-amber-400 transition-colors {{ request()->routeIs('home') ? 'text-amber-400 font-semibold' : 'text-slate-300' }}">Beranda</a>
-                    <a href="{{ route('vehicles.index') }}" class="hover:text-amber-400 transition-colors {{ request()->routeIs('vehicles.*') ? 'text-amber-400 font-semibold' : 'text-slate-300' }}">Armada Mobil</a>
+                    <a href="{{ route('map.index') }}" class="hover:text-amber-400 transition-colors flex items-center gap-1.5 {{ request()->routeIs('map.*') ? 'text-amber-400 font-bold' : 'text-slate-300' }}">
+                        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span>Peta Mitra</span>
+                    </a>
+                    <a href="{{ route('vehicles.index') }}" class="hover:text-amber-400 transition-colors {{ request()->routeIs('vehicles.*') ? 'text-amber-400 font-semibold' : 'text-slate-300' }}">Katalog Armada</a>
                     <a href="{{ route('home') }}#cara-sewa" class="hover:text-amber-400 text-slate-300 transition-colors">Cara Sewa</a>
-                    <a href="{{ route('booking.status') }}" class="hover:text-amber-400 transition-colors {{ request()->routeIs('booking.status') ? 'text-amber-400 font-semibold' : 'text-slate-300' }}">Cek Booking</a>
+                    <a href="{{ route('booking.status') }}" class="hover:text-amber-400 transition-colors {{ request()->routeIs('booking.status*') ? 'text-amber-400 font-semibold' : 'text-slate-300' }}">Cek Booking</a>
                     <a href="{{ route('home') }}#faq" class="hover:text-amber-400 text-slate-300 transition-colors">FAQ</a>
                 </nav>
 
@@ -75,7 +79,8 @@
         <!-- Mobile Menu Dropdown -->
         <div x-show="mobileMenu" x-collapse class="md:hidden border-t border-slate-800 bg-slate-900 px-4 pt-3 pb-5 space-y-3">
             <a href="{{ route('home') }}" class="block px-3 py-2 rounded-lg text-base font-medium text-slate-200 hover:bg-slate-800 hover:text-amber-400">Beranda</a>
-            <a href="{{ route('vehicles.index') }}" class="block px-3 py-2 rounded-lg text-base font-medium text-slate-200 hover:bg-slate-800 hover:text-amber-400">Armada Mobil</a>
+            <a href="{{ route('map.index') }}" class="block px-3 py-2 rounded-lg text-base font-bold text-amber-400 hover:bg-slate-800">📍 Peta Mitra Rental</a>
+            <a href="{{ route('vehicles.index') }}" class="block px-3 py-2 rounded-lg text-base font-medium text-slate-200 hover:bg-slate-800 hover:text-amber-400">Katalog Armada</a>
             <a href="{{ route('home') }}#cara-sewa" @click="mobileMenu = false" class="block px-3 py-2 rounded-lg text-base font-medium text-slate-200 hover:bg-slate-800 hover:text-amber-400">Cara Sewa</a>
             <a href="{{ route('booking.status') }}" class="block px-3 py-2 rounded-lg text-base font-medium text-slate-200 hover:bg-slate-800 hover:text-amber-400">Cek Booking</a>
             <a href="{{ route('home') }}#faq" @click="mobileMenu = false" class="block px-3 py-2 rounded-lg text-base font-medium text-slate-200 hover:bg-slate-800 hover:text-amber-400">FAQ</a>

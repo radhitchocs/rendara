@@ -159,6 +159,17 @@
                                     <span class="text-slate-500">Unit Kendaraan:</span>
                                     <strong class="text-slate-900">{{ $rental->vehicle->brand }} {{ $rental->vehicle->model }} ({{ $rental->vehicle->plate_number }})</strong>
                                 </div>
+                                @if($rental->vehicle->partner)
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-slate-500">Mitra Rental:</span>
+                                        <div class="text-right">
+                                            <a href="{{ route('partners.show', $rental->vehicle->partner->slug) }}" class="font-bold text-amber-600 hover:underline">
+                                                {{ $rental->vehicle->partner->name }}
+                                            </a>
+                                            <span class="block text-[10px] text-slate-400">{{ $rental->vehicle->partner->phone }}</span>
+                                        </div>
+                                    </div>
+                                @endif
                                 <div class="flex justify-between">
                                     <span class="text-slate-500">Transmisi:</span>
                                     <span class="capitalize text-slate-800">{{ $rental->vehicle->transmission->getLabel() }}</span>

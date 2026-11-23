@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Vehicle;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreBookingRequest extends FormRequest
@@ -13,6 +14,9 @@ class StoreBookingRequest extends FormRequest
 
     public function rules(): array
     {
+        $vehicle = Vehicle::find($this->input('vehicle_id'));
+        $isMotorcycle = $vehicle && $vehicle->isMotorcycle();
+
         return [
             'vehicle_id' => ['required', 'exists:vehicles,id'],
             'driver_id' => ['nullable', 'exists:drivers,id'],
@@ -26,7 +30,7 @@ class StoreBookingRequest extends FormRequest
             'nik' => ['required', 'string', 'size:16'],
             'driver_license_no' => [
                 'nullable',
-                'required_without:driver_id',
+                $isMotorcycle ? 'nullable' : 'required_without:driver_id',
                 'string',
                 'max:50',
             ],

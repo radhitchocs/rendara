@@ -17,10 +17,13 @@
             </div>
         @endif
 
-        <!-- Category Badge -->
-        <div class="absolute top-3 left-3">
+        <!-- Category & Type Badge -->
+        <div class="absolute top-3 left-3 flex items-center gap-1.5">
             <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-900/80 backdrop-blur text-white shadow-sm">
-                {{ $vehicle->category->name ?? 'Mobil' }}
+                {{ $vehicle->category->name ?? 'Armada' }}
+            </span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold {{ $vehicle->isMotorcycle() ? 'bg-teal-500 text-white' : 'bg-amber-500 text-slate-950' }}">
+                {{ $vehicle->isMotorcycle() ? 'Motor' : 'Mobil' }}
             </span>
         </div>
 
@@ -35,8 +38,15 @@
     <!-- Content Area -->
     <div class="p-5 flex-1 flex flex-col justify-between">
         <div>
-            <!-- Title -->
+            <!-- Title & Partner -->
             <div class="mb-3">
+                @if($vehicle->partner)
+                    <a href="{{ route('partners.show', $vehicle->partner->slug) }}" 
+                       class="inline-flex items-center gap-1 mb-1.5 px-2 py-0.5 rounded-md text-[11px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200/60 transition-colors">
+                        <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                        <span class="truncate">{{ $vehicle->partner->name }}</span>
+                    </a>
+                @endif
                 <h3 class="text-lg font-bold text-slate-900 group-hover:text-amber-600 transition-colors line-clamp-1">
                     {{ $vehicle->brand }} {{ $vehicle->model }}
                 </h3>

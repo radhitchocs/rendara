@@ -80,13 +80,29 @@ class Partner extends Model
         $dayKey = $daysMap[$now->dayOfWeek];
         $hours = $this->opening_hours[$dayKey] ?? null;
 
-        if (! $hours || ! isset($hours['open'], $hours['close'])) {
+        if (! $hours) {
+            return false;
+        }
+
+        $open = null;
+        $close = null;
+
+        if (is_array($hours)) {
+            $open = $hours['open'] ?? null;
+            $close = $hours['close'] ?? null;
+        } elseif (is_string($hours) && str_contains($hours, '-')) {
+            $parts = explode('-', $hours);
+            $open = trim($parts[0]);
+            $close = trim($parts[1]);
+        }
+
+        if (! $open || ! $close) {
             return false;
         }
 
         $currentTime = $now->format('H:i');
 
-        return $currentTime >= $hours['open'] && $currentTime <= $hours['close'];
+        return $currentTime >= $open && $currentTime <= $close;
     }
 
     public function getTodayHoursString(): string
@@ -105,10 +121,18 @@ class Partner extends Model
         $dayKey = $daysMap[$now->dayOfWeek];
         $hours = $this->opening_hours[$dayKey] ?? null;
 
-        if (! $hours || ! isset($hours['open'], $hours['close'])) {
+        if (! $hours) {
             return 'Tutup Hari Ini';
         }
 
-        return "{$hours['open']} - {$hours['close']} WIB";
+        if (is_string($hours)) {
+            return strtolower($hours) === 'tutup' ? 'Tutup Hari Ini' : "{$hours} WIB";
+        }
+
+        if (is_array($hours) && isset($hours['open'], $hours['close'])) {
+            return "{$hours['open']} - {$hours['close']} WIB";
+        }
+
+        return 'Tutup Hari Ini';
     }
 }

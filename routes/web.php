@@ -4,6 +4,8 @@ use App\Actions\ExpirePendingRentals;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\BookingStatusController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\MapController;
+use App\Http\Controllers\PartnerProfileController;
 use App\Http\Controllers\VehicleController;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Http\Request;
@@ -17,6 +19,15 @@ use Illuminate\Support\Facades\Route;
 
 // Landing Page
 Route::get('/', [LandingController::class, 'index'])->name('home');
+
+// Peta Interaktif Mitra Rental (JSON endpoint tanpa prefix /api untuk keamanan hosting/Vercel)
+Route::get('/peta', [MapController::class, 'index'])->name('map.index');
+Route::get('/peta/data', [MapController::class, 'data'])
+    ->middleware('throttle:60,1')
+    ->name('map.data');
+
+// Profil Publik Mitra Rental
+Route::get('/mitra/{slug}', [PartnerProfileController::class, 'show'])->name('partners.show');
 
 // Katalog Armada & Detail
 Route::get('/armada', [VehicleController::class, 'index'])->name('vehicles.index');

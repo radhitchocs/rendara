@@ -29,7 +29,7 @@ class BookingStatusController extends Controller
         $bookingCode = trim(strtoupper($request->input('booking_code')));
         $cleanPhone = preg_replace('/[^\d]/', '', $request->input('phone'));
 
-        $rental = Rental::with(['customer', 'vehicle.category', 'driver', 'payments', 'penalties'])
+        $rental = Rental::with(['customer', 'vehicle.category', 'vehicle.partner', 'driver', 'payments', 'penalties'])
             ->where('booking_code', $bookingCode)
             ->whereHas('customer', function ($query) use ($cleanPhone) {
                 // Match phone number either exact or by last 9 digits

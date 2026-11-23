@@ -106,13 +106,16 @@
     <!-- Official Bank Card -->
     <div class="bg-gradient-to-br from-slate-900 to-slate-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-800">
         <div class="flex items-center justify-between mb-4">
-            <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Tujuan Transfer Resmi</span>
-            <span class="text-xs text-slate-400 bg-slate-800 px-3 py-1 rounded-full">Transfer Bank / m-Banking</span>
+            <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Rekening Resmi Mitra Rental</span>
+            <span class="text-xs text-slate-400 bg-slate-800 px-3 py-1 rounded-full">Transfer Langsung ke Mitra</span>
         </div>
 
         <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-5 sm:p-6 mb-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
+                    @if(isset($partner) && $partner)
+                        <span class="text-[11px] text-amber-400 font-bold block mb-1">Mitra: {{ $partner->name }}</span>
+                    @endif
                     <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">{{ $bank['name'] }}</span>
                     <div class="flex items-center gap-3 mt-1">
                         <span class="text-2xl sm:text-3xl font-mono font-black text-amber-400 tracking-wider">{{ $bank['account_number'] }}</span>

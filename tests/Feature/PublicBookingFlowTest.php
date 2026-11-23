@@ -69,7 +69,11 @@ test('booking create page renders vehicle choices and customer form', function (
 });
 
 test('guest can create a booking and is redirected to payment instructions', function () {
-    $driver = Driver::factory()->create(['daily_fee' => 150000, 'is_active' => true]);
+    $driver = Driver::factory()->create([
+        'partner_id' => $this->vehicle->partner_id,
+        'daily_fee' => 150000,
+        'is_active' => true,
+    ]);
 
     $bookingData = [
         'vehicle_id' => $this->vehicle->id,
@@ -171,8 +175,8 @@ test('payment page displays bank instructions and accepts proof upload', functio
     $response = $this->get(route('booking.payment', $rental->booking_code));
     $response->assertStatus(200);
     $response->assertSee('RND-PAY001');
-    $response->assertSee(config('rendara.bank.name'));
-    $response->assertSee(config('rendara.bank.account_number'));
+    $response->assertSee($rental->vehicle->partner->bank_name);
+    $response->assertSee($rental->vehicle->partner->bank_account_no);
 
     // Upload proof
     $file = UploadedFile::fake()->image('bukti_transfer.jpg', 600, 600);

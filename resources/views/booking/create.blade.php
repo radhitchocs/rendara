@@ -18,14 +18,18 @@
      x-data="bookingForm({
         vehicles: {{ Js::from($vehicles->map(fn($v) => [
             'id' => $v->id, 
-            'name' => $v->brand . ' ' . $v->model . ' (' . $v->year . ' - ' . $v->transmission->getLabel() . ')',
+            'name' => ($v->isMotorcycle() ? '[MOTOR] ' : '[MOBIL] ') . $v->brand . ' ' . $v->model . ($v->partner ? ' (' . $v->partner->name . ')' : ''),
             'daily_rate' => (float)$v->daily_rate,
-            'category' => $v->category->name ?? 'Mobil'
+            'category' => $v->category->name ?? 'Armada',
+            'type' => $v->isMotorcycle() ? 'motorcycle' : 'car',
+            'partner_id' => $v->partner_id,
+            'partner_name' => $v->partner?->name,
         ])) }},
         drivers: {{ Js::from($drivers->map(fn($d) => [
             'id' => $d->id,
             'name' => $d->name,
-            'daily_fee' => (float)$d->daily_fee
+            'daily_fee' => (float)$d->daily_fee,
+            'partner_id' => $d->partner_id,
         ])) }},
         selectedVehicleId: '{{ old('vehicle_id', $selectedVehicle?->id ?? '') }}',
         selectedDriverId: '{{ old('driver_id', '') }}',
@@ -124,22 +128,32 @@
                 <!-- Opsi Sopir -->
                 <div class="sm:col-span-2">
                     <label for="driver_id" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        Layanan Sopir (Opsional)
+                        Layanan Sopir (Hanya untuk Mobil)
                     </label>
-                    <select id="driver_id" 
-                            name="driver_id" 
-                            x-model="selectedDriverId"
-                            @change="calculate()"
-                            class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white">
-                        <option value="">Tanpa Sopir (Lepas Kunci)</option>
-                        <template x-for="driver in drivers" :key="driver.id">
-                            <option :value="driver.id" x-text="`${driver.name} (+ Rp ${formatRupiah(driver.daily_fee)}/hari)`"></option>
-                        </template>
-                    </select>
-                    <p class="text-xs text-slate-500 mt-1.5">
-                        <span x-show="!selectedDriverId">Lepas kunci: Wajib mengisi nomor SIM A yang masih berlaku di bawah.</span>
-                        <span x-show="selectedDriverId" class="text-emerald-700 font-medium">Dengan sopir: Pengemudi profesional Rendara siap mendampingi perjalanan Anda.</span>
-                    </p>
+
+                    <template x-if="isMotorcycle">
+                        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600 flex items-center gap-2">
+                            <span>🛵</span>
+                            <span>Unit motor hanya tersedia untuk sewa lepas kunci tanpa sopir.</span>
+                        </div>
+                    </template>
+
+                    <div x-show="!isMotorcycle">
+                        <select id="driver_id" 
+                                name="driver_id" 
+                                x-model="selectedDriverId"
+                                @change="calculate()"
+                                class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white">
+                            <option value="">Tanpa Sopir (Lepas Kunci)</option>
+                            <template x-for="driver in availableDrivers" :key="driver.id">
+                                <option :value="driver.id" x-text="`${driver.name} (+ Rp ${formatRupiah(driver.daily_fee)}/hari)`"></option>
+                            </template>
+                        </select>
+                        <p class="text-xs text-slate-500 mt-1.5">
+                            <span x-show="!selectedDriverId">Lepas kunci: Wajib mengisi nomor SIM A yang masih berlaku di bawah.</span>
+                            <span x-show="selectedDriverId" class="text-emerald-700 font-medium">Dengan sopir: Pengemudi mitra siap mendampingi perjalanan Anda.</span>
+                        </p>
+                    </div>
                 </div>
             </div>
         </div>
@@ -221,10 +235,10 @@
                     @enderror
                 </div>
 
-                <!-- Nomor SIM A (Wajib bila tanpa sopir) -->
-                <div class="sm:col-span-2" x-show="!selectedDriverId">
+                <!-- Nomor SIM (Wajib bila sewa mobil tanpa sopir) -->
+                <div class="sm:col-span-2" x-show="!selectedDriverId && !isMotorcycle">
                     <label for="driver_license_no" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        Nomor SIM A Aktif <span class="text-rose-500">* (Wajib untuk Lepas Kunci)</span>
+                        Nomor SIM A Aktif <span class="text-rose-500">* (Wajib untuk Mobil Lepas Kunci)</span>
                     </label>
                     <input type="text" 
                            id="driver_license_no" 
@@ -232,7 +246,7 @@
                            value="{{ old('driver_license_no') }}"
                            placeholder="Masukkan Nomor SIM A Anda"
                            class="w-full px-4 py-3 rounded-xl border @error('driver_license_no') border-rose-500 @else border-slate-300 @enderror text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 font-mono" 
-                           :required="!selectedDriverId">
+                           :required="!selectedDriverId && !isMotorcycle">
                     @error('driver_license_no')
                         <p class="text-xs text-rose-600 mt-1.5">{{ $message }}</p>
                     @enderror
@@ -332,11 +346,28 @@ function bookingForm(config) {
         currentDriverFee: 0,
         grandTotal: 0,
 
+        get currentVehicle() {
+            return this.vehicles.find(v => String(v.id) === String(this.selectedVehicleId));
+        },
+
+        get isMotorcycle() {
+            return this.currentVehicle?.type === 'motorcycle';
+        },
+
+        get availableDrivers() {
+            if (!this.currentVehicle || this.isMotorcycle) return [];
+            return this.drivers.filter(d => String(d.partner_id) === String(this.currentVehicle.partner_id));
+        },
+
         init() {
             this.calculate();
         },
 
         calculate() {
+            if (this.isMotorcycle) {
+                this.selectedDriverId = '';
+            }
+
             // Calculate days inclusive (end - start + 1)
             if (this.startDate && this.endDate) {
                 const start = new Date(this.startDate);

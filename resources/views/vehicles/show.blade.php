@@ -123,6 +123,33 @@
 
         <!-- Right: Booking Action Sidebar (1 col) -->
         <div class="space-y-6">
+            <!-- Partner Info Box -->
+            @if($vehicle->partner)
+                <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-600 block mb-2">Penyedia Unit</span>
+                    <div class="flex items-start gap-3">
+                        <img src="{{ $vehicle->partner->logo_path ? asset('storage/' . $vehicle->partner->logo_path) : asset('images/partner-placeholder.svg') }}" 
+                             alt="{{ $vehicle->partner->name }}" 
+                             class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0 bg-white">
+                        <div class="flex-1 min-w-0">
+                            <h4 class="text-sm font-bold text-slate-900 truncate">{{ $vehicle->partner->name }}</h4>
+                            <p class="text-xs text-slate-500 line-clamp-1 mt-0.5">{{ $vehicle->partner->address }}</p>
+                            <span class="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded {{ $vehicle->partner->isOpenNow() ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600' }}">
+                                {{ $vehicle->partner->isOpenNow() ? 'Buka Sekarang' : 'Tutup' }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                        <a href="{{ route('partners.show', $vehicle->partner->slug) }}" class="text-xs font-bold text-amber-600 hover:text-amber-700">
+                            Lihat Profil Mitra &rarr;
+                        </a>
+                        <a href="https://wa.me/{{ $vehicle->partner->whatsapp }}" target="_blank" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">
+                            Chat WA Mitra
+                        </a>
+                    </div>
+                </div>
+            @endif
+
             <div class="sticky top-28 bg-white rounded-3xl border border-slate-200 p-6 shadow-xl">
                 <h3 class="text-lg font-bold text-slate-900 mb-2">Booking Kendaraan Ini</h3>
                 <p class="text-xs text-slate-500 mb-6">
@@ -131,12 +158,16 @@
 
                 <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100 mb-6 space-y-2 text-xs">
                     <div class="flex justify-between">
-                        <span class="text-slate-500">Tarif Mobil</span>
+                        <span class="text-slate-500">Tarif {{ $vehicle->isMotorcycle() ? 'Motor' : 'Mobil' }}</span>
                         <span class="font-bold text-slate-900">Rp {{ number_format($vehicle->daily_rate, 0, ',', '.') }} / hari</span>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-slate-500">Opsi Sopir</span>
-                        <span class="text-slate-700">Tersedia (+ Rp 150rb-250rb)</span>
+                        <span class="text-slate-500">Layanan Sopir</span>
+                        @if($vehicle->isMotorcycle())
+                            <span class="text-slate-500 font-medium">Tidak Tersedia (Motor)</span>
+                        @else
+                            <span class="text-slate-700 font-medium">Tersedia (+ Tarif Sopir)</span>
+                        @endif
                     </div>
                     <div class="flex justify-between">
                         <span class="text-slate-500">Jaminan Slot</span>

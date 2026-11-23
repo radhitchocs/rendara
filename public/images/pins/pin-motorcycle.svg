@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 116" width="36" height="46">
+  <defs>
+    <filter id="shadow" x="-20%" y="-10%" width="140%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+  <path filter="url(#shadow)" fill="#0D9488" stroke="#0F766E" stroke-width="2.5" d="M41.6833 105.84C9.89866 61.389 4 56.8305 4 40.5C4 18.1305 22.802 0 46 0C69.198 0 88 18.1305 88 40.5C88 56.8305 82.1013 61.38 50.3167 105.822C49.3553 107.145 47.7827 108 46 108C44.2173 108 42.6447 107.145 41.6973 105.84L41.688 105.822L41.6833 105.84Z"/>
+  <circle cx="46" cy="42" r="26" fill="#FFFFFF" fill-opacity="0.2"/>
+  <!-- Motorcycle icon (white) -->
+  <g transform="translate(26, 25) scale(1.6)" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="5" cy="16" r="3"/>
+    <circle cx="19" cy="16" r="3"/>
+    <path d="M12 16h-4l3-6h5l2 3h3"/>
+    <path d="M14 8l1-3h3"/>
+  </g>
+</svg>

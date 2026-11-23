@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Rendara - Sewa Mobil Aman, Nyaman, dan Terpercaya')
-@section('meta_description', 'Layanan rental mobil terlengkap di Jabodetabek dengan opsi lepas kunci atau dengan sopir berpengalaman. Booking online instan, harga transparan tanpa biaya tersembunyi.')
+@section('title', 'Rendara - Platform Rental Mobil & Motor Terpercaya')
+@section('meta_description', 'Platform rental mobil dan motor terpercaya dari jaringan mitra rental terpilih. Cek ketersediaan via peta interaktif, harga transparan, dan booking online mudah.')
 
 @section('content')
 <!-- Hero Section -->
@@ -13,14 +13,23 @@
         <div class="text-center max-w-3xl mx-auto mb-12">
             <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20 mb-4">
                 <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                Rental Mobil No. 1 Pilihan Keluarga & Bisnis
+                Platform Rental Mobil & Motor Terpercaya
             </span>
             <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight mb-6">
-                Jelajahi Setiap Perjalanan dengan <span class="text-amber-400">Kenyamanan Maksimal</span>
+                Jelajahi Kota dengan <span class="text-amber-400">Armada Pilihan</span> dari Mitra Terpercaya
             </h1>
-            <p class="text-base sm:text-lg text-slate-300 leading-relaxed">
-                Temukan armada mobil prima untuk kebutuhan harian, liburan, hingga dinas kantor. Pilihan lepas kunci maupun sopir berpengalaman dengan jaminan harga transparan.
+            <p class="text-base sm:text-lg text-slate-300 leading-relaxed mb-6">
+                Temukan pilihan sewa mobil dan motor prima dari berbagai mitra rental terverifikasi. Transaksi aman, transfer langsung ke mitra, dan tanpa biaya tersembunyi.
             </p>
+            <div class="flex items-center justify-center gap-3">
+                <a href="{{ route('map.index') }}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/25 transition-all">
+                    <span>📍 Buka Peta Mitra Rental</span>
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                </a>
+                <a href="{{ route('vehicles.index') }}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition-all">
+                    <span>Semua Armada</span>
+                </a>
+            </div>
         </div>
 
         <!-- Quick Booking Search Card -->
@@ -52,16 +61,15 @@
                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-slate-800 font-medium">
                 </div>
 
-                <!-- Kategori Mobil -->
+                <!-- Tipe Kendaraan -->
                 <div>
-                    <label for="hero_category" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        Kategori Mobil
+                    <label for="hero_type" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                        Tipe Kendaraan
                     </label>
-                    <select id="hero_category" name="category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-slate-800 font-medium bg-white">
-                        <option value="">Semua Kategori</option>
-                        @foreach($categories as $category)
-                            <option value="{{ $category->id }}">{{ $category->name }} ({{ $category->vehicles_count }})</option>
-                        @endforeach
+                    <select id="hero_type" name="type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-slate-800 font-medium bg-white">
+                        <option value="all">Semua Tipe (Mobil & Motor)</option>
+                        <option value="car">🚗 Mobil Saja</option>
+                        <option value="motorcycle">🛵 Motor Saja</option>
                     </select>
                 </div>
 
@@ -69,13 +77,78 @@
                 <div>
                     <button type="submit" class="w-full flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 shadow-lg shadow-amber-500/25 transition-all active:scale-95">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                        <span>Cari Mobil</span>
+                        <span>Cari Kendaraan</span>
                     </button>
                 </div>
             </form>
         </div>
     </div>
 </section>
+
+<!-- Peta Interaktif Banner Section -->
+<section class="py-12 bg-amber-500 text-slate-950 border-b border-amber-600">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 rounded-2xl bg-slate-950 text-amber-400 flex items-center justify-center shrink-0 shadow-lg">
+                    <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </div>
+                <div>
+                    <h3 class="text-xl font-black">Mau Cari Rental di Dekat Lokasi Anda?</h3>
+                    <p class="text-xs sm:text-sm text-slate-900/80 font-medium">Buka peta interaktif kami untuk melihat radius jarak, jam buka, dan armada yang tersedia hari ini.</p>
+                </div>
+            </div>
+            <a href="{{ route('map.index') }}" class="px-6 py-3 rounded-xl bg-slate-950 hover:bg-slate-900 text-white font-bold text-xs sm:text-sm shadow-xl transition-all shrink-0">
+                Eksplor Peta Interaktif &rarr;
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Mitra Rental Unggulan Section -->
+@if(isset($featuredPartners) && $featuredPartners->count() > 0)
+<section class="py-16 sm:py-20 bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-widest text-amber-600">Jaringan Kami</span>
+                <h2 class="text-3xl font-extrabold text-slate-900 mt-1">Mitra Rental Pilihan</h2>
+                <p class="text-sm text-slate-600 mt-1">Usaha rental terverifikasi yang siap melayani perjalanan Anda.</p>
+            </div>
+            <a href="{{ route('map.index') }}" class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 hover:text-amber-700">
+                <span>Lihat Seluruh Mitra di Peta</span>
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            @foreach($featuredPartners as $p)
+                <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200/80 hover:border-amber-400 hover:shadow-lg transition-all flex flex-col justify-between">
+                    <div class="flex items-start gap-4">
+                        <img src="{{ $p->logo_path ? asset('storage/' . $p->logo_path) : asset('images/partner-placeholder.svg') }}" 
+                             alt="{{ $p->name }}" 
+                             class="w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0 bg-white">
+                        <div class="flex-1 min-w-0">
+                            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold mb-1 {{ $p->isOpenNow() ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700' }}">
+                                {{ $p->isOpenNow() ? 'Buka Sekarang' : 'Tutup' }}
+                            </span>
+                            <h3 class="text-base font-bold text-slate-900 truncate">{{ $p->name }}</h3>
+                            <p class="text-xs text-slate-500 line-clamp-1">{{ $p->address }}</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-slate-200/60 flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-600">{{ $p->vehicles_count }} Unit Armada</span>
+                        <a href="{{ route('partners.show', $p->slug) }}" class="text-xs font-bold text-amber-600 hover:text-amber-700">
+                            Lihat Profil &rarr;
+                        </a>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
 
 <!-- Keunggulan Section -->
 <section class="py-16 sm:py-24 bg-white border-b border-slate-200">
@@ -272,7 +345,7 @@
                     <svg class="w-5 h-5 text-slate-500 transition-transform duration-200" :class="{ 'rotate-180': active === 2 }" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </button>
                 <div x-show="active === 2" x-collapse class="p-5 text-sm text-slate-600 border-t border-slate-200 bg-white leading-relaxed">
-                    Pembayaran dilakukan melalui transfer manual ke rekening bank resmi Rendara (BCA / Mandiri). Setelah transfer, Anda cukup mengunggah foto bukti transfer struk atau tangkapan layar m-Banking pada tautan instruksi pembayaran dalam batas waktu 24 jam.
+                    Pembayaran sewa ditransfer langsung ke rekening bank resmi pemilik rental (Mitra), bukan ke rekening penampung Rendara. Setelah transfer, Anda cukup mengunggah foto bukti transfer struk atau tangkapan layar m-Banking pada tautan instruksi pembayaran dalam batas waktu 24 jam untuk diverifikasi staff mitra.
                 </div>
             </div>
 
@@ -301,7 +374,7 @@
     </div>
 </section>
 
-<!-- CTA Section -->
+<!-- CTA Mitra & Customer Section -->
 <section class="py-16 sm:py-20 bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
         <h2 class="text-3xl sm:text-4xl font-black mb-4">Siap Memulai Perjalanan Anda Bersama Rendara?</h2>
@@ -310,10 +383,24 @@
         </p>
         <div class="flex flex-col sm:flex-row justify-center gap-4">
             <a href="{{ route('booking.create') }}" class="px-8 py-3.5 rounded-xl bg-slate-950 hover:bg-slate-900 text-white font-bold text-sm shadow-xl transition-all active:scale-95">
-                Sewa Mobil Sekarang
+                Sewa Kendaraan Sekarang
             </a>
-            <a href="{{ route('vehicles.index') }}" class="px-8 py-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-900 font-bold text-sm shadow-md transition-all">
-                Lihat Katalog Armada
+            <a href="{{ route('map.index') }}" class="px-8 py-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-900 font-bold text-sm shadow-md transition-all">
+                Cari via Peta Mitra
+            </a>
+        </div>
+
+        <!-- Join as Partner CTA -->
+        <div class="mt-14 pt-8 border-t border-slate-950/20 max-w-2xl mx-auto">
+            <h3 class="text-xl font-black text-slate-950 mb-2">Punya Usaha Rental Mobil atau Motor?</h3>
+            <p class="text-xs sm:text-sm text-slate-900 font-medium mb-4">
+                Bergabunglah ke platform Rendara untuk menjangkau ribuan pelanggan baru di kota Anda. Tanpa potongan komisi di versi ini.
+            </p>
+            <a href="https://wa.me/{{ config('rendara.admin_whatsapp', '6281234567890') }}?text=Halo%20Admin%20Rendara,%20saya%20ingin%20mendaftarkan%20usaha%20rental%20saya%20sebagai%20mitra" 
+               target="_blank"
+               class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-xs sm:text-sm shadow-lg transition-all">
+                <span>Gabung Jadi Mitra (WhatsApp Admin)</span>
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
             </a>
         </div>
     </div>

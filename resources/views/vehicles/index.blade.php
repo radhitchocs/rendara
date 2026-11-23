@@ -21,7 +21,34 @@
     <!-- Filter Bar Card -->
     <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm mb-8">
         <form action="{{ route('vehicles.index') }}" method="GET" class="space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                <!-- Tipe Kendaraan -->
+                <div>
+                    <label for="filter_type" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+                        Tipe
+                    </label>
+                    <select id="filter_type" name="type" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-slate-800 bg-white">
+                        <option value="all" {{ ($selectedType ?? 'all') === 'all' ? 'selected' : '' }}>Semua Tipe</option>
+                        <option value="car" {{ ($selectedType ?? '') === 'car' ? 'selected' : '' }}>🚗 Mobil</option>
+                        <option value="motorcycle" {{ ($selectedType ?? '') === 'motorcycle' ? 'selected' : '' }}>🛵 Motor</option>
+                    </select>
+                </div>
+
+                <!-- Mitra Rental -->
+                <div>
+                    <label for="filter_partner" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+                        Mitra Rental
+                    </label>
+                    <select id="filter_partner" name="partner" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-slate-800 bg-white">
+                        <option value="">Semua Mitra</option>
+                        @foreach($partners as $partner)
+                            <option value="{{ $partner->id }}" {{ (string)($selectedPartner ?? '') === (string)$partner->id ? 'selected' : '' }}>
+                                {{ $partner->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
                 <!-- Tanggal Mulai -->
                 <div>
                     <label for="filter_start_date" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
@@ -60,18 +87,6 @@
                                 {{ $category->name }}
                             </option>
                         @endforeach
-                    </select>
-                </div>
-
-                <!-- Transmisi -->
-                <div>
-                    <label for="filter_transmission" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
-                        Transmisi
-                    </label>
-                    <select id="filter_transmission" name="transmission" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-slate-800 bg-white">
-                        <option value="">Semua Transmisi</option>
-                        <option value="manual" {{ $selectedTransmission === 'manual' ? 'selected' : '' }}>Manual</option>
-                        <option value="automatic" {{ $selectedTransmission === 'automatic' ? 'selected' : '' }}>Otomatis (Matic)</option>
                     </select>
                 </div>
 

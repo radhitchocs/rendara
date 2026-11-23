@@ -22,6 +22,8 @@ return [
 
     'cron_token' => env('RENDARA_CRON_TOKEN', 'rendara-secret-cron-token'),
 
+    'admin_whatsapp' => env('RENDARA_ADMIN_WHATSAPP', env('RENDARA_WHATSAPP', '6281234567890')),
+
     'contact' => [
         'company_name' => 'Rendara Rental Mobil',
         'tagline' => 'Sewa Kendaraan Aman, Nyaman, dan Terpercaya',

@@ -22,10 +22,11 @@ class BookingController extends Controller
     public function create(Request $request): View
     {
         $selectedVehicleId = $request->query('vehicle_id');
-        $selectedVehicle = $selectedVehicleId ? Vehicle::with('category')->find($selectedVehicleId) : null;
+        $selectedVehicle = $selectedVehicleId ? Vehicle::with(['category', 'partner'])->find($selectedVehicleId) : null;
 
-        $vehicles = Vehicle::with('category')
+        $vehicles = Vehicle::with(['category', 'partner'])
             ->where('status', '!=', VehicleStatus::Maintenance)
+            ->whereHas('partner', fn ($p) => $p->where('is_active', true))
             ->orderBy('brand')
             ->get();
 
@@ -84,15 +85,21 @@ class BookingController extends Controller
 
     public function payment(string $code): View
     {
-        $rental = Rental::with(['customer', 'vehicle', 'driver', 'payments' => fn ($q) => $q->latest()])
+        $rental = Rental::with(['customer', 'vehicle.partner', 'driver', 'payments' => fn ($q) => $q->latest()])
             ->where('booking_code', $code)
             ->firstOrFail();
 
-        $bank = config('rendara.bank');
+        $partner = $rental->vehicle?->partner;
+        $bank = [
+            'name' => $partner?->bank_name ?? config('rendara.bank.name'),
+            'account_number' => $partner?->bank_account_no ?? config('rendara.bank.account_number'),
+            'account_holder' => $partner?->bank_account_holder ?? config('rendara.bank.account_holder'),
+        ];
         $latestPayment = $rental->payments->first();
 
         return view('booking.payment', [
             'rental' => $rental,
+            'partner' => $partner,
             'bank' => $bank,
             'latestPayment' => $latestPayment,
         ]);
