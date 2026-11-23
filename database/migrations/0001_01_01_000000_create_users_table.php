@@ -18,12 +18,14 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-            $table->string('role')->default('staff');
+            $table->string('role', 20)->default('staff');
+            $table->foreignId('partner_id')->nullable()->constrained('partners')->restrictOnDelete();
             $table->rememberToken();
             $table->timestamps();
         });
 
-        DB::statement("ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('admin', 'staff'))");
+        DB::statement("ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('admin', 'staff', 'partner'))");
+        DB::statement("ALTER TABLE users ADD CONSTRAINT users_partner_id_check CHECK ((role = 'partner' AND partner_id IS NOT NULL) OR (role != 'partner' AND partner_id IS NULL))");
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {
             $table->string('email')->primary();

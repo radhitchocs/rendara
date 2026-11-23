@@ -44,10 +44,56 @@ return new class extends Migration
                 GROUP BY rental_id
             ) pay ON pay.rental_id = r.id;
         ");
+
+        // 3. v_partner_map: active partner spatial & vehicle summary
+        DB::statement("
+            CREATE OR REPLACE VIEW v_partner_map AS
+            SELECT
+                p.id,
+                p.slug,
+                p.name,
+                p.address,
+                p.phone,
+                p.whatsapp,
+                p.instagram,
+                p.opening_hours,
+                p.latitude,
+                p.longitude,
+                p.logo_path,
+                p.cover_path,
+                COALESCE(c.cars_count, 0)::integer AS cars_count,
+                COALESCE(m.motorcycles_count, 0)::integer AS motorcycles_count,
+                c.min_daily_rate_car,
+                m.min_daily_rate_motorcycle,
+                LEAST(c.min_daily_rate_car, m.min_daily_rate_motorcycle) AS starting_price
+            FROM partners p
+            LEFT JOIN (
+                SELECT 
+                    v.partner_id,
+                    COUNT(*)::integer AS cars_count,
+                    MIN(v.daily_rate)::numeric(12,2) AS min_daily_rate_car
+                FROM vehicles v
+                JOIN vehicle_categories vc ON vc.id = v.category_id
+                WHERE vc.type = 'car' AND v.status != 'maintenance'
+                GROUP BY v.partner_id
+            ) c ON c.partner_id = p.id
+            LEFT JOIN (
+                SELECT 
+                    v.partner_id,
+                    COUNT(*)::integer AS motorcycles_count,
+                    MIN(v.daily_rate)::numeric(12,2) AS min_daily_rate_motorcycle
+                FROM vehicles v
+                JOIN vehicle_categories vc ON vc.id = v.category_id
+                WHERE vc.type = 'motorcycle' AND v.status != 'maintenance'
+                GROUP BY v.partner_id
+            ) m ON m.partner_id = p.id
+            WHERE p.is_active = true;
+        ");
     }
 
     public function down(): void
     {
+        DB::statement('DROP VIEW IF EXISTS v_partner_map');
         DB::statement('DROP VIEW IF EXISTS v_rental_balance');
         DB::statement('DROP VIEW IF EXISTS v_monthly_revenue');
     }

@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\Role;
+use App\Models\Partner;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -23,27 +24,38 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'role' => Role::Staff,
+            'partner_id' => null,
             'remember_token' => Str::random(10),
         ];
     }
 
     public function admin(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(fn () => [
             'role' => Role::Admin,
+            'partner_id' => null,
         ]);
     }
 
     public function staff(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(fn () => [
             'role' => Role::Staff,
+            'partner_id' => null,
+        ]);
+    }
+
+    public function partner(?Partner $partner = null): static
+    {
+        return $this->state(fn () => [
+            'role' => Role::Partner,
+            'partner_id' => $partner ?? Partner::factory(),
         ]);
     }
 
     public function unverified(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(fn () => [
             'email_verified_at' => null,
         ]);
     }

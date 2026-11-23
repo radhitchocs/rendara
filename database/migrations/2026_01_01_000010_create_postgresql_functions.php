@@ -59,15 +59,80 @@ return new class extends Migration
             \$\$ LANGUAGE plpgsql STABLE;
         ");
 
-        // 3. fn_available_vehicles
+        // 3. fn_distance_km (Haversine formula in pure PostgreSQL)
+        DB::statement('
+            CREATE OR REPLACE FUNCTION fn_distance_km(
+                p_lat1 numeric,
+                p_lng1 numeric,
+                p_lat2 numeric,
+                p_lng2 numeric
+            )
+            RETURNS numeric AS $$
+            DECLARE
+                r numeric := 6371.0; -- Radius bumi dalam km
+                dlat numeric;
+                dlng numeric;
+                a numeric;
+                c numeric;
+            BEGIN
+                IF p_lat1 IS NULL OR p_lng1 IS NULL OR p_lat2 IS NULL OR p_lng2 IS NULL THEN
+                    RETURN NULL;
+                END IF;
+
+                dlat := radians(p_lat2 - p_lat1);
+                dlng := radians(p_lng2 - p_lng1);
+
+                a := sin(dlat / 2.0) ^ 2 +
+                     cos(radians(p_lat1)) * cos(radians(p_lat2)) * (sin(dlng / 2.0) ^ 2);
+
+                c := 2.0 * atan2(sqrt(a), sqrt(1.0 - a));
+
+                RETURN ROUND((r * c)::numeric, 2);
+            END;
+            $$ LANGUAGE plpgsql IMMUTABLE STRICT;
+        ');
+
+        // 4. fn_partners_nearby
+        DB::statement('
+            CREATE OR REPLACE FUNCTION fn_partners_nearby(
+                p_lat numeric,
+                p_lng numeric,
+                p_radius_km numeric DEFAULT 25.0
+            )
+            RETURNS TABLE (
+                partner_id bigint,
+                distance_km numeric
+            ) AS $$
+            BEGIN
+                RETURN QUERY
+                SELECT
+                    p.id AS partner_id,
+                    fn_distance_km(p_lat, p_lng, p.latitude, p.longitude) AS distance_km
+                FROM partners p
+                WHERE p.is_active = true
+                  AND fn_distance_km(p_lat, p_lng, p.latitude, p.longitude) <= p_radius_km
+                ORDER BY distance_km ASC;
+            END;
+            $$ LANGUAGE plpgsql STABLE;
+        ');
+
+        // 5. fn_available_vehicles (extended with type & partner_id)
         DB::statement("
-            CREATE OR REPLACE FUNCTION fn_available_vehicles(p_start date, p_end date)
+            CREATE OR REPLACE FUNCTION fn_available_vehicles(
+                p_start date,
+                p_end date,
+                p_type text DEFAULT NULL,
+                p_partner_id bigint DEFAULT NULL
+            )
             RETURNS SETOF vehicles AS \$\$
             BEGIN
                 RETURN QUERY
                 SELECT v.*
                 FROM vehicles v
+                JOIN vehicle_categories vc ON vc.id = v.category_id
                 WHERE v.status != 'maintenance'
+                  AND (p_type IS NULL OR vc.type = p_type)
+                  AND (p_partner_id IS NULL OR v.partner_id = p_partner_id)
                   AND NOT EXISTS (
                       SELECT 1
                       FROM maintenances m
@@ -84,11 +149,30 @@ return new class extends Migration
             END;
             \$\$ LANGUAGE plpgsql STABLE;
         ");
+
+        // 6. fn_partners_with_availability
+        DB::statement('
+            CREATE OR REPLACE FUNCTION fn_partners_with_availability(
+                p_start date,
+                p_end date,
+                p_type text DEFAULT NULL
+            )
+            RETURNS TABLE (partner_id bigint) AS $$
+            BEGIN
+                RETURN QUERY
+                SELECT DISTINCT v.partner_id
+                FROM fn_available_vehicles(p_start, p_end, p_type, NULL) v;
+            END;
+            $$ LANGUAGE plpgsql STABLE;
+        ');
     }
 
     public function down(): void
     {
-        DB::statement('DROP FUNCTION IF EXISTS fn_available_vehicles(date, date)');
+        DB::statement('DROP FUNCTION IF EXISTS fn_partners_with_availability(date, date, text)');
+        DB::statement('DROP FUNCTION IF EXISTS fn_available_vehicles(date, date, text, bigint)');
+        DB::statement('DROP FUNCTION IF EXISTS fn_partners_nearby(numeric, numeric, numeric)');
+        DB::statement('DROP FUNCTION IF EXISTS fn_distance_km(numeric, numeric, numeric, numeric)');
         DB::statement('DROP FUNCTION IF EXISTS fn_calculate_total(bigint, bigint, date, date)');
         DB::statement('DROP FUNCTION IF EXISTS fn_rental_days(date, date)');
     }

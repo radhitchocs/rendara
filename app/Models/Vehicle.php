@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Transmission;
 use App\Enums\VehicleStatus;
+use App\Enums\VehicleType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -16,6 +17,7 @@ class Vehicle extends Model
     use HasFactory;
 
     protected $fillable = [
+        'partner_id',
         'category_id',
         'plate_number',
         'brand',
@@ -41,6 +43,11 @@ class Vehicle extends Model
         ];
     }
 
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(Partner::class);
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(VehicleCategory::class, 'category_id');
@@ -61,14 +68,37 @@ class Vehicle extends Model
         return $query->where('status', VehicleStatus::Available);
     }
 
+    public function scopeCars(Builder $query): Builder
+    {
+        return $query->whereHas('category', fn ($q) => $q->where('type', VehicleType::Car));
+    }
+
+    public function scopeMotorcycles(Builder $query): Builder
+    {
+        return $query->whereHas('category', fn ($q) => $q->where('type', VehicleType::Motorcycle));
+    }
+
     /**
      * Get vehicles available between given dates using the PostgreSQL function fn_available_vehicles.
      */
-    public static function availableForDates(string $startDate, string $endDate): Builder
+    public static function availableForDates(string $startDate, string $endDate, ?string $type = null, ?int $partnerId = null): Builder
     {
+        $typeParam = $type ? "'{$type}'" : 'NULL';
+        $partnerParam = $partnerId ? (int) $partnerId : 'NULL';
+
         return static::query()->from(
-            DB::raw("fn_available_vehicles('{$startDate}'::date, '{$endDate}'::date) AS vehicles")
+            DB::raw("fn_available_vehicles('{$startDate}'::date, '{$endDate}'::date, {$typeParam}, {$partnerParam}) AS vehicles")
         );
+    }
+
+    public function isCar(): bool
+    {
+        return $this->category?->isCar() ?? true;
+    }
+
+    public function isMotorcycle(): bool
+    {
+        return $this->category?->isMotorcycle() ?? false;
     }
 
     public function getFullNameAttribute(): string
@@ -78,14 +108,6 @@ class Vehicle extends Model
 
     public function getPhotoUrlAttribute(): string
     {
-        if ($this->photo_path && file_exists(public_path($this->photo_path))) {
-            return asset($this->photo_path);
-        }
-
-        if ($this->photo_path && str_starts_with($this->photo_path, 'http')) {
-            return $this->photo_path;
-        }
-
-        return asset('images/car-placeholder.svg');
+        return $this->photo_path ? asset('storage/'.$this->photo_path) : asset('images/vehicle-placeholder.png');
     }
 }

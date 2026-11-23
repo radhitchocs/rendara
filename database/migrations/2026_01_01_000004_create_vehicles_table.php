@@ -11,20 +11,22 @@ return new class extends Migration
     {
         Schema::create('vehicles', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('partner_id')->constrained('partners')->restrictOnDelete();
             $table->foreignId('category_id')->constrained('vehicle_categories')->restrictOnDelete();
             $table->string('plate_number')->unique();
             $table->string('brand');
             $table->string('model');
             $table->smallInteger('year');
-            $table->string('transmission');
+            $table->string('transmission', 20);
             $table->smallInteger('seats');
             $table->string('fuel_type');
             $table->decimal('daily_rate', 12, 2);
-            $table->string('status')->default('available');
+            $table->string('status', 20)->default('available');
             $table->string('photo_path')->nullable();
             $table->text('description')->nullable();
             $table->timestamps();
 
+            $table->index(['partner_id', 'status']);
             $table->index(['status', 'category_id']);
         });
 

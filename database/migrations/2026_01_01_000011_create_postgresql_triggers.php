@@ -109,14 +109,59 @@ return new class extends Migration
             FOR EACH ROW
             EXECUTE FUNCTION fn_trg_maintenances_sync_vehicle_status();
         ');
+
+        // 4. trg_rentals_validate_partner_and_type
+        DB::statement("
+            CREATE OR REPLACE FUNCTION fn_trg_rentals_validate_partner_and_type()
+            RETURNS TRIGGER AS \$\$
+            DECLARE
+                v_vehicle_partner_id bigint;
+                v_vehicle_type varchar;
+                v_driver_partner_id bigint;
+            BEGIN
+                SELECT v.partner_id, vc.type INTO v_vehicle_partner_id, v_vehicle_type
+                FROM vehicles v
+                JOIN vehicle_categories vc ON vc.id = v.category_id
+                WHERE v.id = NEW.vehicle_id;
+
+                IF NEW.driver_id IS NOT NULL THEN
+                    IF v_vehicle_type != 'car' THEN
+                        RAISE EXCEPTION 'Layanan sopir hanya tersedia untuk kendaraan mobil.' USING ERRCODE = '23514';
+                    END IF;
+
+                    SELECT d.partner_id INTO v_driver_partner_id
+                    FROM drivers d
+                    WHERE d.id = NEW.driver_id;
+
+                    IF v_driver_partner_id IS DISTINCT FROM v_vehicle_partner_id THEN
+                        RAISE EXCEPTION 'Sopir harus berasal dari mitra yang sama dengan kendaraan.' USING ERRCODE = '23514';
+                    END IF;
+                END IF;
+
+                RETURN NEW;
+            END;
+            \$\$ LANGUAGE plpgsql;
+        ");
+
+        DB::statement('
+            CREATE TRIGGER trg_rentals_validate_partner_and_type
+            BEFORE INSERT OR UPDATE OF vehicle_id, driver_id ON rentals
+            FOR EACH ROW
+            EXECUTE FUNCTION fn_trg_rentals_validate_partner_and_type();
+        ');
     }
 
     public function down(): void
     {
+        DB::statement('DROP TRIGGER IF EXISTS trg_rentals_validate_partner_and_type ON rentals');
+        DB::statement('DROP FUNCTION IF EXISTS fn_trg_rentals_validate_partner_and_type()');
+
         DB::statement('DROP TRIGGER IF EXISTS trg_maintenances_sync_vehicle_status ON maintenances');
         DB::statement('DROP FUNCTION IF EXISTS fn_trg_maintenances_sync_vehicle_status()');
+
         DB::statement('DROP TRIGGER IF EXISTS trg_rentals_late_penalty ON rentals');
         DB::statement('DROP FUNCTION IF EXISTS fn_trg_rentals_late_penalty()');
+
         DB::statement('DROP TRIGGER IF EXISTS trg_rentals_sync_vehicle_status ON rentals');
         DB::statement('DROP FUNCTION IF EXISTS fn_trg_rentals_sync_vehicle_status()');
     }

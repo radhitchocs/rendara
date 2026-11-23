@@ -6,6 +6,7 @@ use App\Enums\Role;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -19,6 +20,7 @@ class User extends Authenticatable implements FilamentUser
         'email',
         'password',
         'role',
+        'partner_id',
     ];
 
     protected $hidden = [
@@ -35,6 +37,11 @@ class User extends Authenticatable implements FilamentUser
         ];
     }
 
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(Partner::class);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === Role::Admin;
@@ -45,9 +52,14 @@ class User extends Authenticatable implements FilamentUser
         return $this->role === Role::Staff;
     }
 
+    public function isPartner(): bool
+    {
+        return $this->role === Role::Partner;
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
-        return in_array($this->role, [Role::Admin, Role::Staff], true);
+        return in_array($this->role, [Role::Admin, Role::Staff, Role::Partner], true);
     }
 
     public function verifiedPayments(): HasMany
