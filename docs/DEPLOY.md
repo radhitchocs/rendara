@@ -157,9 +157,11 @@ SEED_DATABASE=false
    ```bash
    php artisan db:seed --force
    ```
-   Akun admin default:
-   - **Email**: `admin@rendara.id`
-   - **Password**: `password` *(Segera ganti setelah login pertama)*
+   Kredensial akun bawaan seeder:
+   - **Admin Rendara**: `admin@rendara.id` / `password` (Akses penuh semua mitra dan master data)
+   - **Staff Rendara**: `staff@rendara.id` / `password` (Operasional lintas mitra)
+   - **Staff Mitra 1**: `partner1@rendara.id` / `password` (Hanya kelola data Surabaya Auto Trans)
+   - **Staff Mitra 2**: `partner2@rendara.id` / `password` (Hanya kelola data Rungkut Motor Rent)
 
 ---
 

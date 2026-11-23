@@ -25,6 +25,8 @@ Seluruh komponen pihak ketiga, pustaka (*libraries*), kerangka kerja (*framework
 | **Tailwind CSS (v3.4.x)** | MIT License | Tailwind Labs Inc. | [tailwindcss.com](https://tailwindcss.com) / [github.com/tailwindlabs/tailwindcss](https://github.com/tailwindlabs/tailwindcss) | Utility-first CSS framework untuk styling responsif situs publik. |
 | **Alpine.js (v3.x)** | MIT License | Caleb Porzio | [alpinejs.dev](https://alpinejs.dev) / [github.com/alpinejs/alpine](https://github.com/alpinejs/alpine) | Framework JavaScript reaktif ringan untuk kalkulator booking langsung dan accordion FAQ. |
 | **Vite (v8.x)** | MIT License | Evan You & Vite Contributors | [vitejs.dev](https://vitejs.dev) | Frontend build tool dan asset bundler ultra-cepat. |
+| **Leaflet (v1.9.4)** | BSD 2-Clause License | Volodymyr Agafonkin & Leaflet Contributors | [leafletjs.com](https://leafletjs.com) / [github.com/Leaflet/Leaflet](https://github.com/Leaflet/Leaflet) | Pustaka JavaScript interaktif untuk visualisasi peta, marker layer, dan navigasi geospasial. |
+| **OpenStreetMap Tiles** | ODbL / CC BY-SA 2.0 | OpenStreetMap Foundation & Contributors | [openstreetmap.org](https://www.openstreetmap.org) | Sumber peta ubin (tile layer) publik terbuka untuk render geospasial. |
 | **Heroicons** | MIT License | Tailwind Labs Inc. | [heroicons.com](https://heroicons.com) | Koleksi ikon SVG antarmuka (Outline & Solid). |
 | **Plus Jakarta Sans Font** | SIL Open Font License 1.1 (OFL) | Gumpita Rahayu, Tokotype | [github.com/tokotype/PlusJakartaSans](https://github.com/tokotype/PlusJakartaSans) | Tipografi geometric sans-serif modern untuk antarmuka web. |
 

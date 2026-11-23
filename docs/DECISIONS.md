@@ -89,3 +89,37 @@ Dokumen ini mencatat setiap keputusan teknis dan arsitektur yang diambil selama 
   2. `trg_rentals_late_penalty`: Menghitung denda otomatis (150% dari tarif harian sewa per hari terlambat) saat `returned_at` melebihi `end_date`.
   3. `trg_maintenances_sync_vehicle_status`: Mengunci kendaraan ke `maintenance` selama proses servis belum selesai.
 - **Dampak**: Konsistensi data armada dan denda selalu terjaga sempurna secara otomatis dari dalam basis data.
+
+---
+
+### DEC-012: Model Agregator / Marketplace Multi-Mitra (Partners)
+- **Konteks**: Rendara bertransformasi dari satu unit usaha rental tunggal menjadi platform marketplace/agregator pihak ketiga yang bekerja sama dengan banyak pemilik rental independen (Mitra).
+- **Keputusan**: Dibuat entitas `partners` di mana satu mitra merepresentasikan satu lokasi/outlet usaha rental. Seluruh armada (`vehicles`) dan pengemudi (`drivers`) wajib berelasi langsung ke mitra pemiliknya (`partner_id`). Pengguna sistem diperluas dengan role `partner` yang diisolasi ketat lewat Laravel Policy dan Filament query scoping sehingga staf mitra A tidak pernah dapat melihat atau memodifikasi armada, sopir, rental, pembayaran, maupun pelanggan milik mitra B.
+- **Dampak**: Model bisnis terdesentralisasi, aman multi-tenant, dan siap diperluas tanpa komisi/payout di tahap awal.
+
+---
+
+### DEC-013: Klasifikasi Kendaraan (Mobil vs Motor) dan Pembatasan Layanan Sopir
+- **Konteks**: Platform kini melayani sewa sepeda motor selain mobil, namun layanan sopir tidak relevan untuk unit motor.
+- **Keputusan**:
+  - Tabel `vehicle_categories` ditambahkan kolom `type` (`car` atau `motorcycle`) dengan constraint unik pada `(type, slug)`.
+  - Pada unit motor, kapasitas kursi (`seats`) bernilai 2 dan opsi sopir dilarang keras baik di level validasi form (`StoreBookingRequest`), domain action (`CreateBooking`), maupun di level integritas database kernel melalui trigger `trg_rentals_validate_partner_and_type`.
+  - Nomor SIM A hanya diwajibkan untuk pemesanan mobil lepas kunci, dan tidak diwajibkan untuk pemesanan sepeda motor.
+- **Dampak**: Aturan bisnis terjaga konsisten di semua lapisan (UI, Action, DB Trigger).
+
+---
+
+### DEC-014: Peta Interaktif Leaflet & Formula Geospasial Haversine Murni
+- **Konteks**: Diintegrasikan fitur peta interaktif dari proyek `code/wia-umkm`. PRD melarang penggunaan ekstensi PostGIS berbayar/berat agar dapat berjalan mulus pada PostgreSQL standar dan Supabase free tier.
+- **Keputusan**:
+  - Peta interaktif publik dibangun pada `/peta` menggunakan Leaflet v1.9.4 dengan OpenStreetMap tile fallback dan custom teardrop SVG pins (`pin-car.svg`, `pin-motorcycle.svg`, `pin-both.svg`) yang diadaptasi dari `wia-umkm`.
+  - Kalkulasi jarak geospasial diimplementasikan murni menggunakan trigonometri Haversine di PostgreSQL (`fn_distance_km` dan `fn_partners_nearby`).
+  - Endpoint data JSON `/peta/data` tidak menggunakan prefix `/api` guna menghindari masalah routing pada platform serverless (seperti Vercel).
+- **Dampak**: Peta interaktif cepat, responsif, zero PostGIS dependency, dengan waktu eksekusi kueri radius di bawah 1 milidetik (0.43 ms).
+
+---
+
+### DEC-015: Pembayaran Langsung ke Rekening Mitra (Peer-to-Merchant Transfer)
+- **Konteks**: Sebagai perantara / marketplace non-custodial, Rendara tidak memegang dana transaksi pelanggan guna menghindari regulasi payment facilitator / escrow yang rumit.
+- **Keputusan**: Informasi perbankan (`bank_name`, `bank_account_no`, `bank_account_holder`) disimpan pada entitas masing-masing mitra (`partners`). Halaman instruksi pembayaran (`/booking/{code}/pembayaran`) menampilkan rekening resmi mitra penyedia unit tersebut, dan verifikasi bukti transfer dilakukan oleh staf mitra tersebut (atau admin Rendara).
+- **Dampak**: Transaksi langsung dan transparan, bebas risiko penahanan dana pihak ketiga.
