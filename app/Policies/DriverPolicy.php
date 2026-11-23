@@ -9,22 +9,22 @@ class DriverPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isAdmin() || $user->isStaff();
+        return true;
     }
 
     public function view(User $user, Driver $driver): bool
     {
-        return $user->isAdmin() || $user->isStaff();
+        return $user->isAdmin() || $user->isStaff() || ($user->isPartner() && $user->partner_id === $driver->partner_id);
     }
 
     public function create(User $user): bool
     {
-        return $user->isAdmin() || $user->isStaff();
+        return true;
     }
 
     public function update(User $user, Driver $driver): bool
     {
-        return $user->isAdmin() || $user->isStaff();
+        return $user->isAdmin() || $user->isStaff() || ($user->isPartner() && $user->partner_id === $driver->partner_id);
     }
 
     public function delete(User $user, Driver $driver): bool

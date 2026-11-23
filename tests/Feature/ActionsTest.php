@@ -14,11 +14,13 @@ use App\Enums\PenaltyType;
 use App\Enums\RentalStatus;
 use App\Enums\Role;
 use App\Enums\VehicleStatus;
+use App\Enums\VehicleType;
 use App\Exceptions\InvalidOperationException;
 use App\Exceptions\InvalidRentalStatusTransitionException;
 use App\Exceptions\ScheduleOverlapException;
 use App\Models\Customer;
 use App\Models\Driver;
+use App\Models\Partner;
 use App\Models\Payment;
 use App\Models\Rental;
 use App\Models\User;
@@ -33,12 +35,25 @@ use Illuminate\Support\Facades\Storage;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    $this->partner = Partner::factory()->create([
+        'name' => 'Mitra Utama Rent',
+        'is_active' => true,
+    ]);
+
     $this->category = VehicleCategory::create([
         'name' => 'SUV Test',
         'slug' => 'suv-test',
+        'type' => VehicleType::Car,
+    ]);
+
+    $this->motoCategory = VehicleCategory::create([
+        'name' => 'Matic Test',
+        'slug' => 'matic-test',
+        'type' => VehicleType::Motorcycle,
     ]);
 
     $this->vehicle = Vehicle::create([
+        'partner_id' => $this->partner->id,
         'category_id' => $this->category->id,
         'plate_number' => 'B 1111 ACT',
         'brand' => 'Toyota',
@@ -51,7 +66,22 @@ beforeEach(function () {
         'status' => VehicleStatus::Available,
     ]);
 
+    $this->motorcycle = Vehicle::create([
+        'partner_id' => $this->partner->id,
+        'category_id' => $this->motoCategory->id,
+        'plate_number' => 'L 2222 ACT',
+        'brand' => 'Honda',
+        'model' => 'Vario 160',
+        'year' => 2024,
+        'transmission' => 'automatic',
+        'seats' => 2,
+        'fuel_type' => 'Bensin',
+        'daily_rate' => 120000,
+        'status' => VehicleStatus::Available,
+    ]);
+
     $this->driver = Driver::create([
+        'partner_id' => $this->partner->id,
         'name' => 'Sopir Handal',
         'phone' => '081234567899',
         'daily_fee' => 200000,
@@ -140,6 +170,84 @@ test('CreateBooking validates driver license when no driver is selected', functi
             'address' => 'Bogor',
         ],
     ]))->toThrow(InvalidOperationException::class);
+});
+
+test('CreateBooking rejects driver on motorcycle', function () {
+    $action = new CreateBooking;
+
+    expect(fn () => $action->execute([
+        'vehicle_id' => $this->motorcycle->id,
+        'driver_id' => $this->driver->id, // Cannot have driver for motorcycle
+        'start_date' => '2026-07-20',
+        'end_date' => '2026-07-22',
+        'customer' => [
+            'name' => 'Rider Test',
+            'phone' => '0833333334',
+            'nik' => '3201010101900005',
+            'address' => 'Surabaya',
+        ],
+    ]))->toThrow(InvalidOperationException::class, 'Layanan sopir hanya tersedia untuk kendaraan mobil.');
+});
+
+test('CreateBooking rejects driver from different partner', function () {
+    $otherPartner = Partner::factory()->create();
+    $otherDriver = Driver::factory()->create(['partner_id' => $otherPartner->id]);
+
+    $action = new CreateBooking;
+
+    expect(fn () => $action->execute([
+        'vehicle_id' => $this->vehicle->id,
+        'driver_id' => $otherDriver->id,
+        'start_date' => '2026-07-20',
+        'end_date' => '2026-07-22',
+        'customer' => [
+            'name' => 'Customer Test',
+            'phone' => '0833333335',
+            'nik' => '3201010101900006',
+            'address' => 'Surabaya',
+        ],
+    ]))->toThrow(InvalidOperationException::class, 'Sopir harus berasal dari mitra yang sama dengan kendaraan.');
+});
+
+test('CreateBooking rejects booking on inactive partner', function () {
+    $this->partner->update(['is_active' => false]);
+
+    $action = new CreateBooking;
+
+    expect(fn () => $action->execute([
+        'vehicle_id' => $this->vehicle->id,
+        'start_date' => '2026-07-20',
+        'end_date' => '2026-07-22',
+        'customer' => [
+            'name' => 'Customer Test',
+            'phone' => '0833333336',
+            'nik' => '3201010101900007',
+            'driver_license_no' => 'SIM-999',
+            'address' => 'Surabaya',
+        ],
+    ]))->toThrow(InvalidOperationException::class, 'Mitra rental sedang tidak aktif');
+});
+
+test('CreateBooking allows motorcycle booking without driver and without SIM', function () {
+    $action = new CreateBooking;
+
+    $rental = $action->execute([
+        'vehicle_id' => $this->motorcycle->id,
+        'start_date' => '2026-07-25',
+        'end_date' => '2026-07-27', // 3 days
+        'customer' => [
+            'name' => 'Motorcycle Rider',
+            'phone' => '0833333338',
+            'nik' => '3201010101900008',
+            'driver_license_no' => null, // SIM not strictly required for motorcycle booking form
+            'address' => 'Surabaya Timur',
+        ],
+    ]);
+
+    expect($rental->exists)->toBeTrue();
+    expect($rental->status)->toBe(RentalStatus::PendingPayment);
+    // 120,000 * 3 = 360,000
+    expect((float) $rental->total_amount)->toBe(360000.0);
 });
 
 test('SubmitPaymentProof uploads proof and transitions rental to awaiting_verification', function () {

@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Enums\RentalStatus;
+use App\Enums\VehicleStatus;
 use App\Exceptions\InvalidOperationException;
 use App\Exceptions\ScheduleOverlapException;
 use App\Models\Customer;
@@ -37,9 +38,28 @@ class CreateBooking
      */
     public function execute(array $data): Rental
     {
-        $vehicle = Vehicle::findOrFail($data['vehicle_id']);
+        $vehicle = Vehicle::with(['partner', 'category'])->findOrFail($data['vehicle_id']);
+
+        if (! $vehicle->partner || ! $vehicle->partner->is_active) {
+            throw new InvalidOperationException('Mitra rental sedang tidak aktif atau tidak melayani pemesanan saat ini.');
+        }
+
+        if ($vehicle->status === VehicleStatus::Maintenance) {
+            throw new InvalidOperationException('Kendaraan sedang dalam masa perawatan dan tidak dapat dipesan.');
+        }
+
         $driverId = $data['driver_id'] ?? null;
         $driver = $driverId ? Driver::findOrFail($driverId) : null;
+
+        // Opsi sopir hanya berlaku untuk mobil
+        if ($driverId && $vehicle->isMotorcycle()) {
+            throw new InvalidOperationException('Layanan sopir hanya tersedia untuk kendaraan mobil.');
+        }
+
+        // Sopir harus berasal dari mitra yang sama dengan kendaraan
+        if ($driver && $driver->partner_id !== $vehicle->partner_id) {
+            throw new InvalidOperationException('Sopir harus berasal dari mitra yang sama dengan kendaraan.');
+        }
 
         $startDate = Carbon::parse($data['start_date'])->toDateString();
         $endDate = Carbon::parse($data['end_date'])->toDateString();
@@ -48,9 +68,9 @@ class CreateBooking
             throw new InvalidOperationException('Tanggal kembali tidak boleh lebih awal dari tanggal ambil.');
         }
 
-        // PRD: Jika tanpa sopir, no. SIM wajib diisi
-        if (! $driverId && empty($data['customer']['driver_license_no'])) {
-            throw new InvalidOperationException('Nomor SIM wajib diisi jika memilih sewa tanpa sopir (lepas kunci).');
+        // Jika mobil tanpa sopir, no. SIM wajib diisi
+        if ($vehicle->isCar() && ! $driverId && empty($data['customer']['driver_license_no'])) {
+            throw new InvalidOperationException('Nomor SIM wajib diisi jika memilih sewa mobil tanpa sopir (lepas kunci).');
         }
 
         try {

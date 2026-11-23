@@ -9,12 +9,20 @@ class CustomerPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isAdmin() || $user->isStaff();
+        return true;
     }
 
     public function view(User $user, Customer $customer): bool
     {
-        return $user->isAdmin() || $user->isStaff();
+        if ($user->isAdmin() || $user->isStaff()) {
+            return true;
+        }
+
+        if ($user->isPartner()) {
+            return $customer->rentals()->whereHas('vehicle', fn ($q) => $q->where('partner_id', $user->partner_id))->exists();
+        }
+
+        return false;
     }
 
     public function create(User $user): bool
