@@ -7,8 +7,8 @@
 <section class="relative bg-white overflow-hidden min-h-svh flex items-center pt-10 pb-14 md:py-12">
     <div class="relative max-w-7xl mx-auto w-full px-4 md:px-6">
         <div class="mb-12 flex items-center justify-center gap-3 md:hidden">
-            <h2 class="text-[clamp(2.5rem,12vw,3rem)] font-bold rd-anim" style="animation-name: rd-hero-item; animation-duration: .8s; animation-delay: .3s">RENDARA</h2>
-            <img src="{{ asset('images/rendara-mark.svg') }}" alt="" width="44" height="44"
+            <h2 data-splash-target="word" class="text-[clamp(2.5rem,12vw,3rem)] font-bold rd-anim" style="animation-name: rd-hero-item; animation-duration: .8s; animation-delay: .3s">RENDARA</h2>
+            <img data-splash-target="mark" src="{{ asset('images/rendara-mark.svg') }}" alt="" width="44" height="44"
                  class="w-11 h-11 rd-anim transition-transform duration-300 hover:scale-110 hover:rotate-5"
                  style="animation-name: rd-hero-icon; animation-duration: 1s; animation-delay: .8s">
         </div>
@@ -16,8 +16,8 @@
         <div class="grid grid-cols-2 md:grid-cols-4 gap-5 md:gap-4 items-center md:items-stretch">
             <div class="col-span-1 md:col-span-2 flex flex-col justify-between gap-16 md:gap-10 md:py-1">
                 <div class="hidden md:flex items-center gap-4 lg:gap-6">
-                    <h1 class="md:text-5xl lg:text-7xl xl:text-8xl font-bold leading-none rd-anim" style="animation-name: rd-hero-item; animation-duration: .8s; animation-delay: .5s">RENDARA</h1>
-                    <img src="{{ asset('images/rendara-mark.svg') }}" alt="Logo Rendara" width="64" height="64"
+                    <h1 data-splash-target="word" class="md:text-5xl lg:text-7xl xl:text-8xl font-bold leading-none rd-anim" style="animation-name: rd-hero-item; animation-duration: .8s; animation-delay: .5s">RENDARA</h1>
+                    <img data-splash-target="mark" src="{{ asset('images/rendara-mark.svg') }}" alt="Logo Rendara" width="64" height="64"
                          class="w-12 h-12 lg:w-14 lg:h-14 xl:w-16 xl:h-16 rd-anim transition-transform duration-300 hover:scale-110 hover:rotate-5"
                          style="animation-name: rd-hero-icon; animation-duration: 1s; animation-delay: 1s">
                 </div>

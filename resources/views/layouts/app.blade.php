@@ -14,12 +14,29 @@
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:image" content="{{ asset('images/logo.svg') }}">
 
+    @hasSection('splash')
+        {{-- Putuskan splash sebelum render pertama (sekali per sesi; dilewati bila "kurangi gerakan") --}}
+        <script>
+            (function () {
+                try {
+                    var d = document.documentElement;
+                    if (sessionStorage.getItem('rd-splash') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                    d.classList.add('rd-splash-on');
+                    setTimeout(function () { d.classList.remove('rd-splash-on'); }, 6000);
+                } catch (e) {}
+            })();
+        </script>
+    @endif
+
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="antialiased bg-white text-black min-h-screen flex flex-col">
+    @hasSection('splash')
+        <x-site.splash />
+    @endif
 
     @unless (View::hasSection('bare'))
         <x-site.nav />

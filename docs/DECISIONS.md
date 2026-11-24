@@ -231,3 +231,15 @@ Dokumen ini mencatat setiap keputusan teknis dan arsitektur yang diambil selama 
   - **`<x-ui.submit>`**: status memuat + nonaktif saat submit (cegah booking/unggah ganda) di form booking, pembayaran, dan cek booking.
   - Atribut input yang tepat (`autocomplete`, `inputmode`, `pattern` NIK 16 digit) agar keyboard HP dan isian otomatis sesuai.
 - **Dampak**: Nama field form tidak berubah sehingga validasi & test server tetap berlaku.
+
+---
+
+### DEC-025: Splash Pembuka dengan Serah-Terima ke Hero
+- **Konteks**: Diminta splash screen bergerak yang menarik namun tidak menghambat.
+- **Keputusan**:
+  - **Kapan**: hanya kunjungan pertama per sesi tab (`sessionStorage['rd-splash']`) dan hanya di halaman pintu masuk `/` dan `/peta` (`@section('splash')`). Link langsung (booking, pembayaran, cek booking) tidak pernah terhalang. Dilewati total bila pengguna memilih *prefers-reduced-motion*.
+  - **Tanpa kedip**: skrip mini di `<head>` menambahkan `html.rd-splash-on` sebelum render pertama; tanpa JS splash tidak tampil; failsafe 6 detik.
+  - **Intro (CSS murni, ±1,45 dtk dari first paint)**: kotak logo *pop* → mobil melaju masuk ke kotak → huruf RENDARA naik bertahap → garis rute tergambar (mask + `stroke-dashoffset`) lalu pin jatuh memantul → tagline "cari. jelajahi. temukan.".
+  - **Keluar (`resources/js/splash.js`, Web Animations API, tanpa library)**: menunggu font & gambar hero siap (maks 2,6 dtk). Di landing, wordmark dan logo splash dianimasikan (FLIP per elemen) tepat ke posisi wordmark & logo hero yang sedang terlihat (versi mobile atau desktop) sementara latar memudar; animasi masuk hero lain ditahan selama splash lalu diputar setelahnya. Di `/peta` tirai naik. Klik/ketuk/tombol apa pun melewati splash (±1 dtk).
+  - Event `rendara:splash-landed` dan `rendara:splash-done` disediakan sebagai titik kait.
+- **Dampak**: Sekali per sesi, ±2,3 dtk termasuk transisi; tidak ada scroll horizontal; tanpa dependensi baru.
