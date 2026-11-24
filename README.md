@@ -1,153 +1,183 @@
-# Rendara - Platform Agregator Rental Kendaraan & Peta Mitra
+# Rendara — Platform Agregator Rental Mobil & Motor dengan Peta Mitra
 
 [![Laravel](https://img.shields.io/badge/Laravel-12.x-FF2D20?style=flat&logo=laravel&logoColor=white)](https://laravel.com)
-[![Filament](https://img.shields.io/badge/Filament-3.3.x-FFA500?style=flat)](https://filamentphp.com)
+[![Filament](https://img.shields.io/badge/Filament-3.3-FFA500?style=flat)](https://filamentphp.com)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org)
-[![Leaflet](https://img.shields.io/badge/Leaflet-1.9.4-199900?style=flat&logo=leaflet&logoColor=white)](https://leafletjs.com)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?style=flat&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
+[![OpenLayers](https://img.shields.io/badge/OpenLayers-10.7-1F6B75?style=flat&logo=openlayers&logoColor=white)](https://openlayers.org)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.x-38B2AC?style=flat&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
 [![Alpine.js](https://img.shields.io/badge/Alpine.js-3.x-8BC0D0?style=flat&logo=alpine.js&logoColor=white)](https://alpinejs.dev)
-[![Pest PHP](https://img.shields.io/badge/Pest-v4.x-6574CD?style=flat)](https://pestphp.com)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Pest](https://img.shields.io/badge/Pest-4.x-6574CD?style=flat)](https://pestphp.com)
 
-**Rendara** adalah platform pihak ketiga (marketplace/agregator) rental kendaraan (**mobil** dan **motor**) terpadu yang menghubungkan pelanggan dengan berbagai usaha rental lokal (**Mitra**) di Surabaya dan sekitarnya. 
+**Rendara** adalah platform pihak ketiga (marketplace/agregator) rental kendaraan **mobil** dan **motor** yang menghubungkan pelanggan dengan usaha rental lokal (**Mitra**) di Surabaya dan sekitarnya. Pelanggan mencari mitra lewat **peta interaktif**, memilih armada, memesan online, lalu mentransfer langsung ke rekening mitra. Mitra mengelola armada dan pesanannya sendiri lewat dashboard **Filament** yang terisolasi antar mitra.
 
-Aplikasi ini dilengkapi dengan **Peta Mitra Interaktif** berbasis Leaflet + OpenStreetMap (dengan pin teardrop kustom per kategori armada), katalog kendaraan terpadu, reservasi online instan, verifikasi pembayaran transfer manual langsung ke rekening mitra, serta dashboard multi-tenant berbasis **Filament v3** dengan isolasi data ketat antar mitra.
-
-Sistem ini dirancang khusus untuk memenuhi standar pengajuan **Hak Kekayaan Intelektual (HKI)** program komputer serta pemenuhan tugas akademik **Basis Data Lanjut** dengan demonstrasi fitur-fitur PostgreSQL tingkat tinggi (Exclusion Constraints anti-bentrok, Spatial Haversine tanpa PostGIS, Automated Triggers, dan Materialized/Aggregated Views).
+Proyek ini disusun untuk tugas **Basis Data Lanjut** — logika kritis (anti bentrok jadwal, sinkron status, denda, perhitungan biaya, pencarian terdekat) ditegakkan langsung oleh **PostgreSQL** — sekaligus sebagai berkas pendaftaran **HKI** program komputer.
 
 ---
 
-## 🚀 Fitur Unggulan
+## Daftar Isi
 
-### 1. Fitur Basis Data Lanjut (PostgreSQL Advanced Engine)
-- **Anti Double-Booking (Exclusion Constraints)**: Pemanfaatan ekstensi `btree_gist` dan constraint `EXCLUDE` pada `daterange(start_date, end_date, '[]')` untuk menolak secara absolut tumpang tindih jadwal mobil, motor, atau sopir di tingkat kernel basis data (`SQLSTATE 23P01`).
-- **Geospasial Murni Tanpa PostGIS (Haversine Formula)**:
-  - `fn_distance_km(lat1, lng1, lat2, lng2)`: Kalkulasi jarak lengkungan bumi akurat dengan fungsi trigonometri PostgreSQL bawaan.
-  - `fn_partners_nearby(p_lat, p_lng, p_radius_km)`: Pencarian mitra rental terdekat berdasarkan radius koordinat pengguna (< 0.5 ms via B-Tree index).
-  - `fn_partners_with_availability(p_start, p_end, p_type)`: Filter mitra pada peta yang memiliki unit tersedia pada tanggal pemakaian.
-- **Stored Functions PL/pgSQL**:
-  - `fn_rental_days(p_start, p_end)`: Perhitungan durasi hari sewa inklusif.
-  - `fn_calculate_total(vehicle_id, driver_id, start, end)`: Perhitungan biaya sewa terpusat.
-  - `fn_available_vehicles(p_start, p_end, p_type, p_partner_id)`: Filter performan kendaraan yang bebas servis dan tidak bentrok jadwal dengan filter opsional tipe kendaraan dan mitra.
-- **Automated Database Triggers**:
-  - `trg_rentals_sync_vehicle_status`: Sinkronisasi status kendaraan (`available` <-> `rented`).
-  - `trg_rentals_late_penalty`: Deteksi dan kalkulasi denda keterlambatan otomatis (150% tarif harian) ketika pengembalian unit melewati tanggal sewa (`returned_at::date > end_date`).
-  - `trg_maintenances_sync_vehicle_status`: Penguncian status kendaraan ke `maintenance` saat servis masuk.
-  - `trg_rentals_validate_partner_and_driver`: Validasi konsistensi bahwa sopir harus milik mitra yang sama dengan kendaraan dan opsi sopir dilarang untuk motor.
-- **Analytical & Map Views**:
-  - `v_partner_map`: Agregasi data mitra aktif, koordinat lokasi, jumlah armada mobil & motor siap pakai, serta harga mulai dari (*starting price*).
-  - `v_monthly_revenue`: Analisis tren pendapatan bulanan dari pembayaran terverifikasi.
-  - `v_rental_balance`: Neraca keuangan real-time per transaksi (biaya sewa + denda - terbayar = sisa tagihan).
-
-### 2. Peta Mitra Interaktif & Situs Publik
-- **Peta Mitra Interaktif (`/peta`)**:
-  - Peta Leaflet interaktif dengan tile OpenStreetMap CartoDB Positron.
-  - Pin kustom SVG berbentuk teardrop (kuning/amber untuk Mobil, toska/teal untuk Motor, indigo untuk Keduanya).
-  - Fitur pencarian nama mitra/lokasi, chip filter tipe kendaraan, pemilih tanggal ketersediaan, serta tombol deteksi lokasi pengguna (Geolocation GPS).
-  - Panel samping (drawer/sidebar) responsif dengan kartu mitra, jam buka-tutup, jumlah unit, dan tombol rute Google Maps.
-  - Endpoint data GeoJSON/JSON performan tinggi di `/peta/data`.
-- **Profil Mitra (`/mitra/{slug}`)**: Halaman etalase khusus tiap mitra rental berisi informasi kontak, alamat, jam operasional mingguan, rekening pembayaran, dan katalog armada mobil & motor milik mitra tersebut.
-- **Landing Page Terpadu (`/`)**: Hero pencarian tanggal & kategori, CTA jelajah peta, armada unggulan, mitra terpopuler, alur sewa 4 langkah, FAQ interaktif, dan CTA "Gabung Jadi Mitra" via WhatsApp.
-- **Katalog Armada (`/armada`)**: Filter berdasarkan rentang tanggal pemakaian (memanggil `fn_available_vehicles`), filter mitra rental, tipe kendaraan (mobil/motor), kategori, transmisi, dan pengurutan harga.
-- **Detail Kendaraan (`/armada/{vehicle}`)**: Spesifikasi lengkap (transmisi, kursi, bahan bakar, tahun), kartu profil mitra penyedia, dan ketentuan sewa.
-- **Formulir Booking Online (`/booking`)**: Kalkulator biaya real-time (Alpine.js), proteksi sopir hanya untuk mobil, validasi SIM A untuk mobil lepas kunci (SIM opsional untuk motor), dan honeypot spam protection.
-- **Instruksi Pembayaran (`/booking/{code}/pembayaran`)**: Rekening bank resmi milik Mitra penyedia kendaraan, countdown batas waktu 24 jam, dan form upload bukti transfer (JPG/PNG maks 2 MB).
-- **Lacak Status Pemesanan (`/cek-booking`)**: Pelacakan status real-time dengan verifikasi ganda (Kode Booking + No WhatsApp/HP), stepper proses, detail mitra, riwayat pembayaran, dan rincian denda.
-
-### 3. Dashboard Admin & Multi-Tenant Mitra (Filament v3)
-- **Peran & Otorisasi Multi-Tenant**:
-  - `admin`: Akses global seluruh mitra, kelola user & staff, manajemen data mitra (`PartnerResource`), konfigurasi sistem.
-  - `staff`: Akses operasional global lintas mitra (monitoring armada & verifikasi darurat) tanpa akses kelola user/mitra.
-  - `partner`: Akses terisolasi ketat (**multi-tenant**) hanya pada data mitranya sendiri (kendaraan, sopir, rental, pembayaran, perawatan, dan pelanggan yang pernah menyewa di mitranya). Diterapkan di level Eloquent Query Scope dan Laravel Policy.
-- **Manajemen Mitra (`PartnerResource`)**: Pendaftaran mitra baru, penentuan koordinat latitude/longitude, jam operasional mingguan, nomor WhatsApp, dan rekening bank.
-- **Manajemen Armada & Perawatan**: Pelacakan status unit, upload foto, jadwal servis dan biaya perawatan.
-- **Manajemen Rental & Verifikasi Pembayaran**: Aksi cepat *Mulai Sewa* (odometer awal), *Kembalikan Unit* (odometer akhir, otomatis denda jika telat), dan tab verifikasi bukti transfer dengan preview signed URL privat.
-- **Widget Statistik Berbasis Peran**: Ringkasan armada, grafik pendapatan 6 bulan, dan antrean verifikasi pembayaran yang otomatis tersaring sesuai kepemilikan mitra staff yang sedang login.
+1. [Fitur Basis Data Lanjut](#1-fitur-basis-data-lanjut-postgresql)
+2. [Situs Publik & Peta Mitra](#2-situs-publik--peta-mitra)
+3. [Dashboard Admin & Multi-Mitra](#3-dashboard-admin--multi-mitra-filament)
+4. [Stack Teknologi](#4-stack-teknologi)
+5. [Struktur Kode](#5-struktur-kode)
+6. [Instalasi Lokal](#6-instalasi-lokal)
+7. [Akun Demo](#7-akun-demo)
+8. [Pengujian](#8-pengujian)
+9. [Skrip Demo Basis Data Lanjut](#9-skrip-demo-basis-data-lanjut)
+10. [Deployment & Memori](#10-deployment--memori)
+11. [Dokumentasi & HKI](#11-dokumentasi--hki)
 
 ---
 
-## 🛠️ Stack Teknologi
+## 1. Fitur Basis Data Lanjut (PostgreSQL)
 
-- **Backend**: Laravel 12.x, PHP 8.3+, Filament Admin Panel v3.3
-- **Frontend**: Blade Templating, Tailwind CSS v3.4, Alpine.js v3, Leaflet v1.9.4, Vite
-- **Database**: PostgreSQL 16 (ekstensi `btree_gist`, PL/pgSQL stored procedures, triggers, views, Haversine spatial math)
-- **Penyimpanan Berkas**: Disk `public` (pengembangan) & S3 API Supabase Storage (produksi)
-- **Testing & Kualitas Kode**: Pest PHP v4, PHPUnit 12, Laravel Pint (PSR-12)
-- **Kontainerisasi**: Docker Multi-stage, Nginx, PHP-FPM Alpine
+Seluruh fitur di bawah ditulis sebagai migration SQL mentah di `database/migrations/`.
+
+**Constraint**
+- **Anti double booking** — ekstensi `btree_gist` + exclusion constraint pada `daterange(start_date, end_date, '[]')`:
+  - `rentals_no_vehicle_overlap`: satu kendaraan tidak bisa dipesan pada tanggal yang beririsan.
+  - `rentals_no_driver_overlap`: satu sopir tidak bisa bertugas ganda.
+  - Hanya berlaku untuk status aktif (`pending_payment`, `awaiting_verification`, `confirmed`, `active`). Pelanggaran menghasilkan `SQLSTATE 23P01`, ditangkap Laravel (`CreateBooking`) dan diubah menjadi pesan ramah.
+- CHECK constraint untuk enum (status, tipe, transmisi, peran) dan aturan data (`end_date >= start_date`, rentang latitude/longitude mitra, user `partner` wajib punya `partner_id`).
+
+**Function (PL/pgSQL)**
+
+| Function | Kegunaan |
+|---|---|
+| `fn_rental_days(start, end)` | Durasi sewa inklusif (`end - start + 1`). |
+| `fn_calculate_total(vehicle_id, driver_id, start, end)` | Total biaya = hari × (tarif kendaraan + fee sopir). |
+| `fn_available_vehicles(start, end, type, partner_id)` | Kendaraan bebas servis dan tanpa jadwal bentrok (filter tipe & mitra opsional). |
+| `fn_distance_km(lat1, lng1, lat2, lng2)` | Jarak Haversine murni — **tanpa PostGIS**. |
+| `fn_partners_nearby(lat, lng, radius_km)` | Mitra terdekat dalam radius, diurutkan jarak. |
+| `fn_partners_with_availability(start, end, type)` | Mitra yang punya unit tersedia pada tanggal tertentu. |
+
+**Trigger**
+
+| Trigger | Aksi |
+|---|---|
+| `trg_rentals_sync_vehicle_status` | Status kendaraan `available` ⇄ `rented` mengikuti status rental. |
+| `trg_rentals_late_penalty` | Denda keterlambatan otomatis (hari telat × tarif × 1,5) saat `returned_at` melewati `end_date`, tanpa duplikat. |
+| `trg_maintenances_sync_vehicle_status` | Kendaraan dikunci `maintenance` selama servis berjalan. |
+| `trg_rentals_validate_partner_and_type` | Sopir wajib milik mitra yang sama dengan kendaraan; motor dilarang memakai sopir. |
+
+**View**
+
+| View | Isi |
+|---|---|
+| `v_monthly_revenue` | Pendapatan bulanan dari pembayaran `verified`. |
+| `v_rental_balance` | Per rental: total + denda, terbayar, sisa tagihan. |
+| `v_partner_map` | Mitra aktif, koordinat, jumlah armada mobil/motor siap pakai, harga mulai. |
+
+**Konkurensi** — pembuatan booking dibungkus `DB::transaction`; keputusan akhir ketersediaan selalu oleh constraint database, bukan pengecekan PHP.
 
 ---
 
-## 📋 Struktur Arsitektur Kode
+## 2. Situs Publik & Peta Mitra
+
+Tampilan publik mengikuti sistem visual proyek acuan `wia-umkm` (spesifikasi di [`docs/fidelity/SPEC.md`](docs/fidelity/SPEC.md)): netral hitam-putih, Montserrat, kapsul membulat, ilustrasi peta.
+
+- **Splash pembuka** — animasi logo, wordmark, dan rute yang "mendarat" ke hero (sekali per sesi, hanya di `/` dan `/peta`, dilewati bila pengguna memilih *kurangi gerakan*).
+- **Landing (`/`)** — hero "cari. jelajahi. temukan.", jenis armada, cara kerja 3 langkah, peta mitra tertanam, daftar mitra pilihan dengan harga mulai, FAQ, ajakan gabung mitra via WhatsApp admin.
+- **Peta Mitra (`/peta`)**
+  - OpenLayers 10.7 dengan tile **Thunderforest Atlas** (fallback OpenStreetMap bila kunci tidak diisi), atribusi sesuai syarat provider.
+  - Pin tetes per tipe (Mobil oranye, Motor biru, Mobil & Motor ungu) dengan animasi goyang saat dipilih; kamera terbang ke pin dengan memperhitungkan area panel.
+  - Pencarian langsung, chip filter (Semua, Mobil, Motor, per kategori), filter **tanggal ketersediaan**, tombol **rental terdekat** (geolokasi → `fn_partners_nearby`).
+  - Panel daftar dengan detail (foto, deskripsi, alamat + arah, jam buka per hari, WhatsApp, Instagram, tombol *Lihat Armada*) dan popup di atas pin.
+  - **Mobile-first**: bottom sheet 3 posisi yang bisa diseret, mode layar penuh otomatis di landing, tombol Kembali/Esc keluar layar penuh.
+  - Data dari `GET /peta/data` (JSON, rate limit 60/menit).
+- **Profil Mitra (`/mitra/{slug}`)** — foto, status buka, jam operasional per hari, kontak, rekening pembayaran mitra, katalog armada dengan filter tipe.
+- **Katalog Armada (`/armada`)** — filter tipe, mitra (bisa dicari), kategori (dikelompokkan Mobil/Motor), rentang tanggal (`fn_available_vehicles`), dan urutan; filter langsung diterapkan.
+- **Booking (`/booking`)** — pilih kendaraan lewat dropdown pencarian (dikelompokkan per mitra, ada badge & harga), preset durasi, sopir hanya milik mitra kendaraan, kalkulasi biaya langsung, SIM A wajib hanya untuk mobil lepas kunci, honeypot anti-spam.
+- **Pembayaran (`/booking/{code}/pembayaran`)** — rekening mitra penyedia, batas waktu 24 jam, unggah bukti transfer drag & drop dengan pratinjau (JPG/PNG ≤ 2 MB).
+- **Cek Booking (`/cek-booking`)** — verifikasi kode booking + nomor HP, stepper status, riwayat pembayaran, dan denda.
+
+**Komponen UI yang bisa dipakai ulang**: `<x-ui.select>` (dropdown & dropdown pencarian: keyboard penuh, ARIA, grup, bottom sheet di HP), `<x-ui.file-drop>`, `<x-ui.submit>` (status memuat, anti klik ganda), `<x-lucide>` (ikon), dan komponen peta `x-map.*`. Semua halaman publik diaudit responsif pada 320–1440 px.
+
+---
+
+## 3. Dashboard Admin & Multi-Mitra (Filament)
+
+| Peran | Akses |
+|---|---|
+| `admin` | Seluruh platform: mitra (`PartnerResource`), user, master data, semua transaksi. |
+| `staff` | Operasional lintas mitra (monitoring armada, verifikasi pembayaran) tanpa kelola user/mitra. |
+| `partner` | Hanya data mitranya sendiri: kendaraan, sopir, rental, pembayaran, perawatan, pelanggan yang pernah menyewa di mitranya. Ditegakkan lewat query scope Filament + Laravel Policy. |
+
+- Resource: Partner, Vehicle, VehicleCategory, Driver, Customer, Rental, Payment, Maintenance, User.
+- Aksi rental: *Mulai Sewa* (odometer awal), *Kembalikan* (odometer akhir, denda otomatis), *Batalkan*; aksi pembayaran: *Verifikasi* / *Tolak* dengan pratinjau bukti via signed URL privat. Semua aksi memanggil class di `app/Actions`.
+- Widget: ringkasan armada, grafik pendapatan, rental jatuh tempo hari ini, antrean verifikasi pembayaran — otomatis tersaring sesuai mitra pengguna.
+
+---
+
+## 4. Stack Teknologi
+
+| Lapisan | Teknologi |
+|---|---|
+| Backend | Laravel 12, PHP 8.3+, Filament 3.3 |
+| Database | PostgreSQL 16 (`btree_gist`, PL/pgSQL, trigger, view) |
+| Frontend | Blade, Tailwind CSS 4, Alpine.js 3, Vite 8 |
+| Peta | OpenLayers 10.7 (di-*lazy-load*), Thunderforest Atlas / OpenStreetMap |
+| Tipografi & ikon | Montserrat Variable (self-hosted via Fontsource), Lucide |
+| Penyimpanan berkas | Disk `public` (lokal), Supabase Storage / S3 (produksi, bucket privat) |
+| Kualitas | Pest 4, PHPUnit 12, Laravel Pint |
+| Kontainer | Docker multi-stage, Nginx, PHP-FPM |
+
+---
+
+## 5. Struktur Kode
 
 ```
 app/
-├── Actions/                  # Logika bisnis terisolasi (Single-Action Pattern)
-│   ├── CreateBooking.php
-│   ├── SubmitPaymentProof.php
-│   ├── VerifyPayment.php
-│   ├── RejectPayment.php
-│   ├── StartRental.php
-│   ├── ReturnRental.php
-│   ├── CancelRental.php
-│   └── ExpirePendingRentals.php
-├── Enums/                    # PHP Backed Enums
-│   ├── Role.php              # admin, staff, partner
-│   ├── VehicleType.php       # car, motorcycle
-│   ├── RentalStatus.php
-│   ├── VehicleStatus.php
-│   ├── PaymentStatus.php
-│   └── Transmission.php
-├── Filament/                 # Dashboard Admin & Partner Portal
-│   ├── Resources/            # Partner, Vehicle, Customer, Rental, Payment, Maintenance, dll.
-│   └── Widgets/              # StatsOverview, RevenueChart, TodayDueRentals, PendingPayments
-├── Http/Controllers/         # Controller Publik Tipis
-│   ├── MapController.php     # /peta & /peta/data
-│   ├── PartnerProfileController.php # /mitra/{slug}
-│   ├── LandingController.php
-│   ├── VehicleCatalogController.php
-│   ├── BookingController.php
-│   └── CheckBookingController.php
-├── Models/                   # Partner, Vehicle, Driver, Customer, Rental, Payment, dll.
-└── Policies/                 # Multi-Tenant & RBAC Policies (Partner, Vehicle, Rental, Payment, dll.)
+├── Actions/            # Use case bisnis (dipanggil controller & Filament)
+│                       # CreateBooking, SubmitPaymentProof, VerifyPayment, RejectPayment,
+│                       # StartRental, ReturnRental, CancelRental, ExpirePendingRentals
+├── Enums/              # RentalStatus, VehicleStatus, VehicleType, PaymentStatus, PaymentType,
+│                       # PenaltyType, Role, Transmission
+├── Filament/           # Resources & Widgets dashboard
+├── Http/Controllers/   # LandingController, MapController, PartnerProfileController,
+│                       # VehicleController, BookingController, BookingStatusController
+├── Models/
+└── Policies/           # Otorisasi per peran & isolasi mitra
+config/rendara.php      # Konfigurasi bisnis & peta (dibaca dari .env)
 database/
-├── migrations/               # DDL, btree_gist, Exclusion Constraints, Spatial Functions, Triggers, Views
-└── seeders/                  # Seeder Database (9 Mitra Surabaya, 30 Armada Mobil & Motor)
-docs/
-├── CHANGES.md                # Dokumentasi pivot arsitektur dari single-rental ke multi-mitra
-├── DEPLOY.md                 # Panduan deployment Suga + Supabase & Memory Profiling (< 256 MiB)
-├── DECISIONS.md              # Log keputusan desain & arsitektur teknis
-├── THIRD_PARTY.md            # Pernyataan lisensi pihak ketiga untuk berkas HKI
-├── erd.md                    # Entity-Relationship Diagram lengkap (Mermaid)
-└── demo/                     # 6 Skrip SQL demonstrasi pengujian basis data lanjut
+├── migrations/         # Tabel + SQL mentah: exclusion constraint, function, trigger, view
+└── seeders/            # DatabaseSeeder (9 mitra Surabaya, 32 armada, 8 sopir)
+                        # LargeRentalSeeder (20.000 rental untuk benchmark index)
+resources/
+├── css/app.css         # Token desain (satu sumber warna/radius/font) + animasi
+├── js/
+│   ├── map/            # map-section.js (Alpine), map-engine.js (OpenLayers), map-utils.js
+│   ├── ui/select.js    # Dropdown & dropdown pencarian
+│   ├── splash.js       # Splash pembuka
+│   └── reveal.js       # Animasi muncul saat di-scroll
+├── images/pins/        # Pin peta SVG
+└── views/
+    ├── components/     # map/*, landing/*, site/*, ui/*, lucide, vehicle-card, status-badge
+    ├── landing/, map/, partner/, vehicles/, booking/
+    └── vendor/pagination/
+docs/                   # PRD, ERD, keputusan desain, deploy, lisensi pihak ketiga, demo SQL
+scripts/                # measure_memory.php, fidelity/ (generator ikon & pin)
+tests/Feature/          # Pest
 ```
 
 ---
 
-## 💻 Panduan Instalasi Lokal
+## 6. Instalasi Lokal
 
-### 1. Prasyarat Sistem
-- PHP 8.3 atau lebih baru
-- PostgreSQL 16 dengan ekstensi `btree_gist` aktif
-- Composer 2.x
-- Node.js 20+ & NPM
+**Prasyarat**: PHP 8.3+, Composer 2, Node.js 20+, PostgreSQL 16 (ekstensi `btree_gist` tersedia).
 
-### 2. Langkah Instalasi
 ```bash
-# 1. Clone repositori
-git clone https://github.com/username/rendara.git
-cd rendara
-
-# 2. Salin environment file
+git clone <url-repositori> rendara && cd rendara
 cp .env.example .env
-
-# 3. Install dependensi Composer & NPM
 composer install
 npm install
-
-# 4. Generate Application Key
 php artisan key:generate
+```
 
-# 5. Konfigurasikan koneksi PostgreSQL pada .env
+Atur koneksi database di `.env`:
+
+```dotenv
 DB_CONNECTION=pgsql
 DB_HOST=127.0.0.1
 DB_PORT=5432
@@ -155,92 +185,103 @@ DB_DATABASE=rendara
 DB_USERNAME=postgres
 DB_PASSWORD=secret
 
-# 6. Jalankan migrasi dan seeding data awal (9 Mitra Surabaya & 30 Kendaraan)
-php artisan migrate:fresh --seed
+# Opsional: tile peta Thunderforest Atlas (kosongkan untuk OpenStreetMap)
+THUNDERFOREST_API_KEY=
+```
 
-# 7. Hubungkan symlink storage publik
+Lalu:
+
+```bash
+php artisan migrate:fresh --seed   # skema + data demo
 php artisan storage:link
-
-# 8. Kompilasi aset frontend (Tailwind CSS, Alpine.js, Leaflet)
-npm run build
-
-# 9. Jalankan server lokal
+npm run build                      # atau: npm run dev
 php artisan serve
 ```
 
-Akses aplikasi melalui peramban web:
-- **Situs Publik**: `http://localhost:8000`
-- **Peta Mitra Interaktif**: `http://localhost:8000/peta`
-- **Dashboard Admin & Partner**: `http://localhost:8000/admin`
+| Halaman | URL |
+|---|---|
+| Situs publik | http://localhost:8000 |
+| Peta mitra | http://localhost:8000/peta |
+| Dashboard | http://localhost:8000/admin |
+
+> Kunci Thunderforest gratis untuk *Hobby Project* di [manage.thunderforest.com](https://manage.thunderforest.com). Kunci hanya dibaca saat runtime dari `.env`, tidak ikut ter-*build* ke aset.
 
 ---
 
-## 🔑 Akun Demo Bawaan
+## 7. Akun Demo
 
-| Peran (Role) | Mitra / Entitas | Email | Password | Hak Akses |
-|---|---|---|---|---|
-| **Admin Platform** | Rendara Central | `admin@rendara.id` | `password` | Akses penuh seluruh platform, kelola mitra, staff, user, dan master data. |
-| **Staff Platform** | Rendara Central | `staff@rendara.id` | `password` | Monitoring armada lintas mitra dan verifikasi pembayaran darurat. |
-| **Staff Mitra 1** | Surabaya Auto Trans | `partner1@rendara.id` | `password` | Terisolasi: hanya kelola armada mobil, rental, dan pembayaran mitra 1. |
-| **Staff Mitra 2** | Rungkut Motor Rent | `partner2@rendara.id` | `password` | Terisolasi: hanya kelola armada motor, rental, dan pembayaran mitra 2. |
+Semua kata sandi: `password`.
+
+| Peran | Email | Cakupan |
+|---|---|---|
+| Admin | `admin@rendara.id` | Seluruh platform. |
+| Staff | `staff@rendara.id` | Operasional lintas mitra. |
+| Mitra 1 | `partner1@rendara.id` | Surabaya Auto Trans saja. |
+| Mitra 2 | `partner2@rendara.id` | Rungkut Motor Rent saja. |
 
 ---
 
-## 🧪 Menjalankan Pengujian (Test Suite)
-
-Pengujian fitur dibangun menyeluruh menggunakan **Pest PHP** mencakup integritas database PostgreSQL, isolasi multi-tenant antar mitra, domain actions, controller flow, peta interaktif, policy otorisasi, dan dashboard Filament:
+## 8. Pengujian
 
 ```bash
-# Menjalankan seluruh test suite (65 tests, 268 assertions)
-./vendor/bin/pest
+php artisan test                 # 75 test, 302 assertion
+php artisan test --filter=DatabaseIntegrity   # constraint, function, trigger, view
+php artisan test --filter=PartnerIsolation    # isolasi data antar mitra
+php artisan test --filter=Actions             # booking, bentrok, transisi status, denda, kedaluwarsa
+vendor/bin/pint --test           # gaya kode
+```
 
-# Menjalankan pengujian isolasi multi-tenant antar mitra
-./vendor/bin/pest tests/Feature/PartnerIsolationTest.php
+Database test memakai `rendara_test` (lihat `phpunit.xml`).
 
-# Menjalankan pengujian peta interaktif dan alur publik mitra
-./vendor/bin/pest tests/Feature/PublicMapAndPartnerFlowTest.php
+---
 
-# Menjalankan pengujian integritas database & constraints
-./vendor/bin/pest tests/Feature/DatabaseIntegrityTest.php
+## 9. Skrip Demo Basis Data Lanjut
 
-# Memeriksa standardisasi kode PSR-12
-./vendor/bin/pint --test
+Enam skrip di `docs/demo/`, jalankan dengan:
+
+```bash
+psql -d rendara -f docs/demo/<nama-skrip>.sql
+```
+
+| Skrip | Demonstrasi |
+|---|---|
+| `01_double_booking_overlap.sql` | Dua pemesanan beririsan untuk kendaraan yang sama; yang kedua ditolak `23P01`. |
+| `02_isolation_and_locking.sql` | `SELECT … FOR UPDATE` dan perbandingan isolation level. |
+| `03_triggers_status_and_penalty.sql` | Sebelum/sesudah: sinkron status kendaraan & denda keterlambatan otomatis. |
+| `04_index_performance_benchmark.sql` | `EXPLAIN ANALYZE` kueri ketersediaan tanpa vs dengan index komposit. |
+| `05_functions_and_views.sql` | Pemanggilan `fn_*` dan kueri `v_monthly_revenue`, `v_rental_balance`. |
+| `06_spatial_and_nearby_benchmark.sql` | Jarak Haversine, `fn_partners_nearby`, `v_partner_map`. |
+
+Untuk skrip 04, isi dulu 20.000 rental agar perbandingan index bermakna:
+
+```bash
+php artisan db:seed --class=LargeRentalSeeder
 ```
 
 ---
 
-## 🔬 Menjalankan Skrip Demo Basis Data Lanjut
+## 10. Deployment & Memori
 
-Tersedia 6 skrip demonstrasi SQL interaktif di direktori `docs/demo/`:
+- Image Docker multi-stage (aset + `composer --no-dev`), Nginx + PHP-FPM (`pm.max_children = 5`), OPcache, tanpa Redis dan tanpa queue worker; migrasi hanya bila `RUN_MIGRATIONS=true`.
+- Target batas RAM 256 MiB. Puncak memori **per proses PHP** yang terukur dengan `scripts/measure_memory.php` adalah 42,5 MiB (lihat [`docs/DEPLOY.md`](docs/DEPLOY.md)). Pengukuran total container dengan `docker stats` di bawah beban belum didokumentasikan.
+- Kedaluwarsa booking yang belum dibayar: `php artisan rentals:expire-pending` atau endpoint cron bertoken `/cron/expire-pending`.
 
-1. **`01_double_booking_overlap.sql`**: Simulasi dua sesi pemesanan paralel pada tanggal bentrok, mendemonstrasikan penolakan kernel PostgreSQL `SQLSTATE 23P01`.
-   ```bash
-   psql -h 127.0.0.1 -U postgres -d rendara -f docs/demo/01_double_booking_overlap.sql
-   ```
-2. **`02_isolation_and_locking.sql`**: Demonstrasi penguncian baris (`SELECT ... FOR UPDATE`) dan isolasi `REPEATABLE READ`.
-3. **`03_triggers_status_and_penalty.sql`**: Pengujian trigger otomasi status armada dan denda keterlambatan saat `returned_at` melewati batas sewa.
-4. **`04_index_performance_benchmark.sql`**: Benchmark perbandingan rencana eksekusi `EXPLAIN ANALYZE` (Index Scan vs Sequential Scan) pada 20.000 rekaman rental.
-5. **`05_functions_and_views.sql`**: Pengujian pemanggilan stored function `fn_rental_days`, `fn_calculate_total`, `fn_available_vehicles`, serta kueri view `v_monthly_revenue` dan `v_rental_balance`.
-6. **`06_spatial_and_nearby_benchmark.sql`**: Demonstrasi kalkulasi jarak Haversine murni (`fn_distance_km`), pencarian radius terdekat (`fn_partners_nearby`), dan query agregasi peta (`v_partner_map`) dengan benchmark `EXPLAIN ANALYZE` (< 0.5 ms).
-
----
-
-## 🐳 Deployment & Efisiensi Memori (< 256 MiB)
-
-Aplikasi telah diuji dan diukur penggunaan memorinya secara riil. Profiling memori mencatat penggunaan puncak hanya **42.5 MiB** (sangat aman di bawah kuota 256 MiB container Suga).
-
-Panduan lengkap konfigurasi Supabase (PostgreSQL & Storage S3 privat), SSL, rate limiting, dan cron job pembersihan tersedia di [docs/DEPLOY.md](docs/DEPLOY.md).
-
-Jalankan lokal via Docker Compose:
 ```bash
 docker compose up -d --build
 ```
 
+Panduan Supabase (PostgreSQL pooler, Storage S3 privat), HTTPS, dan cron ada di [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
 ---
 
-## 📜 Lisensi & HKI
+## 11. Dokumentasi & HKI
 
-Aplikasi ini dilisensikan di bawah [MIT License](LICENSE).  
-Dokumentasi komponen pihak ketiga untuk keperluan pendaftaran Hak Cipta tersedia pada [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).  
-Rangkuman pivot arsitektur tersedia pada [docs/CHANGES.md](docs/CHANGES.md).  
-Catatan keputusan desain teknis tercatat lengkap di [docs/DECISIONS.md](docs/DECISIONS.md).
+| Dokumen | Isi |
+|---|---|
+| [`docs/PRD.md`](docs/PRD.md) | Kebutuhan produk. |
+| [`docs/erd.md`](docs/erd.md) | ERD (Mermaid). |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Log keputusan desain & teknis (DEC-001 s.d. DEC-025). |
+| [`docs/CHANGES.md`](docs/CHANGES.md) | Pivot dari rental tunggal ke multi-mitra. |
+| [`docs/fidelity/SPEC.md`](docs/fidelity/SPEC.md) | Spesifikasi visual acuan peta & landing. |
+| [`docs/DEPLOY.md`](docs/DEPLOY.md) | Deployment & memori. |
+| [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md) | Daftar pustaka pihak ketiga beserta lisensinya. |
