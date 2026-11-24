@@ -21,7 +21,7 @@
         </button>
     </div>
 
-    <div class="flex items-center flex-wrap gap-1.5 sm:gap-2 transition-all duration-300 select-none overflow-x-auto pb-1 sm:pb-0 -mx-1 px-1 sm:mx-0 sm:px-0"
+    <div class="flex items-center flex-nowrap sm:flex-wrap gap-1.5 sm:gap-2 transition-all duration-300 select-none overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-1 sm:pb-0 -mx-1 px-1 sm:mx-0 sm:px-0"
          role="group" aria-label="Filter tipe dan kategori kendaraan">
         @foreach ($chips as $i => $chip)
             @php

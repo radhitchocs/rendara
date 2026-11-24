@@ -15,13 +15,13 @@
         };
 
     $classes = match($statusValue) {
-        'pending_payment' => 'bg-amber-100 text-amber-800 border-amber-300',
-        'awaiting_verification' => 'bg-sky-100 text-sky-800 border-sky-300',
+        'pending_payment' => 'bg-gray-100 text-gray-900 border-gray-200',
+        'awaiting_verification' => 'bg-blue-100 text-blue-800 border-blue-300',
         'confirmed' => 'bg-indigo-100 text-indigo-800 border-indigo-300',
-        'active' => 'bg-emerald-100 text-emerald-800 border-emerald-300 animate-pulse',
-        'completed' => 'bg-slate-100 text-slate-800 border-slate-300',
-        'cancelled' => 'bg-rose-100 text-rose-800 border-rose-300',
-        default => 'bg-slate-100 text-slate-800 border-slate-200',
+        'active' => 'bg-green-100 text-green-800 border-green-300 animate-pulse',
+        'completed' => 'bg-gray-100 text-gray-800 border-gray-300',
+        'cancelled' => 'bg-red-100 text-red-800 border-red-300',
+        default => 'bg-gray-100 text-gray-800 border-gray-200',
     };
 @endphp
 

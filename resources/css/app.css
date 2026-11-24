@@ -284,3 +284,66 @@
         animation: none !important;
     }
 }
+
+/*
+|--------------------------------------------------------------------------
+| Komponen halaman turunan (armada, mitra, booking) — kosakata wia-umkm
+|--------------------------------------------------------------------------
+*/
+@layer components {
+    .rd-container {
+        @apply container mx-auto max-w-6xl px-6 py-8;
+    }
+
+    .rd-eyebrow {
+        @apply text-lg font-medium text-gray-700;
+    }
+
+    .rd-title {
+        @apply text-4xl font-bold text-gray-900 lg:text-5xl;
+    }
+
+    .rd-subtitle {
+        @apply text-lg text-gray-600 font-light;
+    }
+
+    .rd-card {
+        @apply rounded-3xl border border-gray-100 bg-white shadow-sm;
+    }
+
+    .rd-label {
+        @apply mb-2 block text-sm font-medium text-gray-700;
+    }
+
+    .rd-input {
+        @apply w-full rounded-xl border border-input bg-white px-4 py-3 text-sm text-gray-900 outline-none transition-[color,box-shadow,border-color] placeholder:text-gray-500 focus:border-gray-900 focus:ring-[3px] focus:ring-ring/50;
+    }
+
+    .rd-btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium whitespace-nowrap transition-all duration-300 active:scale-95 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0;
+    }
+
+    .rd-btn-primary {
+        @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium whitespace-nowrap transition-all duration-300 active:scale-95 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 bg-black text-white shadow-lg hover:bg-gray-700 hover:shadow-xl;
+    }
+
+    .rd-btn-secondary {
+        @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium whitespace-nowrap transition-all duration-300 active:scale-95 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 bg-gray-100 text-gray-700 hover:bg-gray-200;
+    }
+
+    .rd-btn-outline {
+        @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium whitespace-nowrap transition-all duration-300 active:scale-95 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 border-2 border-black bg-white text-black hover:bg-gray-200;
+    }
+
+    .rd-btn-whatsapp {
+        @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium whitespace-nowrap transition-all duration-300 active:scale-95 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 bg-green-500 text-black hover:bg-green-400;
+    }
+
+    .rd-pill {
+        @apply inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-xs font-medium whitespace-nowrap text-black [&_svg]:size-3;
+    }
+
+    .rd-error {
+        @apply mt-1.5 text-xs text-red-600;
+    }
+}

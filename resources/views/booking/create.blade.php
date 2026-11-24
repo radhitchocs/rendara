@@ -4,17 +4,17 @@
 @section('meta_description', 'Formulir booking rental mobil online Rendara. Pilih kendaraan, tanggal, opsi sopir, dan nikmati proses reservasi anti-bentrok.')
 
 @section('content')
-<div class="bg-slate-900 text-white py-10 border-b border-slate-800">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Reservasi Online</span>
-        <h1 class="text-2xl sm:text-3xl font-extrabold mt-1">Formulir Pemesanan Rental Mobil</h1>
-        <p class="text-xs sm:text-sm text-slate-400 mt-1">
+<div class="bg-white pt-12">
+    <div class="max-w-4xl mx-auto px-6">
+        <span class="rd-eyebrow">Reservasi Online</span>
+        <h1 class="rd-title mt-2">Formulir Pemesanan</h1>
+        <p class="rd-subtitle mt-3">
             Lengkapi data di bawah ini untuk mengunci slot kendaraan Anda.
         </p>
     </div>
 </div>
 
-<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10" 
+<div class="max-w-4xl mx-auto px-6 py-10" 
      x-data="bookingForm({
         vehicles: {{ Js::from($vehicles->map(fn($v) => [
             'id' => $v->id, 
@@ -38,9 +38,9 @@
      })">
 
     @if($errors->any())
-        <div class="mb-8 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm">
+        <div class="mb-8 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-sm">
             <div class="flex items-center gap-2 font-bold mb-2">
-                <svg class="w-5 h-5 text-rose-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                <svg class="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
                 <span>Mohon periksa kembali formulir Anda:</span>
             </div>
             <ul class="list-disc list-inside space-y-1 text-xs">
@@ -61,23 +61,23 @@
         </div>
 
         <!-- Bagian 1: Detail Kendaraan & Jadwal -->
-        <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
-            <h2 class="text-base font-bold text-slate-900 mb-6 flex items-center gap-2 border-b border-slate-100 pb-3">
-                <span class="w-6 h-6 rounded-full bg-amber-500 text-slate-950 text-xs flex items-center justify-center font-bold">1</span>
+        <div class="rd-card p-6 sm:p-8">
+            <h2 class="text-base font-bold text-gray-900 mb-6 flex items-center gap-2 border-b border-gray-100 pb-3">
+                <span class="w-6 h-6 rounded-full bg-black text-white text-xs flex items-center justify-center font-medium">1</span>
                 Pilih Kendaraan & Waktu Sewa
             </h2>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <!-- Pilihan Mobil -->
                 <div class="sm:col-span-2">
-                    <label for="vehicle_id" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        Pilih Unit Mobil <span class="text-rose-500">*</span>
+                    <label for="vehicle_id" class="rd-label">
+                        Pilih Unit Mobil <span class="text-red-500">*</span>
                     </label>
                     <select id="vehicle_id" 
                             name="vehicle_id" 
                             x-model="selectedVehicleId"
                             @change="calculate()"
-                            class="w-full px-4 py-3 rounded-xl border @error('vehicle_id') border-rose-500 @else border-slate-300 @enderror text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white" 
+                            class="rd-input @error('vehicle_id') border-red-500 @else border-input @enderror" 
                             required>
                         <option value="">-- Silakan Pilih Mobil --</option>
                         <template x-for="item in vehicles" :key="item.id">
@@ -85,14 +85,14 @@
                         </template>
                     </select>
                     @error('vehicle_id')
-                        <p class="text-xs text-rose-600 mt-1.5">{{ $message }}</p>
+                        <p class="text-xs text-red-600 mt-1.5">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <!-- Tanggal Mulai -->
                 <div>
-                    <label for="start_date" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        Tanggal Mulai Sewa <span class="text-rose-500">*</span>
+                    <label for="start_date" class="rd-label">
+                        Tanggal Mulai Sewa <span class="text-red-500">*</span>
                     </label>
                     <input type="date" 
                            id="start_date" 
@@ -100,17 +100,17 @@
                            x-model="startDate"
                            @change="calculate()"
                            min="{{ date('Y-m-d') }}"
-                           class="w-full px-4 py-3 rounded-xl border @error('start_date') border-rose-500 @else border-slate-300 @enderror text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500" 
+                           class="rd-input @error('start_date') border-red-500 @else border-input @enderror" 
                            required>
                     @error('start_date')
-                        <p class="text-xs text-rose-600 mt-1.5">{{ $message }}</p>
+                        <p class="text-xs text-red-600 mt-1.5">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <!-- Tanggal Selesai -->
                 <div>
-                    <label for="end_date" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        Tanggal Pengembalian <span class="text-rose-500">*</span>
+                    <label for="end_date" class="rd-label">
+                        Tanggal Pengembalian <span class="text-red-500">*</span>
                     </label>
                     <input type="date" 
                            id="end_date" 
@@ -118,22 +118,22 @@
                            x-model="endDate"
                            @change="calculate()"
                            :min="startDate"
-                           class="w-full px-4 py-3 rounded-xl border @error('end_date') border-rose-500 @else border-slate-300 @enderror text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500" 
+                           class="rd-input @error('end_date') border-red-500 @else border-input @enderror" 
                            required>
                     @error('end_date')
-                        <p class="text-xs text-rose-600 mt-1.5">{{ $message }}</p>
+                        <p class="text-xs text-red-600 mt-1.5">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <!-- Opsi Sopir -->
                 <div class="sm:col-span-2">
-                    <label for="driver_id" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                    <label for="driver_id" class="rd-label">
                         Layanan Sopir (Hanya untuk Mobil)
                     </label>
 
                     <template x-if="isMotorcycle">
-                        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600 flex items-center gap-2">
-                            <span>🛵</span>
+                        <div class="p-3 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-600 flex items-center gap-2">
+                            <span></span>
                             <span>Unit motor hanya tersedia untuk sewa lepas kunci tanpa sopir.</span>
                         </div>
                     </template>
@@ -143,15 +143,15 @@
                                 name="driver_id" 
                                 x-model="selectedDriverId"
                                 @change="calculate()"
-                                class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white">
+                                class="rd-input">
                             <option value="">Tanpa Sopir (Lepas Kunci)</option>
                             <template x-for="driver in availableDrivers" :key="driver.id">
                                 <option :value="driver.id" x-text="`${driver.name} (+ Rp ${formatRupiah(driver.daily_fee)}/hari)`"></option>
                             </template>
                         </select>
-                        <p class="text-xs text-slate-500 mt-1.5">
+                        <p class="text-xs text-gray-500 mt-1.5">
                             <span x-show="!selectedDriverId">Lepas kunci: Wajib mengisi nomor SIM A yang masih berlaku di bawah.</span>
-                            <span x-show="selectedDriverId" class="text-emerald-700 font-medium">Dengan sopir: Pengemudi mitra siap mendampingi perjalanan Anda.</span>
+                            <span x-show="selectedDriverId" class="text-green-700 font-medium">Dengan sopir: Pengemudi mitra siap mendampingi perjalanan Anda.</span>
                         </p>
                     </div>
                 </div>
@@ -159,51 +159,51 @@
         </div>
 
         <!-- Bagian 2: Data Pelanggan -->
-        <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
-            <h2 class="text-base font-bold text-slate-900 mb-6 flex items-center gap-2 border-b border-slate-100 pb-3">
-                <span class="w-6 h-6 rounded-full bg-amber-500 text-slate-950 text-xs flex items-center justify-center font-bold">2</span>
+        <div class="rd-card p-6 sm:p-8">
+            <h2 class="text-base font-bold text-gray-900 mb-6 flex items-center gap-2 border-b border-gray-100 pb-3">
+                <span class="w-6 h-6 rounded-full bg-black text-white text-xs flex items-center justify-center font-medium">2</span>
                 Informasi Penyewa / Pelanggan
             </h2>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <!-- Nama Lengkap -->
                 <div>
-                    <label for="name" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        Nama Lengkap (Sesuai KTP) <span class="text-rose-500">*</span>
+                    <label for="name" class="rd-label">
+                        Nama Lengkap (Sesuai KTP) <span class="text-red-500">*</span>
                     </label>
                     <input type="text" 
                            id="name" 
                            name="name" 
                            value="{{ old('name') }}"
                            placeholder="Contoh: Budi Santoso"
-                           class="w-full px-4 py-3 rounded-xl border @error('name') border-rose-500 @else border-slate-300 @enderror text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500" 
+                           class="rd-input @error('name') border-red-500 @else border-input @enderror" 
                            required>
                     @error('name')
-                        <p class="text-xs text-rose-600 mt-1.5">{{ $message }}</p>
+                        <p class="text-xs text-red-600 mt-1.5">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <!-- No WhatsApp / HP -->
                 <div>
-                    <label for="phone" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        Nomor WhatsApp / HP Aktif <span class="text-rose-500">*</span>
+                    <label for="phone" class="rd-label">
+                        Nomor WhatsApp / HP Aktif <span class="text-red-500">*</span>
                     </label>
                     <input type="tel" 
                            id="phone" 
                            name="phone" 
                            value="{{ old('phone') }}"
                            placeholder="Contoh: 081234567890"
-                           class="w-full px-4 py-3 rounded-xl border @error('phone') border-rose-500 @else border-slate-300 @enderror text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500" 
+                           class="rd-input @error('phone') border-red-500 @else border-input @enderror" 
                            required>
                     @error('phone')
-                        <p class="text-xs text-rose-600 mt-1.5">{{ $message }}</p>
+                        <p class="text-xs text-red-600 mt-1.5">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <!-- NIK (16 digit) -->
                 <div>
-                    <label for="nik" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        Nomor Induk Kependudukan (NIK KTP 16 Digit) <span class="text-rose-500">*</span>
+                    <label for="nik" class="rd-label">
+                        Nomor Induk Kependudukan (NIK KTP 16 Digit) <span class="text-red-500">*</span>
                     </label>
                     <input type="text" 
                            id="nik" 
@@ -212,16 +212,16 @@
                            maxlength="16"
                            minlength="16"
                            placeholder="16 Digit NIK KTP"
-                           class="w-full px-4 py-3 rounded-xl border @error('nik') border-rose-500 @else border-slate-300 @enderror text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 font-mono" 
+                           class="rd-input @error('nik') border-red-500 @else border-input @enderror font-mono" 
                            required>
                     @error('nik')
-                        <p class="text-xs text-rose-600 mt-1.5">{{ $message }}</p>
+                        <p class="text-xs text-red-600 mt-1.5">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <!-- Email (Opsional) -->
                 <div>
-                    <label for="email" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                    <label for="email" class="rd-label">
                         Alamat Email (Opsional)
                     </label>
                     <input type="email" 
@@ -229,87 +229,87 @@
                            name="email" 
                            value="{{ old('email') }}"
                            placeholder="nama@email.com"
-                           class="w-full px-4 py-3 rounded-xl border @error('email') border-rose-500 @else border-slate-300 @enderror text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500">
+                           class="rd-input @error('email') border-red-500 @else border-input @enderror">
                     @error('email')
-                        <p class="text-xs text-rose-600 mt-1.5">{{ $message }}</p>
+                        <p class="text-xs text-red-600 mt-1.5">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <!-- Nomor SIM (Wajib bila sewa mobil tanpa sopir) -->
                 <div class="sm:col-span-2" x-show="!selectedDriverId && !isMotorcycle">
-                    <label for="driver_license_no" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        Nomor SIM A Aktif <span class="text-rose-500">* (Wajib untuk Mobil Lepas Kunci)</span>
+                    <label for="driver_license_no" class="rd-label">
+                        Nomor SIM A Aktif <span class="text-red-500">* (Wajib untuk Mobil Lepas Kunci)</span>
                     </label>
                     <input type="text" 
                            id="driver_license_no" 
                            name="driver_license_no" 
                            value="{{ old('driver_license_no') }}"
                            placeholder="Masukkan Nomor SIM A Anda"
-                           class="w-full px-4 py-3 rounded-xl border @error('driver_license_no') border-rose-500 @else border-slate-300 @enderror text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 font-mono" 
+                           class="rd-input @error('driver_license_no') border-red-500 @else border-input @enderror font-mono" 
                            :required="!selectedDriverId && !isMotorcycle">
                     @error('driver_license_no')
-                        <p class="text-xs text-rose-600 mt-1.5">{{ $message }}</p>
+                        <p class="text-xs text-red-600 mt-1.5">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <!-- Alamat Domisili -->
                 <div class="sm:col-span-2">
-                    <label for="address" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        Alamat Lengkap KTP / Domisili <span class="text-rose-500">*</span>
+                    <label for="address" class="rd-label">
+                        Alamat Lengkap KTP / Domisili <span class="text-red-500">*</span>
                     </label>
                     <textarea id="address" 
                               name="address" 
                               rows="2" 
                               placeholder="Alamat jalan, nomor rumah, RT/RW, kelurahan, kecamatan, kota"
-                              class="w-full px-4 py-3 rounded-xl border @error('address') border-rose-500 @else border-slate-300 @enderror text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500" 
+                              class="rd-input @error('address') border-red-500 @else border-input @enderror" 
                               required>{{ old('address') }}</textarea>
                     @error('address')
-                        <p class="text-xs text-rose-600 mt-1.5">{{ $message }}</p>
+                        <p class="text-xs text-red-600 mt-1.5">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <!-- Catatan Tambahan -->
                 <div class="sm:col-span-2">
-                    <label for="notes" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                    <label for="notes" class="rd-label">
                         Catatan Khusus (Opsional)
                     </label>
                     <textarea id="notes" 
                               name="notes" 
                               rows="2" 
                               placeholder="Misal: waktu jemput khusus, tujuan perjalanan luar kota, dsb."
-                              class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500">{{ old('notes') }}</textarea>
+                              class="rd-input">{{ old('notes') }}</textarea>
                 </div>
             </div>
         </div>
 
         <!-- Ringkasan Perhitungan Estimasi Biaya (Live Alpine.js) -->
-        <div class="bg-gradient-to-br from-slate-900 to-slate-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-800">
-            <h3 class="text-base font-bold text-amber-400 mb-4 uppercase tracking-wider text-xs">
+        <div class="rounded-3xl bg-gray-50 p-6 sm:p-8 border border-gray-100">
+            <h3 class="text-xl font-semibold text-gray-900 mb-4">
                 Estimasi Rincian Biaya Sewa
             </h3>
 
-            <div class="space-y-3 text-sm border-b border-slate-800 pb-5">
+            <div class="space-y-3 text-sm border-b border-gray-200 pb-5">
                 <div class="flex justify-between">
-                    <span class="text-slate-400">Durasi Sewa:</span>
-                    <span class="font-bold text-slate-200" x-text="`${rentalDays} Hari (${formatDate(startDate)} - ${formatDate(endDate)})`"></span>
+                    <span class="text-gray-500">Durasi Sewa:</span>
+                    <span class="font-bold text-gray-900" x-text="`${rentalDays} Hari (${formatDate(startDate)} - ${formatDate(endDate)})`"></span>
                 </div>
                 <div class="flex justify-between">
-                    <span class="text-slate-400">Tarif Sewa Mobil:</span>
-                    <span class="text-slate-200" x-text="`Rp ${formatRupiah(currentVehicleRate)} x ${rentalDays} Hari = Rp ${formatRupiah(currentVehicleRate * rentalDays)}`"></span>
+                    <span class="text-gray-500">Tarif Sewa Mobil:</span>
+                    <span class="text-gray-900" x-text="`Rp ${formatRupiah(currentVehicleRate)} x ${rentalDays} Hari = Rp ${formatRupiah(currentVehicleRate * rentalDays)}`"></span>
                 </div>
                 <div class="flex justify-between" x-show="selectedDriverId">
-                    <span class="text-slate-400">Tarif Jasa Sopir:</span>
-                    <span class="text-slate-200" x-text="`Rp ${formatRupiah(currentDriverFee)} x ${rentalDays} Hari = Rp ${formatRupiah(currentDriverFee * rentalDays)}`"></span>
+                    <span class="text-gray-500">Tarif Jasa Sopir:</span>
+                    <span class="text-gray-900" x-text="`Rp ${formatRupiah(currentDriverFee)} x ${rentalDays} Hari = Rp ${formatRupiah(currentDriverFee * rentalDays)}`"></span>
                 </div>
             </div>
 
             <div class="pt-5 flex items-baseline justify-between">
                 <div>
-                    <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Total Biaya Reservasi:</span>
-                    <p class="text-xs text-slate-500 mt-0.5">Dihitung otomatis via rumus PostgreSQL resmi</p>
+                    <span class="text-xs text-gray-700 font-medium">Total Biaya Reservasi:</span>
+                    <p class="text-xs text-gray-500 mt-0.5">Dihitung otomatis via rumus PostgreSQL resmi</p>
                 </div>
                 <div class="text-right">
-                    <span class="text-2xl sm:text-3xl font-black text-amber-400" x-text="`Rp ${formatRupiah(grandTotal)}`"></span>
+                    <span class="text-2xl sm:text-3xl font-bold text-gray-900" x-text="`Rp ${formatRupiah(grandTotal)}`"></span>
                 </div>
             </div>
         </div>
@@ -318,11 +318,11 @@
         <div>
             <button type="submit" 
                     :disabled="!selectedVehicleId || rentalDays < 1"
-                    class="w-full flex items-center justify-center gap-2 py-4 px-6 rounded-2xl font-black text-base bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 shadow-xl shadow-amber-500/25 transition-all active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed">
+                    class="w-full flex items-center justify-center gap-2 py-4 px-6 rounded-full font-medium text-base bg-black text-white hover:bg-gray-700 shadow-lg transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
                 <span>Konfirmasi Pemesanan & Lanjut Pembayaran</span>
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
             </button>
-            <p class="text-center text-xs text-slate-500 mt-3">
+            <p class="text-center text-xs text-gray-500 mt-3">
                 Dengan menekan tombol di atas, Anda menyetujui syarat & ketentuan sewa armada Rendara.
             </p>
         </div>

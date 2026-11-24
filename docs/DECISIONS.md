@@ -160,3 +160,16 @@ Dokumen ini mencatat setiap keputusan teknis dan arsitektur yang diambil selama 
   - Bottom sheet hanya bisa diseret dari *handle*/header agar daftar tetap bisa digulir.
   - State peta dipersist di `localStorage['rendara-map-storage']` (padanan zustand `persist`), kecuali `isFullscreen` agar halaman tidak terkunci layar penuh saat dimuat ulang.
 - **Dampak**: Tampilan identik, fitur jarak/geolokasi Rendara tetap berfungsi.
+
+---
+
+### DEC-019: Struktur Landing & Halaman Turunan Mengikuti Acuan
+- **Konteks**: Landing lama (hero gelap + form tanggal, banner, keunggulan, armada unggulan, cara sewa, info harga, FAQ, CTA) tidak memiliki padanan di acuan.
+- **Keputusan**:
+  - Landing = Hero → About (3 baris zig-zag: Mobil, Motor, ajakan gabung mitra + cara kerja ringkas 3 langkah) → Peta (`x-map.section`) → "Ada apa aja sih di sekitarku ?" (pil mitra pilihan, harga mulai menggantikan rating) → FAQ ringkas (gaya pil, diminta brief) → Footer hitam. Landing **tanpa navbar** seperti acuan; elemen lama (banner amber, kartu keunggulan, form tanggal hero, tombol WhatsApp melayang) dihapus.
+  - Wordmark tetap **RENDARA** kapital (identitas Rendara) dengan ikon mark hitam baru (mobil di kotak membulat, turunan logo lama) — berfungsi seperti ikon di samping wordmark acuan. Favicon SVG memakai mark yang sama.
+  - Foto acuan (UMKM) tidak disalin; hero & About memakai ilustrasi SVG peta/kendaraan buatan sendiri di `public/images/landing/`.
+  - Ajakan gabung mitra mengarah ke WhatsApp admin (tidak ada pendaftaran mitra mandiri, sesuai aturan).
+  - Halaman turunan (`/armada`, `/armada/{id}`, `/mitra/{slug}`, booking, pembayaran, cek booking) memakai nav putih sticky acuan halaman detail, judul `text-4xl lg:text-5xl font-bold`, kartu `rounded-3xl border-gray-100 shadow-sm`, input `rounded-xl`, tombol kapsul hitam. `/mitra/{slug}` dibangun ulang mengikuti tata letak `umkm-detail-client.tsx` (foto, badge, judul, status, jam per hari dengan hari ini `bg-gray-900`, kartu kontak sticky, rekening mitra).
+  - Chip peta di < 640 px digulir horizontal dalam satu baris (acuan membungkus; Rendara punya 10 chip sehingga bungkus akan memakan 3 baris).
+- **Dampak**: Seluruh situs publik memakai satu sistem visual; Filament admin tidak diubah.

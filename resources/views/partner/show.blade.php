@@ -3,177 +3,195 @@
 @section('title', $partner->name . ' - Profil & Armada Rental Rendara')
 @section('meta_description', $partner->description ?? 'Sewa mobil dan motor terpercaya di ' . $partner->name . '. Cek ketersediaan unit, tarif harian, dan pesan online.')
 
+{{-- Padanan wia-umkm src/app/[slug]/umkm-detail-client.tsx --}}
+@php
+    $days = ['senin' => 'Senin', 'selasa' => 'Selasa', 'rabu' => 'Rabu', 'kamis' => 'Kamis', 'jumat' => 'Jumat', 'sabtu' => 'Sabtu', 'minggu' => 'Minggu'];
+    $todayKey = ['minggu', 'senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'][now('Asia/Jakarta')->dayOfWeek];
+    $hours = $partner->normalizedOpeningHours();
+    $isOpen = $partner->isOpenNow();
+    $hasCars = $partner->vehicles->contains(fn ($v) => $v->isCar());
+    $hasMotorcycles = $partner->vehicles->contains(fn ($v) => $v->isMotorcycle());
+    $type = match (true) {
+        $hasCars && ! $hasMotorcycles => ['label' => 'Mobil', 'color' => 'bg-type-car', 'icon' => 'car'],
+        $hasMotorcycles && ! $hasCars => ['label' => 'Motor', 'color' => 'bg-type-motorcycle', 'icon' => 'motorbike'],
+        default => ['label' => 'Mobil & Motor', 'color' => 'bg-type-both', 'icon' => 'car'],
+    };
+    $minRate = $partner->vehicles->min('daily_rate');
+    $coverUrl = $partner->cover_path ? asset('storage/'.$partner->cover_path) : null;
+    $directions = "https://www.google.com/maps/dir/?api=1&destination={$partner->latitude},{$partner->longitude}";
+    $waNumber = preg_replace('/\D/', '', (string) $partner->whatsapp);
+@endphp
+
 @section('content')
-<!-- Hero / Cover Banner -->
-<div class="relative bg-slate-900 text-white">
-    <div class="h-64 sm:h-80 w-full overflow-hidden relative">
-        @if($partner->cover_path)
-            <img src="{{ asset('storage/' . $partner->cover_path) }}" 
-                 alt="{{ $partner->name }}" 
-                 class="w-full h-full object-cover opacity-60">
-        @else
-            <div class="w-full h-full bg-gradient-to-r from-slate-900 via-amber-950 to-slate-900 opacity-80"></div>
-        @endif
-        <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent"></div>
+<div class="rd-container" x-data="{ copied: false, async share() {
+        const data = { title: @js($partner->name), text: @js($partner->description), url: window.location.href };
+        if (navigator.share) { try { await navigator.share(data); } catch (e) {} return; }
+        await navigator.clipboard.writeText(window.location.href);
+        this.copied = true; setTimeout(() => this.copied = false, 2000);
+    } }">
+
+    <div class="mb-16 w-full">
+        <div @class(['relative overflow-hidden rounded-2xl bg-gray-100', 'aspect-video' => $coverUrl, 'aspect-[5/2]' => ! $coverUrl])>
+            <img src="{{ $coverUrl ?? asset('images/partner-placeholder.svg') }}" alt="{{ $partner->name }}"
+                 class="absolute inset-0 h-full w-full object-cover" fetchpriority="high">
+        </div>
     </div>
 
-    <!-- Partner Info Card Floating -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative -mt-24 sm:-mt-28 pb-8 z-10">
-        <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200/80 text-slate-900">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div class="flex items-center gap-5">
-                    @if($partner->logo_path)
-                        <img src="{{ asset('storage/' . $partner->logo_path) }}" 
-                             alt="{{ $partner->name }}" 
-                             class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-amber-400 shadow-md bg-white">
-                    @else
-                        <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-amber-500 text-slate-950 font-black text-3xl flex items-center justify-center border-2 border-amber-400 shadow-md">
-                            {{ substr($partner->name, 0, 1) }}
-                        </div>
+    <div class="grid gap-8 lg:grid-cols-3">
+        <div class="space-y-8 lg:col-span-2">
+            <div>
+                <div class="mb-4 flex flex-wrap items-center gap-2">
+                    <span class="inline-flex h-7 items-center gap-2 rounded-md px-3 text-sm font-medium text-black {{ $type['color'] }}">
+                        <x-lucide :name="$type['icon']" class="h-4 w-4" />
+                        {{ $type['label'] }}
+                    </span>
+                    @if ($minRate)
+                        <span class="text-lg font-bold">Mulai Rp {{ number_format($minRate, 0, ',', '.') }}<span class="text-sm font-normal text-gray-500">/hari</span></span>
                     @endif
+                    <button type="button" @click="share()" class="ml-auto flex items-center gap-2 rounded-full bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 transition-all hover:bg-gray-200">
+                        <x-lucide name="share-2" class="h-4 w-4" />
+                        Bagikan
+                    </button>
+                </div>
 
-                    <div>
-                        <div class="flex items-center gap-2 mb-1 flex-wrap">
-                            <h1 class="text-2xl sm:text-3xl font-black text-slate-900">{{ $partner->name }}</h1>
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold {{ $partner->isOpenNow() ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600' }}">
-                                {{ $partner->isOpenNow() ? '● Buka Sekarang' : '○ Tutup' }}
+                <h1 class="mb-3 text-4xl font-bold text-gray-900 lg:text-5xl">{{ $partner->name }}</h1>
+
+                @if ($partner->description)
+                    <p class="mb-4 text-lg text-gray-600">{{ $partner->description }}</p>
+                @endif
+
+                <div class="flex flex-wrap items-center gap-4">
+                    <div class="flex items-center gap-2">
+                        <div @class(['h-2 w-2 rounded-full', 'bg-green-500' => $isOpen, 'bg-red-500' => ! $isOpen])></div>
+                        <span class="text-sm font-medium text-gray-700">{{ $isOpen ? 'Buka Sekarang' : 'Tutup' }}</span>
+                        @unless ($hours[$todayKey]['closed'])
+                            <span class="text-sm text-gray-500">&bull; {{ $hours[$todayKey]['open'] }} - {{ $hours[$todayKey]['close'] }}</span>
+                        @endunless
+                    </div>
+                    <div class="h-4 w-px bg-gray-200"></div>
+                    <span class="text-sm text-gray-500">{{ $partner->vehicles->count() }} unit armada</span>
+                </div>
+            </div>
+
+            <div id="armada" class="scroll-mt-24">
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="text-xl font-semibold text-gray-900">Armada</h2>
+                    <div class="flex flex-wrap items-center gap-2">
+                        @foreach (['all' => 'Semua ('.$partner->vehicles->count().')', 'car' => 'Mobil', 'motorcycle' => 'Motor'] as $key => $label)
+                            <a href="{{ route('partners.show', ['slug' => $partner->slug, 'type' => $key]) }}#armada"
+                               @class([
+                                   'flex items-center rounded-full border border-black px-3 py-0.5 text-xs transition-all duration-200 sm:px-5 sm:text-sm',
+                                   'bg-black text-white hover:brightness-95' => $selectedType === $key,
+                                   'bg-white/80 text-black hover:bg-white hover:shadow-sm' => $selectedType !== $key,
+                               ])>{{ $label }}</a>
+                        @endforeach
+                    </div>
+                </div>
+
+                @if ($vehicles->count() > 0)
+                    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                        @foreach ($vehicles as $vehicle)
+                            <x-vehicle-card :vehicle="$vehicle" :show-partner="false" />
+                        @endforeach
+                    </div>
+                @else
+                    <div class="flex flex-col items-center justify-center rounded-3xl border border-gray-100 p-12 text-center">
+                        <div class="mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-gray-100">
+                            <x-lucide name="car" class="h-10 w-10 text-gray-400" />
+                        </div>
+                        <p class="font-medium text-gray-600">Belum ada unit untuk kategori ini</p>
+                        <a href="{{ route('partners.show', ['slug' => $partner->slug, 'type' => 'all']) }}#armada" class="rd-btn-secondary mt-4">Lihat Semua Unit</a>
+                    </div>
+                @endif
+            </div>
+
+            <div>
+                <h2 class="mb-4 text-xl font-semibold text-gray-900">Jam Operasional</h2>
+                <div class="space-y-2">
+                    @foreach ($days as $key => $name)
+                        <div @class([
+                            'flex items-center justify-between rounded-lg px-4 py-3 transition-colors',
+                            'bg-gray-900 text-white' => $key === $todayKey,
+                            'bg-gray-50 text-gray-700' => $key !== $todayKey,
+                        ])>
+                            <span @class(['font-semibold' => $key === $todayKey, 'font-medium' => $key !== $todayKey])>{{ $name }}</span>
+                            <span @class(['text-sm', 'font-medium' => $key === $todayKey])>
+                                {{ $hours[$key]['closed'] ? 'Tutup' : $hours[$key]['open'].' - '.$hours[$key]['close'] }}
                             </span>
                         </div>
-                        <p class="text-sm text-slate-500 flex items-center gap-1.5">
-                            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                            <span>{{ $partner->address }}</span>
-                        </p>
-                    </div>
-                </div>
-
-                <!-- Contact & Action Buttons -->
-                <div class="flex items-center gap-2.5 flex-wrap">
-                    <a href="https://wa.me/{{ $partner->whatsapp }}" 
-                       target="_blank" 
-                       class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs bg-emerald-500 hover:bg-emerald-600 text-white shadow-md shadow-emerald-500/20 transition-all">
-                        <span>Chat WhatsApp</span>
-                    </a>
-
-                    <a href="https://www.google.com/maps/dir/?api=1&destination={{ $partner->latitude }},{{ $partner->longitude }}" 
-                       target="_blank" 
-                       class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
-                        <span>Petunjuk Arah</span>
-                    </a>
+                    @endforeach
                 </div>
             </div>
 
-            @if($partner->description)
-                <p class="mt-4 text-sm text-slate-600 leading-relaxed border-t border-slate-100 pt-4">
-                    {{ $partner->description }}
-                </p>
-            @endif
+            <div>
+                <h2 class="mb-4 text-xl font-semibold text-gray-900">Lokasi</h2>
+                <p class="mb-4 text-gray-600">{{ $partner->address }}</p>
+                <a href="{{ $directions }}" target="_blank" rel="noopener noreferrer"
+                   class="flex w-full items-center justify-center gap-2 rounded-xl bg-gray-900 px-6 py-3 font-medium text-white transition-all hover:bg-gray-800">
+                    <x-lucide name="navigation" class="h-5 w-5" />
+                    Petunjuk Arah
+                </a>
+            </div>
+        </div>
 
-            <!-- Info Bar: Bank & Hours -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6 pt-6 border-t border-slate-100">
-                <!-- Direct Bank Account Info -->
-                <div class="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4 flex items-start gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0 font-bold">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
-                    </div>
-                    <div>
-                        <span class="text-xs font-bold text-amber-900 block">Rekening Resmi Pembayaran Mitra</span>
-                        <p class="text-sm font-black text-slate-900 mt-0.5">
-                            Bank {{ $partner->bank_name }} - {{ $partner->bank_account_no }}
-                        </p>
-                        <p class="text-xs text-slate-600">a.n {{ $partner->bank_account_holder }}</p>
+        <div>
+            <div class="sticky top-24 space-y-6">
+                <div class="overflow-hidden rounded-xl bg-white shadow-lg">
+                    <div class="space-y-3 p-6">
+                        <h2 class="mb-4 text-xl font-semibold text-gray-900">Hubungi Mitra</h2>
+
+                        @if ($partner->whatsapp)
+                            <a href="https://wa.me/{{ $waNumber }}" target="_blank" rel="noopener noreferrer"
+                               class="flex items-center gap-3 rounded-xl bg-green-500 px-5 py-4 font-medium text-black transition-all hover:bg-green-600">
+                                <x-lucide name="phone" class="h-5 w-5" />
+                                <div class="flex-1 text-left">
+                                    <div class="text-xs">WhatsApp</div>
+                                    <div>{{ str_starts_with($waNumber, '62') ? '0'.substr($waNumber, 2) : $partner->whatsapp }}</div>
+                                </div>
+                            </a>
+                        @endif
+
+                        @if ($partner->phone)
+                            <a href="tel:{{ $partner->phone }}" class="flex items-center gap-3 rounded-xl border bg-white px-5 py-4 font-medium text-gray-900 transition-all hover:bg-gray-50">
+                                <x-lucide name="phone-call" class="h-5 w-5" />
+                                <div class="flex-1 text-left">
+                                    <div class="text-xs text-gray-500">Telepon</div>
+                                    <div>{{ $partner->phone }}</div>
+                                </div>
+                            </a>
+                        @endif
+
+                        @if ($partner->instagram)
+                            <a href="https://instagram.com/{{ ltrim($partner->instagram, '@') }}" target="_blank" rel="noopener noreferrer"
+                               class="flex items-center gap-3 rounded-xl border bg-white px-5 py-4 font-medium text-gray-900 transition-all hover:bg-gray-50">
+                                <x-lucide name="instagram" class="h-5 w-5 text-pink-600" />
+                                <div class="flex-1 text-left">
+                                    <div class="text-xs text-gray-500">Instagram</div>
+                                    <div>{{ $partner->instagram }}</div>
+                                </div>
+                            </a>
+                        @endif
                     </div>
                 </div>
 
-                <!-- Operating Hours Summary -->
-                <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 flex items-start gap-3" x-data="{ expanded: false }">
-                    <div class="w-10 h-10 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 font-bold">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    </div>
-                    <div class="flex-1">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-slate-700 block">Jam Operasional Hari Ini</span>
-                            <button @click="expanded = !expanded" type="button" class="text-xs font-semibold text-amber-600 hover:underline">
-                                <span x-text="expanded ? 'Tutup Rincian' : 'Lihat Semua Hari'"></span>
-                            </button>
-                        </div>
-                        <p class="text-sm font-bold text-slate-900 mt-0.5">{{ $partner->getTodayHoursString() }}</p>
-
-                        <!-- All days dropdown -->
-                        <div x-show="expanded" class="mt-3 pt-3 border-t border-slate-200 space-y-1 text-xs" x-cloak>
-                            @php
-                                $days = [
-                                    'senin' => 'Senin',
-                                    'selasa' => 'Selasa',
-                                    'rabu' => 'Rabu',
-                                    'kamis' => 'Kamis',
-                                    'jumat' => 'Jumat',
-                                    'sabtu' => 'Sabtu',
-                                    'minggu' => 'Minggu',
-                                ];
-                            @endphp
-                            @foreach($days as $key => $name)
-                                @php
-                                    $h = $partner->opening_hours[$key] ?? null;
-                                    $str = 'Tutup';
-                                    if (is_array($h) && isset($h['open'], $h['close'])) {
-                                        $str = $h['open'] . ' - ' . $h['close'] . ' WIB';
-                                    } elseif (is_string($h)) {
-                                        $str = $h;
-                                    }
-                                @endphp
-                                <div class="flex justify-between py-0.5 text-slate-600">
-                                    <span class="font-medium">{{ $name }}</span>
-                                    <span>{{ $str }}</span>
-                                </div>
-                            @endforeach
+                <div class="overflow-hidden rounded-xl bg-white shadow-lg">
+                    <div class="space-y-2 p-6">
+                        <h2 class="mb-2 text-xl font-semibold text-gray-900">Rekening Pembayaran</h2>
+                        <p class="text-sm text-gray-500">Transfer sewa langsung ke rekening resmi mitra:</p>
+                        <div class="rounded-xl bg-gray-50 px-5 py-4">
+                            <p class="text-xs text-gray-500">{{ $partner->bank_name }}</p>
+                            <p class="font-mono text-lg font-bold tracking-wider text-gray-900">{{ $partner->bank_account_no }}</p>
+                            <p class="text-sm text-gray-600">a.n. {{ $partner->bank_account_holder }}</p>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
+    </div>
+
+    <div x-show="copied" x-cloak x-transition.opacity.duration.300ms
+         class="fixed bottom-8 left-1/2 z-[200] -translate-x-1/2 rounded-full bg-gray-900 px-6 py-3 text-white shadow-lg">
+        Link berhasil disalin!
     </div>
 </div>
-
-<!-- Fleet Section -->
-<section class="py-12 bg-slate-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-            <div>
-                <h2 class="text-2xl font-black text-slate-900">Armada Tersedia di {{ $partner->name }}</h2>
-                <p class="text-xs text-slate-500 mt-1">Pilih kendaraan sesuai kebutuhan perjalanan Anda.</p>
-            </div>
-
-            <!-- Filter Type Tabs -->
-            <div class="inline-flex p-1 rounded-xl bg-slate-200/80">
-                <a href="{{ route('partners.show', ['slug' => $partner->slug, 'type' => 'all']) }}" 
-                   class="px-4 py-2 rounded-lg text-xs font-bold transition-all {{ $selectedType === 'all' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900' }}">
-                    Semua ({{ $partner->vehicles->count() }})
-                </a>
-                <a href="{{ route('partners.show', ['slug' => $partner->slug, 'type' => 'car']) }}" 
-                   class="px-4 py-2 rounded-lg text-xs font-bold transition-all {{ $selectedType === 'car' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900' }}">
-                    🚗 Mobil
-                </a>
-                <a href="{{ route('partners.show', ['slug' => $partner->slug, 'type' => 'motorcycle']) }}" 
-                   class="px-4 py-2 rounded-lg text-xs font-bold transition-all {{ $selectedType === 'motorcycle' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900' }}">
-                    🛵 Motor
-                </a>
-            </div>
-        </div>
-
-        @if($vehicles->count() > 0)
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                @foreach($vehicles as $vehicle)
-                    <x-vehicle-card :vehicle="$vehicle" />
-                @endforeach
-            </div>
-        @else
-            <div class="text-center py-16 bg-white rounded-3xl border border-slate-200 p-8">
-                <p class="text-base font-bold text-slate-700">Belum ada unit armada untuk kategori ini.</p>
-                <p class="text-xs text-slate-400 mt-1">Silakan pilih kategori lain atau hubungi mitra melalui WhatsApp.</p>
-                <a href="{{ route('partners.show', ['slug' => $partner->slug, 'type' => 'all']) }}" class="mt-4 inline-block px-4 py-2 bg-slate-100 rounded-xl text-xs font-bold text-slate-700">Lihat Semua Unit</a>
-            </div>
-        @endif
-    </div>
-</section>
 @endsection
