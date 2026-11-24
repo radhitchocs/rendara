@@ -123,3 +123,14 @@ Dokumen ini mencatat setiap keputusan teknis dan arsitektur yang diambil selama 
 - **Konteks**: Sebagai perantara / marketplace non-custodial, Rendara tidak memegang dana transaksi pelanggan guna menghindari regulasi payment facilitator / escrow yang rumit.
 - **Keputusan**: Informasi perbankan (`bank_name`, `bank_account_no`, `bank_account_holder`) disimpan pada entitas masing-masing mitra (`partners`). Halaman instruksi pembayaran (`/booking/{code}/pembayaran`) menampilkan rekening resmi mitra penyedia unit tersebut, dan verifikasi bukti transfer dilakukan oleh staf mitra tersebut (atau admin Rendara).
 - **Dampak**: Transaksi langsung dan transparan, bebas risiko penahanan dana pihak ketiga.
+
+---
+
+### DEC-016: Fidelity Tampilan dengan `wia-umkm` — OpenLayers + Thunderforest Atlas
+- **Konteks**: Peta Rendara (Leaflet + OSM) tidak identik dengan proyek acuan `code/wia-umkm`. Ekstraksi kode (lihat `docs/fidelity/SPEC.md`) menunjukkan acuan memakai **OpenLayers 10.7.0** dengan tile raster **Thunderforest Atlas**, bukan Leaflet.
+- **Keputusan**:
+  - Leaflet dihapus; peta publik memakai `ol@10.7.0` (versi sama persis dengan acuan) di modul JS terpisah `resources/js/map/*` yang di-lazy-load.
+  - Kunci Thunderforest dibaca saat runtime dari `THUNDERFOREST_API_KEY` (config `rendara.map.thunderforest_key`) dan dioper lewat atribut data Blade — tidak pernah masuk bundel Vite atau repo. Tanpa kunci, peta otomatis memakai tile OpenStreetMap standar.
+  - Atribusi wajib ("Maps © Thunderforest, Data © OpenStreetMap contributors") ditampilkan melalui kontrol `Attribution` OpenLayers. Acuan tidak menampilkannya; Rendara sengaja berbeda di sini demi kepatuhan syarat provider.
+  - Laravel Boost (`laravel/boost`, dev) dipasang sesuai instruksi `CLAUDE.md` proyek.
+- **Dampak**: Style, warna, label, zoom, pusat, batas zoom, dan animasi kamera identik dengan acuan. Tambahan dependensi: `ol`, `@fontsource-variable/montserrat`; dev: `playwright`, `pixelmatch`, `pngjs`.

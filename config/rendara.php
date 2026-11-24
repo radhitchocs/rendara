@@ -22,6 +22,18 @@ return [
 
     'cron_token' => env('RENDARA_CRON_TOKEN', 'rendara-secret-cron-token'),
 
+    /*
+    | Peta publik (/peta & landing). Tile Thunderforest Atlas dipakai bila
+    | kunci tersedia; tanpa kunci peta jatuh ke tile OpenStreetMap standar.
+    */
+    'map' => [
+        'thunderforest_key' => env('THUNDERFOREST_API_KEY'),
+        'center' => [112.7521, -7.2575],
+        'zoom' => 12,
+        'min_zoom' => 10,
+        'max_zoom' => 18,
+    ],
+
     'admin_whatsapp' => env('RENDARA_ADMIN_WHATSAPP', env('RENDARA_WHATSAPP', '6281234567890')),
 
     'contact' => [
