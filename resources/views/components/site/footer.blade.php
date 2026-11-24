@@ -1,7 +1,7 @@
 {{-- Padanan src/components/layout/Footer.tsx --}}
 <footer class="bg-black text-white py-12 px-6">
     <div class="max-w-7xl mx-auto text-center">
-        <h3 class="text-3xl font-bold mb-4">RENDARA</h3>
+        <p class="text-3xl font-bold mb-4">RENDARA</p>
         <p class="text-white/80 mb-6">
             Platform pemetaan mitra rental mobil &amp; motor di sekitarmu
         </p>

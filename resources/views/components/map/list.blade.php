@@ -1,4 +1,10 @@
-{{-- Isi accordion MapSidebar.tsx (SidebarContent) --}}
+{{--
+    Isi accordion MapSidebar.tsx (SidebarContent).
+    `display: table; min-width: 100%` meniru viewport ScrollArea radix di acuan: lebar
+    daftar ikut melebar mengikuti konten terlebar (mis. pr-10 detail), sehingga chevron
+    dan padding kanan bisa terpotong panel persis seperti acuan.
+--}}
+<div class="table min-w-full">
 <div class="divide-y divide-gray-100">
     {{-- Loading: skeleton (components/ui/skeleton.tsx) --}}
     <template x-if="loading">
@@ -22,7 +28,7 @@
                 <x-lucide name="circle-alert" class="h-10 w-10 text-gray-400" />
             </div>
             <p class="text-gray-600 font-medium">Gagal memuat data rental</p>
-            <button type="button" @click="fetchPartners()" class="mt-4 rounded-full bg-black px-6 py-2 text-sm text-white hover:bg-gray-700 transition-colors">Coba lagi</button>
+            <button type="button" @click="fetchPartners(serverParams())" class="mt-4 rounded-full bg-black px-6 py-2 text-sm text-white hover:bg-gray-700 transition-colors">Coba lagi</button>
         </div>
     </template>
 
@@ -54,4 +60,5 @@
             </div>
         </div>
     </template>
+</div>
 </div>

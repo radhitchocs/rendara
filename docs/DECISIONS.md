@@ -133,7 +133,7 @@ Dokumen ini mencatat setiap keputusan teknis dan arsitektur yang diambil selama 
   - Kunci Thunderforest dibaca saat runtime dari `THUNDERFOREST_API_KEY` (config `rendara.map.thunderforest_key`) dan dioper lewat atribut data Blade — tidak pernah masuk bundel Vite atau repo. Tanpa kunci, peta otomatis memakai tile OpenStreetMap standar.
   - Atribusi wajib ("Maps © Thunderforest, Data © OpenStreetMap contributors") ditampilkan melalui kontrol `Attribution` OpenLayers. Acuan tidak menampilkannya; Rendara sengaja berbeda di sini demi kepatuhan syarat provider.
   - Laravel Boost (`laravel/boost`, dev) dipasang sesuai instruksi `CLAUDE.md` proyek.
-- **Dampak**: Style, warna, label, zoom, pusat, batas zoom, dan animasi kamera identik dengan acuan. Tambahan dependensi: `ol`, `@fontsource-variable/montserrat`; dev: `playwright`, `pixelmatch`, `pngjs`.
+- **Dampak**: Style, warna, label, zoom, pusat, batas zoom, dan animasi kamera identik dengan acuan. Tambahan dependensi: `ol`, `@fontsource-variable/montserrat`. (Playwright/pixelmatch sempat dipakai untuk verifikasi visual lokal, lalu dihapus beserta tangkapan layarnya atas permintaan pemilik repo.)
 
 ---
 
@@ -173,3 +173,15 @@ Dokumen ini mencatat setiap keputusan teknis dan arsitektur yang diambil selama 
   - Halaman turunan (`/armada`, `/armada/{id}`, `/mitra/{slug}`, booking, pembayaran, cek booking) memakai nav putih sticky acuan halaman detail, judul `text-4xl lg:text-5xl font-bold`, kartu `rounded-3xl border-gray-100 shadow-sm`, input `rounded-xl`, tombol kapsul hitam. `/mitra/{slug}` dibangun ulang mengikuti tata letak `umkm-detail-client.tsx` (foto, badge, judul, status, jam per hari dengan hari ini `bg-gray-900`, kartu kontak sticky, rekening mitra).
   - Chip peta di < 640 px digulir horizontal dalam satu baris (acuan membungkus; Rendara punya 10 chip sehingga bungkus akan memakan 3 baris).
 - **Dampak**: Seluruh situs publik memakai satu sistem visual; Filament admin tidak diubah.
+
+---
+
+### DEC-020: Penyesuaian Pasca-Perbandingan Visual
+- **Konteks**: Perbandingan berdampingan dengan acuan menemukan beberapa detail perilaku dan satu fitur Rendara yang hilang di port awal.
+- **Keputusan**:
+  - **Lebar daftar**: viewport `ScrollArea` radix di acuan memakai `display: table`, sehingga daftar melebar mengikuti konten terlebar (chevron dan `pr-10` detail bisa terpotong). Rendara meniru mekanismenya (`table min-w-full` + `overflow-x-hidden`), bukan hasil piksel tertentu.
+  - **Chip "Tanggal"** ditambahkan di depan chip lain (gaya chip acuan) agar filter ketersediaan tanggal peta lama (`fn_partners_with_availability`) tetap tersedia; panel kecil berisi tanggal mulai/selesai.
+  - **Bottom sheet "full"** dibatasi 92% tinggi kotak peta. Di acuan, 92% tinggi viewport melebihi kotak 90vh sehingga handle dan tombol tutup terpotong dan sheet tidak bisa diturunkan.
+  - Acuan di 390 px memiliki overflow horizontal (foto hero & sheet); Rendara sengaja tidak meniru ini (`overflow-x-clip` pada section About untuk elemen *reveal*).
+  - Peringatan `heading-order` Lighthouse diperbaiki (wordmark footer bukan heading).
+- **Dampak**: Tampilan tetap mengikuti acuan; fitur filter tanggal dan kegunaan bottom sheet terjaga.

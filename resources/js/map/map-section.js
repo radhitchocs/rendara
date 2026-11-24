@@ -93,6 +93,9 @@ export default function mapSection(config) {
         hasLocatedOnce: false,
         locating: false,
         userLocation: null,
+        startDate: '',
+        endDate: '',
+        dateOpen: false,
 
         /* helper untuk template */
         DAYS,
@@ -157,6 +160,36 @@ export default function mapSection(config) {
             }, 50);
         },
 
+        /** Parameter server: lokasi pengguna (fn_partners_nearby) + tanggal (fn_partners_with_availability). */
+        serverParams() {
+            const params = {};
+            if (this.userLocation) params.near = `${this.userLocation.lat},${this.userLocation.lng}`;
+            if (this.startDate && this.endDate) {
+                params.start_date = this.startDate;
+                params.end_date = this.endDate;
+            }
+            return params;
+        },
+
+        get dateLabel() {
+            if (!(this.startDate && this.endDate)) return 'Tanggal';
+            const fmt = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+            return `${fmt(this.startDate)} – ${fmt(this.endDate)}`;
+        },
+
+        applyDates() {
+            if (this.startDate && this.endDate && this.endDate < this.startDate) this.endDate = this.startDate;
+            this.dateOpen = false;
+            this.fetchPartners(this.serverParams());
+        },
+
+        clearDates() {
+            this.startDate = '';
+            this.endDate = '';
+            this.dateOpen = false;
+            this.fetchPartners(this.serverParams());
+        },
+
         async fetchPartners(params = {}) {
             this.loading = true;
             this.loadError = false;
@@ -178,6 +211,7 @@ export default function mapSection(config) {
 
         async loadEngine() {
             const { createMapEngine } = await import('./map-engine.js');
+            await this.waitForSize(this.$refs.map);
             this._engine = createMapEngine({
                 target: this.$refs.map,
                 tileKey: this.tileKey,
@@ -214,6 +248,20 @@ export default function mapSection(config) {
                 this.markerCoordinate = this._engine.coordinateOf(this.selected);
                 requestAnimationFrame(() => this.updatePopover());
             }
+        },
+
+        /** Hindari peringatan OpenLayers "map container's width or height are 0". */
+        waitForSize(el) {
+            if (el.offsetWidth > 0 && el.offsetHeight > 0) return Promise.resolve();
+            return new Promise((resolve) => {
+                const ro = new ResizeObserver(() => {
+                    if (el.offsetWidth > 0 && el.offsetHeight > 0) {
+                        ro.disconnect();
+                        resolve();
+                    }
+                });
+                ro.observe(el);
+            });
         },
 
         /* ---------- data turunan ---------- */
@@ -368,10 +416,10 @@ export default function mapSection(config) {
             navigator.geolocation.getCurrentPosition(
                 async (pos) => {
                     this.userLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-                    await this.fetchPartners({ near: `${this.userLocation.lat},${this.userLocation.lng}` });
+                    await this.fetchPartners(this.serverParams());
                     if (this.partners.length === 0) {
                         this.userLocation = null;
-                        await this.fetchPartners();
+                        await this.fetchPartners(this.serverParams());
                     }
                     this.locating = false;
                     finish();
@@ -429,7 +477,11 @@ export default function mapSection(config) {
 
         sheetHeight() {
             if (this.sheetState === 'collapsed') return BOTTOM_SHEET_HEIGHT.collapsed;
-            return this.viewportHeight * BOTTOM_SHEET_HEIGHT[this.sheetState];
+            const height = this.viewportHeight * BOTTOM_SHEET_HEIGHT[this.sheetState];
+            // Acuan memakai tinggi viewport; pada kotak 90vh state "full" jadi lebih tinggi dari
+            // kotak sehingga handle & tombol tutup terpotong. Batasi ke 92% tinggi kotak.
+            const boxHeight = this.$refs.box?.clientHeight || height;
+            return Math.min(height, boxHeight * BOTTOM_SHEET_HEIGHT.full);
         },
 
         sheetStyle() {

@@ -24,7 +24,7 @@
     ];
     $joinUrl = 'https://wa.me/'.config('rendara.admin_whatsapp').'?text='.rawurlencode('Halo Admin Rendara, saya ingin mendaftarkan usaha rental saya sebagai mitra.');
 @endphp
-<section id="cara-kerja" class="relative min-h-screen bg-gradient-to-b from-white via-gray-50 to-white py-20 md:py-32">
+<section id="cara-kerja" class="relative overflow-x-clip min-h-screen bg-gradient-to-b from-white via-gray-50 to-white py-20 md:py-32">
     <div class="max-w-7xl mx-auto px-4 md:px-6">
         <div class="text-center mb-16 md:mb-24 space-y-4" data-reveal>
             <h2 class="text-4xl md:text-6xl font-bold text-gray-900">

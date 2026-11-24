@@ -52,7 +52,8 @@
 
             <div class="absolute top-2 left-2 sm:top-4 sm:left-7 z-[50] flex items-center gap-2 transition-opacity duration-300 w-[calc(100%-1rem)] sm:w-auto"
                  style="opacity: 0"
-                 :style="{ opacity: isTransitioning || showInitialOverlay ? 0 : 1 }"
+                 :style="{ opacity: isTransitioning || showInitialOverlay ? 0 : 1, zIndex: dateOpen ? 85 : 50 }"
+                 @click.outside="dateOpen = false"
                  :inert="showInitialOverlay">
                 <x-map.search-filter :chips="$config['chips']" />
             </div>

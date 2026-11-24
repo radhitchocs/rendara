@@ -18,7 +18,7 @@
                         <x-lucide name="x" :size="18" class="size-[18px] text-gray-600 group-hover:text-gray-900" />
                     </button>
                 </div>
-                <div x-ref="listScroll" class="relative flex-1 overflow-y-auto rd-scroll">
+                <div x-ref="listScroll" class="relative flex-1 overflow-y-auto overflow-x-hidden rd-scroll">
                     <x-map.list />
                 </div>
             </aside>
@@ -58,7 +58,7 @@
                         </button>
                     </div>
 
-                    <div x-ref="listScroll" class="relative flex-1 overflow-y-auto rd-scroll">
+                    <div x-ref="listScroll" class="relative flex-1 overflow-y-auto overflow-x-hidden rd-scroll">
                         <div :class="device === 'tablet' ? 'pb-8 px-2' : 'pb-6'">
                             <x-map.list />
                         </div>
