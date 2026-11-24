@@ -36,7 +36,15 @@ const PERSISTED = [
     'expandedId',
 ];
 
-const BOTTOM_SHEET_HEIGHT = { collapsed: 200, expanded: 0.65, full: 0.92 };
+/**
+ * Snap bottom sheet (< 1024 px). Acuan memakai tinggi viewport (200 px / 65% / 92%)
+ * sehingga "full" melebihi kotak peta. Di sini dihitung terhadap tinggi kotak dan
+ * menyisakan area pencarian di atas agar search & chip tetap bisa dipakai.
+ */
+const SHEET_PEEK = { mobile: 184, tablet: 200 };
+const SHEET_HALF = 0.55;
+const SHEET_TOP_RESERVE = { mobile: 116, tablet: 76 };
+const DRAG_THRESHOLD = 6;
 
 const readStore = () => {
     try {
@@ -84,8 +92,9 @@ export default function mapSection(config) {
         device: deviceOf(window.innerWidth),
         viewportHeight: window.innerHeight,
         sheetState: 'collapsed',
-        sheetDrag: 0,
+        sheetLiveHeight: null,
         isDragging: false,
+        boxHeight: 0,
         popover: null,
         markerCoordinate: null,
         currentZoom: saved.mapZoom ?? config.zoom,
@@ -112,6 +121,7 @@ export default function mapSection(config) {
 
         _engine: null,
         _persistTimer: null,
+        _historyPushed: false,
 
         init() {
             PERSISTED.forEach((key) => this.$watch(key, () => this.persist()));
@@ -122,9 +132,22 @@ export default function mapSection(config) {
             const onResize = () => {
                 this.device = deviceOf(window.innerWidth);
                 this.viewportHeight = window.innerHeight;
+                this.boxHeight = this.$refs.box?.clientHeight || 0;
                 setTimeout(() => this.updatePopover(), 10);
             };
             window.addEventListener('resize', onResize);
+            this.$nextTick(onResize);
+
+            // Layar penuh: Esc dan tombol Kembali (Android/iOS) keluar dari layar penuh
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && this.isFullscreen && !this.dateOpen) this.exitFullscreen();
+            });
+            window.addEventListener('popstate', () => {
+                if (this._historyPushed && this.isFullscreen) {
+                    this._historyPushed = false;
+                    this.exitFullscreen({ fromHistory: true });
+                }
+            });
 
             this.fetchPartners();
 
@@ -234,7 +257,11 @@ export default function mapSection(config) {
                     if (!this.isSidebarOpen) this.openSidebar();
                     else this.syncSheet();
                 },
-                onDeselect: () => this.closePopover(),
+                onDeselect: () => {
+                    this.closePopover();
+                    if (this.device !== 'desktop') this.sheetState = 'collapsed';
+                },
+                safeZone: () => this.safeZone(),
                 onZoomChange: (z) => (this.currentZoom = z),
                 onViewChange: (c, z) => {
                     this.mapCenter = c;
@@ -345,6 +372,15 @@ export default function mapSection(config) {
             this.popover = this._engine.pixelOf(this.markerCoordinate);
         },
 
+        /** Area aman kamera; < 1024 px memperhitungkan search di atas & bottom sheet di bawah. */
+        safeZone() {
+            if (this.device === 'desktop') {
+                return { top: 100, bottom: 100, left: 600, right: 80 };
+            }
+            const bottom = this.isSidebarOpen ? this.sheetHeightFor('expanded') : 80;
+            return { top: SHEET_TOP_RESERVE[this.device] + 8, bottom: bottom + 24, left: 32, right: 32 };
+        },
+
         popoverStyle() {
             if (!this.popover) return '';
             const transform = this.device === 'mobile' ? 'translate(-50%, 20px)' : 'translate(-50%, calc(-100% - 74px))';
@@ -363,15 +399,28 @@ export default function mapSection(config) {
         showMap() {
             this.showInitialOverlay = false;
             this.activeFilters = [];
-            setTimeout(() => this.locateNearest(), 100);
+            // Mobile di landing: langsung masuk mode layar penuh agar gesture peta tidak bertabrakan dengan scroll halaman
+            if (this.device === 'mobile' && !this.eager && !this.isFullscreen) this.enterFullscreen();
+            setTimeout(() => this.locateNearest(), this.device === 'mobile' && !this.eager ? 450 : 100);
         },
 
         onOverlayInput() {
             if (this.searchQuery.trim()) {
-                this.showInitialOverlay = false;
-                this.activeFilters = [];
-                setTimeout(() => this.locateNearest(), 100);
+                this.showMap();
+                setTimeout(() => this.$refs.searchInput?.focus({ preventScroll: true }), 500);
             }
+        },
+
+        /** Mobile di landing (bukan /peta): peta inline dikunci, ketuk untuk membuka layar penuh. */
+        get mobileLocked() {
+            return this.device === 'mobile' && !this.eager && !this.isFullscreen && !this.isTransitioning && !this.showInitialOverlay;
+        },
+
+        /** Kontrol peta di mobile/tablet berada tepat di atas bottom sheet. */
+        controlsStyle() {
+            if (this.device === 'desktop') return '';
+            const sheet = this.isSidebarOpen && !this.mobileLocked && !this.showInitialOverlay ? this.currentSheetHeight() : 0;
+            return `bottom:${Math.round(sheet + 16)}px;transition:bottom ${this.isDragging ? '0s' : '350ms'} cubic-bezier(0.22,1,0.36,1)`;
         },
 
         isChipActive(id) {
@@ -475,90 +524,180 @@ export default function mapSection(config) {
             }, 350);
         },
 
-        sheetHeight() {
-            if (this.sheetState === 'collapsed') return BOTTOM_SHEET_HEIGHT.collapsed;
-            const height = this.viewportHeight * BOTTOM_SHEET_HEIGHT[this.sheetState];
-            // Acuan memakai tinggi viewport; pada kotak 90vh state "full" jadi lebih tinggi dari
-            // kotak sehingga handle & tombol tutup terpotong. Batasi ke 92% tinggi kotak.
-            const boxHeight = this.$refs.box?.clientHeight || height;
-            return Math.min(height, boxHeight * BOTTOM_SHEET_HEIGHT.full);
+        sheetHeightFor(state) {
+            const device = this.device === 'mobile' ? 'mobile' : 'tablet';
+            const box = this.boxHeight || this.$refs.box?.clientHeight || this.viewportHeight;
+            const full = Math.max(box - SHEET_TOP_RESERVE[device], SHEET_PEEK[device]);
+            if (state === 'collapsed') return Math.min(SHEET_PEEK[device], full);
+            if (state === 'expanded') return Math.min(Math.round(box * SHEET_HALF), full);
+            return full;
+        },
+
+        currentSheetHeight() {
+            return this.isDragging && this.sheetLiveHeight !== null ? this.sheetLiveHeight : this.sheetHeightFor(this.sheetState);
         },
 
         sheetStyle() {
-            return `height:${this.sheetHeight()}px;transform:translateY(${this.sheetDrag}px);` +
-                (this.isDragging ? 'transition:none' : '');
+            return `height:${Math.round(this.currentSheetHeight())}px;` + (this.isDragging ? 'transition:none' : '');
         },
 
-        startDrag(e) {
-            this.isDragging = true;
+        /** Gesture daftar: di state "full" daftar digulir biasa; selain itu seluruh sheet ikut diseret. */
+        listTouchAction() {
+            return this.sheetState === 'full' ? 'pan-y' : 'none';
+        },
+
+        /** Ketuk header: peek ⇄ setengah. */
+        toggleSheet() {
+            this.sheetState = this.sheetState === 'collapsed' ? 'expanded' : 'collapsed';
+        },
+
+        /**
+         * Seret sheet dari mana saja (kecuali daftar saat "full"). Tinggi mengikuti jari 1:1,
+         * lalu snap ke peek / setengah / penuh berdasar kecepatan (> 500 px/s) atau jarak (> 60 px).
+         */
+        onSheetPointerDown(e) {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            if (this.sheetState === 'full' && e.target.closest('[data-sheet-list]')) return;
+
             const startY = e.clientY;
-            const startT = performance.now();
+            const startHeight = this.sheetHeightFor(this.sheetState);
+            const min = this.sheetHeightFor('collapsed') * 0.85;
+            const max = this.sheetHeightFor('full');
             let lastY = startY;
-            let lastT = startT;
+            let lastT = performance.now();
             let velocity = 0;
-            const el = e.currentTarget;
-            el.setPointerCapture?.(e.pointerId);
+            let dragging = false;
 
             const move = (ev) => {
                 const dy = ev.clientY - startY;
-                // dragElastic { top: 0.1, bottom: 0.3 }
-                this.sheetDrag = dy < 0 ? dy * 0.1 : dy * 0.3;
+                if (!dragging) {
+                    if (Math.abs(dy) < DRAG_THRESHOLD) return;
+                    dragging = true;
+                    this.isDragging = true;
+                }
+                ev.preventDefault();
+                this.sheetLiveHeight = Math.min(max, Math.max(min, startHeight - dy));
                 const now = performance.now();
                 if (now > lastT) velocity = ((ev.clientY - lastY) / (now - lastT)) * 1000;
                 lastY = ev.clientY;
                 lastT = now;
             };
+
             const up = (ev) => {
-                el.removeEventListener('pointermove', move);
-                el.removeEventListener('pointerup', up);
-                el.removeEventListener('pointercancel', up);
+                window.removeEventListener('pointermove', move);
+                window.removeEventListener('pointerup', up);
+                window.removeEventListener('pointercancel', up);
+                if (!dragging) return;
+
+                // Jangan teruskan "klik" setelah menyeret
+                const swallow = (ce) => {
+                    ce.stopPropagation();
+                    ce.preventDefault();
+                };
+                window.addEventListener('click', swallow, { capture: true, once: true });
+                setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 50);
+
+                const order = ['collapsed', 'expanded', 'full'];
                 const offset = ev.clientY - startY;
-                const down = (s) => (s === 'full' ? 'expanded' : 'collapsed');
-                const upward = (s) => (s === 'collapsed' ? 'expanded' : 'full');
-                let next = this.sheetState;
-                if (Math.abs(velocity) > 500) next = velocity > 0 ? down(next) : upward(next);
-                else if (offset > 100) next = down(next);
-                else if (offset < -100) next = upward(next);
+                let index = order.indexOf(this.sheetState);
+                if (Math.abs(velocity) > 500) index += velocity > 0 ? -1 : 1;
+                else if (offset > 60) index -= 1;
+                else if (offset < -60) index += 1;
+                // Seret jauh: pilih snap terdekat dengan tinggi akhir
+                if (Math.abs(offset) > 220) {
+                    const h = this.sheetLiveHeight;
+                    index = order.reduce((best, st, i) =>
+                        Math.abs(this.sheetHeightFor(st) - h) < Math.abs(this.sheetHeightFor(order[best]) - h) ? i : best, 0);
+                }
+                this.sheetState = order[Math.max(0, Math.min(2, index))];
                 this.isDragging = false;
-                this.sheetDrag = 0;
-                this.sheetState = next;
+                this.sheetLiveHeight = null;
             };
-            el.addEventListener('pointermove', move);
-            el.addEventListener('pointerup', up);
-            el.addEventListener('pointercancel', up);
+
+            window.addEventListener('pointermove', move, { passive: false });
+            window.addEventListener('pointerup', up);
+            window.addEventListener('pointercancel', up);
         },
 
         /* ---------- layar penuh ---------- */
 
         measure() {
-            const rect = this.$refs.box.getBoundingClientRect();
+            const rect = this.$refs.slot.getBoundingClientRect();
             this.dims = { top: rect.top, left: rect.left, width: rect.width, height: rect.height };
         },
 
         toggleFullscreen() {
-            if (!this.isFullscreen) this.measure();
+            this.isFullscreen ? this.exitFullscreen() : this.enterFullscreen();
+        },
+
+        /**
+         * Kotak peta "lepas" dari alur halaman (placeholder menjaga tinggi section) lalu
+         * dianimasikan dari posisinya ke 100vw×100dvh — kurva & durasi sama dengan acuan.
+         */
+        enterFullscreen() {
+            if (this.isFullscreen || this.isTransitioning) return;
+            this.measure();
+            this.isTransitioning = true; // fixed di posisi semula
+            this.lockPage(true);
+            if (this.device !== 'desktop') {
+                history.pushState({ rendaraMapFullscreen: true }, '');
+                this._historyPushed = true;
+            }
+            requestAnimationFrame(() =>
+                requestAnimationFrame(() => {
+                    this.isFullscreen = true;
+                    this.afterTransition();
+                }),
+            );
+        },
+
+        exitFullscreen({ fromHistory = false } = {}) {
+            if (!this.isFullscreen) return;
+            if (!fromHistory && this._historyPushed) {
+                this._historyPushed = false;
+                history.back(); // popstate tidak lagi memanggil exit karena flag sudah false
+            }
+            this.measure();
             this.isTransitioning = true;
-            this.isFullscreen = !this.isFullscreen;
-            document.body.style.overflow = this.isFullscreen ? 'hidden' : '';
-            setTimeout(() => {
+            this.isFullscreen = false;
+            this.afterTransition(() => this.lockPage(false));
+        },
+
+        afterTransition(done) {
+            clearTimeout(this._fsTimer);
+            this._fsTimer = setTimeout(() => {
                 this.isTransitioning = false;
-                this._engine?.updateSize();
-                this.updatePopover();
-            }, 800);
+                this.$nextTick(() => {
+                    this.boxHeight = this.$refs.box?.clientHeight || 0;
+                    this._engine?.updateSize();
+                    this.updatePopover();
+                    done?.();
+                });
+            }, 820);
+        },
+
+        lockPage(locked) {
+            document.body.style.overflow = locked ? 'hidden' : '';
+            document.documentElement.style.overscrollBehavior = locked ? 'none' : '';
         },
 
         boxStyle() {
             if (!this.isFullscreen && !this.isTransitioning) return '';
             const d = this.dims;
+            const full = this.isFullscreen;
             return [
-                `top:${this.isFullscreen ? '0px' : d.top + 'px'}`,
-                `left:${this.isFullscreen ? '0px' : d.left + 'px'}`,
-                `width:${this.isFullscreen ? '100vw' : d.width + 'px'}`,
-                `height:${this.isFullscreen ? '100vh' : d.height + 'px'}`,
-                'transition:all 0.8s cubic-bezier(0.65, 0, 0.35, 1)',
-                `border-radius:${this.isFullscreen ? '0px' : '2rem'}`,
-                'will-change:transform, width, height, border-radius',
+                `top:${full ? '0px' : d.top + 'px'}`,
+                `left:${full ? '0px' : d.left + 'px'}`,
+                `width:${full ? '100vw' : d.width + 'px'}`,
+                full ? 'height:100vh;height:100dvh' : `height:${d.height}px`,
+                'transition:top .8s cubic-bezier(0.65, 0, 0.35, 1),left .8s cubic-bezier(0.65, 0, 0.35, 1),width .8s cubic-bezier(0.65, 0, 0.35, 1),height .8s cubic-bezier(0.65, 0, 0.35, 1),border-radius .8s cubic-bezier(0.65, 0, 0.35, 1)',
+                `border-radius:${full ? '0px' : getComputedStyle(this.$refs.slot).getPropertyValue('--box-radius') || '2rem'}`,
             ].join(';');
+        },
+
+        /** Placeholder menjaga tinggi section saat kotak berposisi fixed (mencegah halaman meloncat). */
+        slotStyle() {
+            return this.isFullscreen || this.isTransitioning ? `height:${this.dims.height}px` : '';
         },
     };
 }

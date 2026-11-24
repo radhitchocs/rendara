@@ -185,3 +185,17 @@ Dokumen ini mencatat setiap keputusan teknis dan arsitektur yang diambil selama 
   - Acuan di 390 px memiliki overflow horizontal (foto hero & sheet); Rendara sengaja tidak meniru ini (`overflow-x-clip` pada section About untuk elemen *reveal*).
   - Peringatan `heading-order` Lighthouse diperbaiki (wordmark footer bukan heading).
 - **Dampak**: Tampilan tetap mengikuti acuan; fitur filter tanggal dan kegunaan bottom sheet terjaga.
+
+---
+
+### DEC-021: Perbaikan Layar Penuh, Hero, dan Pengalaman Peta Mobile
+- **Konteks**: Tombol "Layar Penuh" di landing tampak "pindah ke section bawah" dan tidak bisa diklik; hero terlalu banyak ruang kosong di atas dan terpotong di layar laptop; peta acuan belum dirancang untuk mobile.
+- **Keputusan**:
+  - **Layar penuh**: `z-0` pada section dihapus (membuat stacking context sehingga kotak `fixed` terkurung di bawah section berikutnya). Kotak dibungkus placeholder setinggi semula agar halaman tidak meloncat, dianimasikan dua tahap (fixed di posisi asal → 100vw×100dvh) dengan kurva acuan, `Esc` dan tombol Kembali perangkat keluar dari layar penuh, `overscroll-behavior` dikunci selama layar penuh.
+  - **Hero**: konten dipusatkan vertikal dalam `min-h-svh`; ilustrasi dibatasi `calc(100svh - 14rem)`; wordmark rata atas ilustrasi dan tagline rata bawah; ukuran wordmark responsif (md 5xl → xl 8xl).
+  - **Peta mobile (< 768 px)**:
+    - Landing: menekan "Tampilkan Rental Terdekat" langsung membuka layar penuh; setelah keluar, peta inline dikunci dengan lapisan "Ketuk untuk menjelajah peta" sehingga gesture peta tidak menjebak scroll halaman. `/peta` mengisi layar di bawah nav.
+    - Bottom sheet dihitung terhadap tinggi kotak: peek 184 px, setengah 55%, penuh = kotak − area pencarian (search & chip tetap terlihat). Bisa diseret dari mana saja (tinggi mengikuti jari 1:1, snap via kecepatan/jarak), ketuk handle/header untuk peek ⇄ setengah; daftar digulir biasa saat penuh. Backdrop gelap dihapus agar peta tetap bisa digeser; ketuk area kosong peta → sheet kembali peek.
+    - Kontrol peta mengikuti tepi atas sheet; zoom +/- disembunyikan (pinch), tombol layar penuh pindah ke tumpukan kontrol.
+    - Popover di atas pin disembunyikan; detail tampil di sheet. Area aman kamera memperhitungkan tinggi sheet sehingga pin terpilih selalu terlihat di atas sheet. Kanvas peta setinggi kotak (bukan 100vh) di < 1024 px agar perhitungan area aman tepat.
+- **Dampak**: Desktop tetap identik dengan acuan; mobile menjadi pengalaman peta penuh yang mulus.

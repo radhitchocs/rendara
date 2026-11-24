@@ -69,6 +69,7 @@ export function createMapEngine(options) {
         onZoomChange, // (zoom)
         onViewChange, // ([lon, lat], zoom) — untuk persist
         onPopoverMove, // () — posisi popover perlu dihitung ulang
+        safeZone = getSafeZone, // () → {top,bottom,left,right}; mobile memperhitungkan bottom sheet
     } = options;
 
     const tileSource = tileKey
@@ -192,7 +193,7 @@ export function createMapEngine(options) {
     const safeZoneTarget = () => {
         const size = map.getSize();
         if (!size) return null;
-        const safe = getSafeZone();
+        const safe = safeZone();
         const [w, h] = size;
         const x = (safe.left + (w - safe.right)) / 2;
         const top = safe.top;
@@ -338,7 +339,7 @@ export function createMapEngine(options) {
                 coords.push(userCoord);
             }
             if (coords.length === 0) return;
-            const safe = getSafeZone();
+            const safe = safeZone();
             view.fit(boundingExtent(coords), {
                 padding: [safe.top, safe.right, safe.bottom, safe.left],
                 maxZoom: 15,

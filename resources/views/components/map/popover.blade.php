@@ -1,5 +1,6 @@
 {{-- Padanan src/components/map/MapPopover.tsx --}}
-<template x-if="isPopoverOpen && popover && selected">
+{{-- Mobile: detail tampil di bottom sheet, popover disembunyikan agar peta tidak tertutup --}}
+<template x-if="isPopoverOpen && popover && selected && device !== 'mobile'">
     <div class="absolute z-[60] pointer-events-none" :style="popoverStyle()" data-testid="map-popover">
         <div class="w-[280px] sm:w-[320px] bg-map-popover p-0 px-3 sm:px-4 rounded-2xl shadow-lg border border-gray-200 text-xs relative pointer-events-auto">
             <div x-show="device !== 'mobile'" class="absolute -bottom-2 left-1/2 -translate-x-1/2 w-6 h-6 bg-map-popover border-r border-b border-gray-200 rotate-45 z-[-1]"></div>

@@ -24,47 +24,45 @@
             </aside>
         </template>
 
-        {{-- Mobile & tablet: bottom sheet --}}
-        <template x-if="device !== 'desktop'">
-            <div>
-                <div x-show="sheetState === 'expanded' || sheetState === 'full'"
-                     x-transition.opacity.duration.200ms
-                     class="absolute inset-0 bg-black/30 z-[65]"
-                     @click="sheetState = 'collapsed'"
-                     data-testid="map-sheet-backdrop"></div>
+        {{-- Mobile & tablet: bottom sheet (snap peek / setengah / penuh, seret di mana saja) --}}
+        <template x-if="device !== 'desktop' && !mobileLocked">
+            <aside class="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-[0_-8px_30px_rgba(0,0,0,0.12)] flex flex-col overflow-hidden border-t border-gray-200 z-[70] transition-[height] duration-[350ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+                   :class="device === 'tablet' && 'max-w-2xl mx-auto'"
+                   :style="sheetStyle()"
+                   :data-state="sheetState"
+                   @pointerdown="onSheetPointerDown($event)"
+                   aria-label="Daftar Rental"
+                   data-testid="map-sheet">
+                <button type="button"
+                        @click="toggleSheet()"
+                        class="flex-shrink-0 pt-3 pb-2 flex items-center justify-center cursor-grab active:cursor-grabbing touch-none w-full"
+                        :aria-label="sheetState === 'collapsed' ? 'Perbesar daftar' : 'Perkecil daftar'"
+                        :aria-expanded="sheetState !== 'collapsed'"
+                        data-testid="map-sheet-handle">
+                    <span class="block bg-gray-300 rounded-full h-1.5" :class="device === 'tablet' ? 'w-16' : 'w-12'"></span>
+                </button>
 
-                <aside class="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl flex flex-col overflow-hidden border-t border-gray-200 z-[70] transition-[height,transform] duration-[350ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
-                       :class="device === 'tablet' && 'max-w-2xl mx-auto'"
-                       :style="sheetStyle()"
-                       :data-state="sheetState"
-                       aria-label="Daftar Rental"
-                       data-testid="map-sheet">
-                    <div class="flex-shrink-0 pt-3 pb-2 flex items-center justify-center cursor-grab active:cursor-grabbing touch-none"
-                         @pointerdown="startDrag($event)"
-                         data-testid="map-sheet-handle">
-                        <div class="bg-gray-300 rounded-full h-1.5" :class="device === 'tablet' ? 'w-16' : 'w-12'"></div>
-                    </div>
+                <div class="relative flex-shrink-0 border-b border-gray-100 touch-none"
+                     :class="device === 'tablet' ? 'px-6 pb-4' : 'px-4 pb-3'"
+                     @click="$event.target.closest('button') || toggleSheet()">
+                    <x-map.list-header />
+                    <button type="button"
+                            @click="closeSidebar()"
+                            class="absolute top-0 z-10 flex items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200 transition-colors duration-200 group"
+                            :class="device === 'tablet' ? 'right-4 w-9 h-9' : 'right-3 w-8 h-8'"
+                            aria-label="Tutup sidebar">
+                        <x-lucide name="x" :size="18" class="size-[18px] text-gray-600 group-hover:text-gray-900" />
+                    </button>
+                </div>
 
-                    <div class="relative flex-shrink-0 border-b border-gray-100 touch-none"
-                         :class="device === 'tablet' ? 'px-6 pb-4' : 'px-4 pb-3'"
-                         @pointerdown="$event.target.closest('button') || startDrag($event)">
-                        <x-map.list-header />
-                        <button type="button"
-                                @click="closeSidebar()"
-                                class="absolute top-0 z-10 flex items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200 transition-colors duration-200 group"
-                                :class="device === 'tablet' ? 'right-4 w-9 h-9' : 'right-3 w-8 h-8'"
-                                aria-label="Tutup sidebar">
-                            <x-lucide name="x" :size="18" class="size-[18px] text-gray-600 group-hover:text-gray-900" />
-                        </button>
+                <div x-ref="listScroll" data-sheet-list
+                     class="relative flex-1 overflow-y-auto overflow-x-hidden overscroll-contain rd-scroll"
+                     :style="`touch-action:${listTouchAction()}`">
+                    <div :class="device === 'tablet' ? 'pb-8 px-2' : 'pb-[max(1.5rem,env(safe-area-inset-bottom))]'">
+                        <x-map.list />
                     </div>
-
-                    <div x-ref="listScroll" class="relative flex-1 overflow-y-auto overflow-x-hidden rd-scroll">
-                        <div :class="device === 'tablet' ? 'pb-8 px-2' : 'pb-6'">
-                            <x-map.list />
-                        </div>
-                    </div>
-                </aside>
-            </div>
+                </div>
+            </aside>
         </template>
     </div>
 </template>

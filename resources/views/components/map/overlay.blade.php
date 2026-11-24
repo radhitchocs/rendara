@@ -2,7 +2,7 @@
 <div x-show="showInitialOverlay"
      class="absolute inset-0 z-[90] flex items-center justify-center backdrop-blur-sm transition-all duration-500"
      data-testid="map-overlay">
-    <div class="text-center bg-white text-black space-y-6 p-10 w-90 rounded-4xl drop-shadow-md">
+    <div class="text-center bg-white text-black space-y-6 p-8 md:p-10 w-90 max-w-[calc(100%-2rem)] rounded-4xl drop-shadow-md">
         <div class="flex justify-center">
             <x-lucide name="map-pin" class="w-9 h-9" stroke-width="1" absolute-stroke-width :size="24" />
         </div>
