@@ -1,6 +1,6 @@
 {{-- Padanan src/components/map/sidebar/UmkmListItem.tsx (rating diganti harga mulai) --}}
 <div class="transition-colors duration-200 w-full min-w-0">
-    <div class="px-6 py-4">
+    <div class="px-4 py-4 sm:px-6">
         <div class="flex items-stretch gap-4 w-full">
             <div class="flex-shrink-0" x-show="expandedId !== p.id">
                 <div class="relative w-16 h-16 rounded-2xl overflow-hidden shadow-md border border-gray-200">
@@ -27,17 +27,17 @@
                     </div>
                 </div>
 
-                <div class="flex justify-between items-center text-gray-700 mt-1 relative"
-                     :class="expandedId === p.id ? 'pr-20' : 'pr-16'">
+                <div class="flex justify-between items-center gap-2 text-gray-700 mt-1 relative"
+                     :class="expandedId === p.id ? 'lg:pr-20' : 'lg:pr-16'">
                     <div class="flex items-center gap-3 min-w-0 flex-1">
-                        <div class="flex items-center gap-1 text-xs flex-shrink-0" x-show="p.min_daily_rate">
-                            <span>Mulai</span>
-                            <span><span class="font-semibold" x-text="formatRupiah(p.min_daily_rate)"></span>/hari</span>
+                        <div class="min-w-0 truncate text-xs lg:flex-shrink-0" x-show="p.min_daily_rate">
+                            Mulai <span class="font-semibold" x-text="formatRupiah(p.min_daily_rate)"></span>/hari
                         </div>
                         <div class="text-xs flex-shrink-0 text-gray-500" x-show="p.distance_km !== null && p.distance_km !== undefined" x-text="'· ' + String(p.distance_km).replace('.', ',') + ' km'"></div>
                     </div>
 
-                    <div class="absolute top-1/2 -translate-y-1/2" :class="expandedId === p.id ? 'left-86' : 'left-66'">
+                    {{-- Desktop: posisi absolut seperti acuan; sheet mobile: rata kanan di dalam baris --}}
+                    <div class="shrink-0 lg:absolute lg:top-1/2 lg:-translate-y-1/2" :class="expandedId === p.id ? 'lg:left-86' : 'lg:left-66'">
                         <div class="relative">
                             <template x-if="p.is_open_now">
                                 <span class="absolute -top-1 -right-1 flex h-3 w-3">

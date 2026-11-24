@@ -1,5 +1,5 @@
 {{-- Padanan src/components/map/sidebar/UmkmDetailContent.tsx --}}
-<div class="border-t bg-gradient-to-b from-gray-50 to-white px-6 py-4 space-y-4" style="animation: rd-fade-down 0.3s 0.1s both" data-testid="map-detail">
+<div class="border-t bg-gradient-to-b from-gray-50 to-white px-4 sm:px-6 py-4 space-y-4" style="animation: rd-fade-down 0.3s 0.1s both" data-testid="map-detail">
     <div class="relative aspect-video overflow-hidden rounded-xl shadow-md" style="animation: rd-fade-scale 0.3s 0.15s both">
         <img :src="p.cover_url" :alt="p.name" loading="lazy" class="absolute inset-0 h-full w-full object-cover">
     </div>
@@ -15,7 +15,8 @@
                     <x-lucide name="arrow-up-right" class="h-4 w-4" />
                 </div>
             </div>
-            <x-map.tooltip side="right">Arahkan dengan Google Maps</x-map.tooltip>
+            {{-- Acuan: tooltip kanan via portal; di sini di atas agar tidak terpotong panel --}}
+            <x-map.tooltip side="top">Arahkan dengan Google Maps</x-map.tooltip>
         </a>
     </div>
 

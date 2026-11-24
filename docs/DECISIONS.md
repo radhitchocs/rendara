@@ -199,3 +199,10 @@ Dokumen ini mencatat setiap keputusan teknis dan arsitektur yang diambil selama 
     - Kontrol peta mengikuti tepi atas sheet; zoom +/- disembunyikan (pinch), tombol layar penuh pindah ke tumpukan kontrol.
     - Popover di atas pin disembunyikan; detail tampil di sheet. Area aman kamera memperhitungkan tinggi sheet sehingga pin terpilih selalu terlihat di atas sheet. Kanvas peta setinggi kotak (bukan 100vh) di < 1024 px agar perhitungan area aman tepat.
 - **Dampak**: Desktop tetap identik dengan acuan; mobile menjadi pengalaman peta penuh yang mulus.
+
+---
+
+### DEC-022: Daftar di Bottom Sheet Tidak Lagi Melebar
+- **Konteks**: Di mobile, sisi kanan bottom sheet tampak terpotong (badge Buka/Tutup, chevron, sisi kanan detail).
+- **Keputusan**: Mekanisme lebar ala ScrollArea radix (`display: table`), posisi badge status `absolute left-66/86`, dan `pr-10` detail hanya berlaku di panel desktop (`lg:`). Di sheet (< 1024 px) baris daftar memakai flex biasa dengan `min-w-0`, harga menjadi satu teks yang bisa terpotong rapi, padding `px-4` di layar kecil, dan tooltip hover disembunyikan di layar sentuh. Tooltip alamat dipindah ke atas karena tooltip samping terpotong oleh panel.
+- **Dampak**: Tidak ada elemen yang keluar dari sheet pada 360/390/820 px; tampilan panel desktop tetap sama dengan acuan.
