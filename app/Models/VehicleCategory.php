@@ -59,4 +59,24 @@ class VehicleCategory extends Model
     {
         return $this->type === VehicleType::Motorcycle;
     }
+
+    /**
+     * Label pendek untuk chip filter peta, mis. "MPV Keluarga" → "MPV",
+     * "Motor Matic" → "Matic", "City Car / Hatchback" → "City Car".
+     */
+    public function chipLabel(): string
+    {
+        $name = trim((string) preg_split('/\s+[\/&]\s+/', $this->name)[0]);
+        $words = preg_split('/\s+/', $name);
+
+        if (count($words) > 1 && strcasecmp($words[0], 'Motor') === 0) {
+            array_shift($words);
+        }
+
+        if (count($words) > 1 && in_array(strtolower($words[0]), ['city'], true)) {
+            return $words[0].' '.$words[1];
+        }
+
+        return $words[0];
+    }
 }

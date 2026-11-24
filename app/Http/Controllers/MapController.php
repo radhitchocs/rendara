@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\VehicleStatus;
 use App\Enums\VehicleType;
 use App\Models\Partner;
+use App\Models\VehicleCategory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,31 @@ class MapController extends Controller
      */
     public function index(): View
     {
-        return view('map.index');
+        return view('map.index', [
+            'mapCategories' => self::chipCategories(),
+        ]);
+    }
+
+    /**
+     * Kategori kendaraan yang dimiliki mitra aktif, untuk chip filter peta.
+     *
+     * @return list<array{slug: string, label: string, type: string}>
+     */
+    public static function chipCategories(): array
+    {
+        return VehicleCategory::query()
+            ->whereHas('vehicles', fn ($v) => $v->where('status', '!=', VehicleStatus::Maintenance)
+                ->whereHas('partner', fn ($p) => $p->where('is_active', true)))
+            ->orderBy('type')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (VehicleCategory $category) => [
+                'slug' => $category->slug,
+                'label' => $category->chipLabel(),
+                'type' => $category->type->value,
+            ])
+            ->values()
+            ->all();
     }
 
     /**
@@ -112,6 +137,25 @@ class MapController extends Controller
 
             $minRate = $activeVehicles->min('daily_rate');
 
+            $categories = $activeVehicles
+                ->pluck('category')
+                ->filter()
+                ->unique('id')
+                ->map(fn (VehicleCategory $category) => [
+                    'slug' => $category->slug,
+                    'label' => $category->chipLabel(),
+                ])
+                ->values()
+                ->all();
+
+            $fleetNames = $activeVehicles
+                ->sortBy('daily_rate')
+                ->map(fn ($v) => trim("{$v->brand} {$v->model}"))
+                ->unique()
+                ->take(3)
+                ->values()
+                ->all();
+
             $distanceKm = $distances->has($partner->id)
                 ? round((float) $distances->get($partner->id), 2)
                 : null;
@@ -127,7 +171,7 @@ class MapController extends Controller
                 'phone' => $partner->phone,
                 'whatsapp' => $partner->whatsapp,
                 'instagram' => $partner->instagram,
-                'opening_hours' => $partner->opening_hours,
+                'opening_hours' => $partner->normalizedOpeningHours(),
                 'is_open_now' => $partner->isOpenNow(),
                 'today_hours' => $partner->getTodayHoursString(),
                 'cars_count' => $carsCount,
@@ -140,6 +184,8 @@ class MapController extends Controller
                     ? Storage::disk('public')->url($partner->logo_path)
                     : asset('images/partner-placeholder.svg'),
                 'pin_type' => $pinType,
+                'categories' => $categories,
+                'fleet_names' => $fleetNames,
                 'distance_km' => $distanceKm,
             ];
         });

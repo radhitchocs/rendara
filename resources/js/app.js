@@ -1,7 +1,11 @@
 import Alpine from 'alpinejs';
-import L from 'leaflet';
+import mapSection from './map/map-section.js';
+import initReveal from './reveal.js';
 
 window.Alpine = Alpine;
-window.L = L;
+
+Alpine.data('mapSection', mapSection);
 
 Alpine.start();
+
+initReveal();

@@ -105,6 +105,39 @@ class Partner extends Model
         return $currentTime >= $open && $currentTime <= $close;
     }
 
+    /**
+     * Jam operasional per hari dalam bentuk seragam untuk peta:
+     * ['senin' => ['open' => '08:00', 'close' => '21:00', 'closed' => false], ...].
+     *
+     * @return array<string, array{open: ?string, close: ?string, closed: bool}>
+     */
+    public function normalizedOpeningHours(): array
+    {
+        $days = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'];
+        $normalized = [];
+
+        foreach ($days as $day) {
+            $hours = $this->opening_hours[$day] ?? null;
+            $open = null;
+            $close = null;
+
+            if (is_array($hours)) {
+                $open = $hours['open'] ?? null;
+                $close = $hours['close'] ?? null;
+            } elseif (is_string($hours) && str_contains($hours, '-')) {
+                [$open, $close] = array_map('trim', explode('-', $hours, 2));
+            }
+
+            $normalized[$day] = [
+                'open' => $open,
+                'close' => $close,
+                'closed' => ! $open || ! $close,
+            ];
+        }
+
+        return $normalized;
+    }
+
     public function getTodayHoursString(): string
     {
         $now = Carbon::now('Asia/Jakarta');

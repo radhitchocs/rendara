@@ -134,3 +134,29 @@ Dokumen ini mencatat setiap keputusan teknis dan arsitektur yang diambil selama 
   - Atribusi wajib ("Maps © Thunderforest, Data © OpenStreetMap contributors") ditampilkan melalui kontrol `Attribution` OpenLayers. Acuan tidak menampilkannya; Rendara sengaja berbeda di sini demi kepatuhan syarat provider.
   - Laravel Boost (`laravel/boost`, dev) dipasang sesuai instruksi `CLAUDE.md` proyek.
 - **Dampak**: Style, warna, label, zoom, pusat, batas zoom, dan animasi kamera identik dengan acuan. Tambahan dependensi: `ol`, `@fontsource-variable/montserrat`; dev: `playwright`, `pixelmatch`, `pngjs`.
+
+---
+
+### DEC-017: Satu Sumber Token Desain & Komponen Peta Blade
+- **Konteks**: Warna primer Rendara (amber + navy) dan font Plus Jakarta Sans berbeda dari acuan (shadcn *neutral* + Montserrat).
+- **Keputusan**:
+  - Semua token (warna OKLCH shadcn neutral, radius `--radius: .625rem`, warna kanvas/popover peta, warna tipe kendaraan) didefinisikan sekali di `:root` pada `resources/css/app.css` dan dipetakan ke utilitas Tailwind v4 lewat `@theme inline` (`bg-primary`, `bg-type-car`, `bg-map-popover`, dst.).
+  - Montserrat variabel di-*self-host* lewat `@fontsource-variable/montserrat` (woff2) — tidak ada permintaan ke Google Fonts.
+  - Ikon memakai path lucide v0.553.0 (versi yang sama dengan acuan, ISC) yang dibangkitkan ke komponen `<x-lucide>` oleh `scripts/fidelity/build-icons.mjs`. Nama `x-icon` tidak dipakai karena bentrok dengan `blade-ui-kit/blade-icons` milik Filament.
+  - Pin peta dibangkitkan oleh `scripts/fidelity/build-pins.mjs` ke `resources/images/pins/*.svg` (bentuk, ukuran 92×116, bayangan, dan penempatan glyph identik dengan acuan; glyph = lucide `car` / `motorbike` / gabungan). Warna: Mobil `#FF6B35`, Motor `#0EA5E9`, Mobil & Motor `#6366F1` (diambil dari palet kategori acuan). Glyph tetap hitam seperti kode acuan (bukan putih).
+  - Komponen peta dipecah mengikuti nama sumbernya: `x-map.section` (MapSection), `x-map.search-filter`, `x-map.sidebar`/`list`/`list-item`/`detail-content`/`list-header`/`empty-state`, `x-map.popover`, `x-map.controls`, `x-map.overlay`; logika di `resources/js/map/map-section.js` (Alpine) dan `map-engine.js` (OpenLayers, di-*lazy-load*).
+  - Animasi framer-motion diterjemahkan ke CSS (spring → `cubic-bezier(.22,1,.36,1)` dengan durasi setara waktu *settle* spring), tanpa menambah framework JS.
+- **Dampak**: Mengganti warna/font Rendara cukup di satu blok CSS. Bundel awal tetap kecil (`app.js` ±24 kB gzip); OpenLayers (±88 kB gzip) baru dimuat saat peta mendekati viewport.
+
+---
+
+### DEC-018: Penyesuaian Perilaku Peta terhadap Acuan
+- **Konteks**: Beberapa perilaku acuan tidak cocok dengan fitur Rendara yang sudah ada atau merupakan bug.
+- **Keputusan**:
+  - **Terdekat sungguhan**: tombol "Tampilkan Rental Terdekat" dan kontrol *locate* tetap memakai animasi `view.fit` acuan, tetapi bila izin lokasi diberikan Rendara memanggil `/peta/data?near=lat,lng` (fungsi `fn_partners_nearby`) dan menampilkan titik lokasi pengguna. Tanpa izin, perilakunya identik dengan acuan (muat semua marker).
+  - **Chip "Semua" ditambahkan** sesuai brief (acuan hanya punya tombol "Hapus Filter"); chip lain tetap multi-select dengan logika OR seperti acuan, dan tombol "Hapus Filter" bulat tetap ada.
+  - **Teks overlay dipertahankan**: di acuan, mengetik di kotak overlay langsung mengosongkan kembali pencarian (bug `handleShowMap`). Rendara meneruskan teks tersebut ke pencarian peta.
+  - Filter & pencarian dilakukan di klien atas data `/peta/data` (sama seperti acuan, tanpa debounce); endpoint server dan filternya tidak diubah.
+  - Bottom sheet hanya bisa diseret dari *handle*/header agar daftar tetap bisa digulir.
+  - State peta dipersist di `localStorage['rendara-map-storage']` (padanan zustand `persist`), kecuali `isFullscreen` agar halaman tidak terkunci layar penuh saat dimuat ulang.
+- **Dampak**: Tampilan identik, fitur jarak/geolokasi Rendara tetap berfungsi.

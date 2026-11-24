@@ -1,22 +1,286 @@
 @import 'tailwindcss';
-@import 'leaflet/dist/leaflet.css';
+@import '@fontsource-variable/montserrat/wght.css';
+@import '@fontsource-variable/montserrat/wght-italic.css';
 
 @source '../views/**/*.blade.php';
+@source '../js/**/*.js';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
-@theme {
-    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --color-primary-50: #FFFBEB;
-    --color-primary-100: #FEF3C7;
-    --color-primary-200: #FDE68A;
-    --color-primary-300: #FCD34D;
-    --color-primary-400: #FBBF24;
-    --color-primary-500: #F59E0B;
-    --color-primary-600: #D97706;
-    --color-primary-700: #B45309;
-    --color-primary-800: #92400E;
-    --color-primary-900: #78350F;
-    --color-navy-800: #1E293B;
-    --color-navy-900: #0F172A;
-    --color-navy-950: #020617;
+/*
+|--------------------------------------------------------------------------
+| Design tokens — satu sumber, nilai diambil 1:1 dari wia-umkm/globals.css
+|--------------------------------------------------------------------------
+| Ubah warna/radius/font Rendara cukup di blok :root di bawah.
+*/
+:root {
+    --radius: 0.625rem;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.708 0 0);
+
+    /* Peta & warna tipe kendaraan (sistem warna kategori wia-umkm) */
+    --map-canvas: #e9e9ec;
+    --map-popover: #faf4f2;
+    --map-popover-badge: #babfd2;
+    --type-car: #ff6b35;
+    --type-motorcycle: #0ea5e9;
+    --type-both: #6366f1;
+    --cat-1: #ff6b35;
+    --cat-2: #0ea5e9;
+    --cat-3: #3b82f6;
+    --cat-4: #10b981;
+    --cat-5: #6366f1;
+}
+
+@theme inline {
+    --font-sans: 'Montserrat Variable', 'Montserrat', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-map-canvas: var(--map-canvas);
+    --color-map-popover: var(--map-popover);
+    --color-map-popover-badge: var(--map-popover-badge);
+    --color-type-car: var(--type-car);
+    --color-type-motorcycle: var(--type-motorcycle);
+    --color-type-both: var(--type-both);
+    --color-cat-1: var(--cat-1);
+    --color-cat-2: var(--cat-2);
+    --color-cat-3: var(--cat-3);
+    --color-cat-4: var(--cat-4);
+    --color-cat-5: var(--cat-5);
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+        font-family: var(--font-sans);
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+/*
+|--------------------------------------------------------------------------
+| Utilitas animasi (padanan framer-motion / tw-animate-css di wia-umkm)
+|--------------------------------------------------------------------------
+*/
+@utility scale-102 {
+    scale: 1.02;
+}
+
+@utility scale-97 {
+    scale: 0.97;
+}
+
+/* Collapsible tinggi otomatis (padanan accordion-down/up 200ms ease-out) */
+.rd-collapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 200ms ease-out;
+}
+
+.rd-collapse > * {
+    overflow: hidden;
+    min-height: 0;
+}
+
+.rd-collapse[data-open='true'] {
+    grid-template-rows: 1fr;
+}
+
+/* Reveal saat terlihat (padanan whileInView, once) */
+[data-reveal] {
+    opacity: 0;
+    transform: translate3d(var(--reveal-x, 0), var(--reveal-y, 30px), 0) scale(var(--reveal-scale, 1)) rotate(var(--reveal-rotate, 0deg));
+    transition:
+        opacity var(--reveal-duration, 0.8s) ease-out var(--reveal-delay, 0s),
+        transform var(--reveal-duration, 0.8s) ease-out var(--reveal-delay, 0s);
+}
+
+[data-reveal].is-visible {
+    opacity: 1;
+    transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-reveal] {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+}
+
+@keyframes rd-pop-in {
+    from {
+        transform: scale(0);
+    }
+    to {
+        transform: scale(1);
+    }
+}
+
+@keyframes rd-fade-down {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes rd-fade-scale {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes rd-slide-left {
+    from {
+        opacity: 0;
+        transform: translateX(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes rd-sidebar-in {
+    from {
+        opacity: 0;
+        transform: translateX(-450px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes rd-fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes rd-wiggle-in {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* Scrollbar tipis seperti ScrollArea radix (w-2.5, thumb bg-border rounded-full) */
+.rd-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+}
+
+.rd-scroll::-webkit-scrollbar {
+    width: 10px;
+}
+
+.rd-scroll::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    background-clip: padding-box;
+}
+
+/* Atribusi OpenLayers: tetap tampil, gaya netral agar tidak bertabrakan dengan kontrol */
+#map .ol-attribution {
+    font-family: var(--font-sans);
+}
+
+/* Animasi masuk hero (variants HeroSection.tsx) — fill backwards agar hover tetap bekerja */
+@keyframes rd-hero-item {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+}
+
+@keyframes rd-hero-word {
+    from {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+}
+
+@keyframes rd-hero-image {
+    from {
+        opacity: 0;
+        transform: scale(0.8) rotate(-5deg);
+    }
+}
+
+@keyframes rd-hero-icon {
+    from {
+        opacity: 0;
+        transform: scale(0.5) rotate(-180deg);
+    }
+}
+
+.rd-anim {
+    animation-fill-mode: backwards;
+    animation-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rd-anim {
+        animation: none !important;
+    }
 }
