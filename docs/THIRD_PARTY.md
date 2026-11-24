@@ -22,13 +22,20 @@ Seluruh komponen pihak ketiga, pustaka (*libraries*), kerangka kerja (*framework
 
 | Nama Pustaka / Komponen | Lisensi | Pemegang Hak Cipta / Pengembang | Tautan Resmi & Repositori | Keterangan / Fungsi |
 |---|---|---|---|---|
-| **Tailwind CSS (v3.4.x)** | MIT License | Tailwind Labs Inc. | [tailwindcss.com](https://tailwindcss.com) / [github.com/tailwindlabs/tailwindcss](https://github.com/tailwindlabs/tailwindcss) | Utility-first CSS framework untuk styling responsif situs publik. |
-| **Alpine.js (v3.x)** | MIT License | Caleb Porzio | [alpinejs.dev](https://alpinejs.dev) / [github.com/alpinejs/alpine](https://github.com/alpinejs/alpine) | Framework JavaScript reaktif ringan untuk kalkulator booking langsung dan accordion FAQ. |
-| **Vite (v8.x)** | MIT License | Evan You & Vite Contributors | [vitejs.dev](https://vitejs.dev) | Frontend build tool dan asset bundler ultra-cepat. |
-| **Leaflet (v1.9.4)** | BSD 2-Clause License | Volodymyr Agafonkin & Leaflet Contributors | [leafletjs.com](https://leafletjs.com) / [github.com/Leaflet/Leaflet](https://github.com/Leaflet/Leaflet) | Pustaka JavaScript interaktif untuk visualisasi peta, marker layer, dan navigasi geospasial. |
-| **OpenStreetMap Tiles** | ODbL / CC BY-SA 2.0 | OpenStreetMap Foundation & Contributors | [openstreetmap.org](https://www.openstreetmap.org) | Sumber peta ubin (tile layer) publik terbuka untuk render geospasial. |
-| **Heroicons** | MIT License | Tailwind Labs Inc. | [heroicons.com](https://heroicons.com) | Koleksi ikon SVG antarmuka (Outline & Solid). |
-| **Plus Jakarta Sans Font** | SIL Open Font License 1.1 (OFL) | Gumpita Rahayu, Tokotype | [github.com/tokotype/PlusJakartaSans](https://github.com/tokotype/PlusJakartaSans) | Tipografi geometric sans-serif modern untuk antarmuka web. |
+| **Tailwind CSS (v4.x)** | MIT License | Tailwind Labs Inc. | [tailwindcss.com](https://tailwindcss.com) / [github.com/tailwindlabs/tailwindcss](https://github.com/tailwindlabs/tailwindcss) | Utility-first CSS framework untuk styling responsif situs publik (token desain via `@theme`). |
+| **Alpine.js (v3.x)** | MIT License | Caleb Porzio | [alpinejs.dev](https://alpinejs.dev) / [github.com/alpinejs/alpine](https://github.com/alpinejs/alpine) | Framework JavaScript reaktif ringan: peta mitra, dropdown pencarian, form booking, unggah berkas. |
+| **Vite (v8.x) & laravel-vite-plugin** | MIT License | Evan You & Vite Contributors; Laravel LLC | [vitejs.dev](https://vitejs.dev) | Frontend build tool dan asset bundler (termasuk *code splitting* modul peta). |
+| **OpenLayers (v10.7.0)** | BSD 2-Clause License | OpenLayers Contributors | [openlayers.org](https://openlayers.org) / [github.com/openlayers/openlayers](https://github.com/openlayers/openlayers) | Pustaka peta interaktif: layer tile, marker vektor, animasi kamera. |
+| **Lucide Icons (v0.553)** | ISC License | Lucide Contributors | [lucide.dev](https://lucide.dev) / [github.com/lucide-icons/lucide](https://github.com/lucide-icons/lucide) | Path ikon SVG antarmuka dan glyph pin peta (dibangkitkan ke komponen `<x-lucide>`). |
+| **Montserrat (Variable)** | SIL Open Font License 1.1 (OFL) | Julieta Ulanovsky & The Montserrat Project Authors | [github.com/JulietaUla/Montserrat](https://github.com/JulietaUla/Montserrat) | Tipografi utama situs publik. |
+| **Fontsource (`@fontsource-variable/montserrat`)** | MIT License (paket); font OFL 1.1 | Fontsource Contributors | [fontsource.org](https://fontsource.org) | Distribusi berkas font woff2 untuk *self-hosting* (tanpa permintaan ke Google Fonts). |
+
+### 2.1 Layanan & Data Peta
+
+| Layanan / Data | Ketentuan | Pemilik | Tautan | Keterangan |
+|---|---|---|---|---|
+| **Thunderforest Atlas (tile raster)** | Syarat layanan Thunderforest; wajib atribusi "Maps © Thunderforest" | Gravitystorm Limited | [thunderforest.com](https://www.thunderforest.com) / [terms](https://www.thunderforest.com/terms/) | Gaya peta utama. Kunci API dibaca dari `.env` (`THUNDERFOREST_API_KEY`); paket *Hobby Project* gratis, penggunaan komersial memerlukan paket berbayar. |
+| **OpenStreetMap (data & tile standar)** | ODbL 1.0 (data); tile tunduk Tile Usage Policy | OpenStreetMap Foundation & Contributors | [openstreetmap.org/copyright](https://www.openstreetmap.org/copyright) | Sumber data di balik tile Thunderforest dan tile cadangan bila kunci tidak diisi. Atribusi "© OpenStreetMap contributors" ditampilkan di peta. |
 
 ---
 
@@ -39,6 +46,7 @@ Seluruh komponen pihak ketiga, pustaka (*libraries*), kerangka kerja (*framework
 | **Pest PHP (v4.x)** | MIT License | Nuno Maduro | [pestphp.com](https://pestphp.com) / [github.com/pestphp/pest](https://github.com/pestphp/pest) | Testing framework berbasis BDD/TDD untuk pengujian fitur end-to-end. |
 | **PHPUnit (v12.x)** | BSD 3-Clause | Sebastian Bergmann | [phpunit.de](https://phpunit.de) | Unit testing engine pondasi. |
 | **Laravel Pint (v1.x)** | MIT License | Taylor Otwell & Laravel LLC | [github.com/laravel/pint](https://github.com/laravel/pint) | Linter dan code formatter berbasis standar PSR-12. |
+| **Laravel Boost (v2.x)** *(dev)* | MIT License | Laravel LLC | [github.com/laravel/boost](https://github.com/laravel/boost) | Pedoman & alat bantu pengembangan berbantuan AI (hanya lingkungan pengembangan, tidak ikut produksi). |
 
 ---
 
@@ -64,5 +72,13 @@ Pihak pengembang menyatakan bahwa seluruh logika bisnis spesifik pada direktori:
 - `app/Filament/` (Konfigurasi panel admin, relation managers, dan analitik)
 - `database/migrations/` (Definisi DDL, exclusion constraint `btree_gist`, stored functions, triggers otomatis, dan view pelaporan)
 - `resources/views/` (Komponen antarmuka Blade kustom)
+- `resources/js/` (Logika peta, dropdown pencarian, splash, animasi)
+- `resources/css/app.css` (Token desain & animasi)
 
 adalah **KARYA ASLI (ORISINAL)** yang dirancang dan diimplementasikan secara mandiri oleh tim pengembang Rendara, bebas dari plagiasi kode proprietary pihak ketiga.
+
+### 5.1 Catatan Asal Desain Antarmuka
+
+- Tata letak dan perilaku halaman peta serta landing diadaptasi dari proyek **`wia-umkm` milik pengembang yang sama** (bukan pihak ketiga), lalu ditulis ulang dari React/Next.js ke Blade + Alpine.js. Spesifikasi acuan tercatat di `docs/fidelity/SPEC.md`; penyesuaian dicatat di `docs/DECISIONS.md` (DEC-016 s.d. DEC-025).
+- Tidak ada data, foto, nama, maupun logo UMKM dari proyek acuan yang disalin ke Rendara.
+- Ilustrasi landing (`public/images/landing/*.svg`), logo/mark Rendara, placeholder, dan pin peta (`resources/images/pins/*.svg`, bentuk tetes diadaptasi dari proyek acuan dengan glyph Lucide) dibuat khusus untuk Rendara.

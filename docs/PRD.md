@@ -172,7 +172,8 @@ Aturan: logika bisnis ada di Actions (satu class = satu use case, dipanggil dari
 
 ## 9. UI/UX
 
-- Gaya modern, bersih, profesional, tidak terlihat seperti template generik. Pilih satu palet terarah (navy tua `#0F172A` / `#1E293B` dengan aksen hangat amber/emas `#F59E0B`) dan satu pasang font (Plus Jakarta Sans), konsisten di seluruh landing.
+- Gaya modern, bersih, profesional, tidak terlihat seperti template generik, dengan satu palet dan satu keluarga font yang konsisten di seluruh situs publik.
+  - *Amandemen (DEC-016, DEC-017)*: palet awal navy `#0F172A` + amber `#F59E0B` dengan Plus Jakarta Sans diganti sistem visual proyek acuan `wia-umkm`: netral hitam-putih (token OKLCH shadcn *neutral*), Montserrat variabel, peta OpenLayers + Thunderforest Atlas. Seluruh token didefinisikan sekali di `resources/css/app.css`.
 - Kartu kendaraan jelas (foto, nama, spesifikasi ringkas, harga per hari, tombol Pesan). Form booking singkat, ada ringkasan harga langsung, validasi inline.
 - Status memakai badge warna yang konsisten di publik maupun admin.
 - Gambar kendaraan: gunakan placeholder lokal di `public/images` (jangan hotlink). Foto asli diunggah lewat admin.

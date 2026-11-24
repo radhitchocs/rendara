@@ -1,5 +1,7 @@
 # Rencana Perubahan & Audit Sistem (docs/CHANGES.md)
 
+> **Pembaruan (DEC-016):** rencana di dokumen ini memakai Leaflet + OpenStreetMap/CartoDB. Pada tahap fidelity tampilan, peta dialihkan ke **OpenLayers 10.7.0 + Thunderforest Atlas** (fallback OpenStreetMap standar) agar identik dengan proyek acuan. Tabel di bawah dipertahankan sebagai catatan historis; kondisi terkini ada di `README.md` dan `docs/DECISIONS.md` (DEC-016 s.d. DEC-025).
+
 Dokumen ini memuat hasil audit terhadap proyek acuan peta UMKM (`code/wia-umkm`), evaluasi terhadap kondisi terkini repositori Rendara (`code/rendara`), serta cetak biru migrasi arsitektur dari sistem rental tunggal menjadi platform marketplace/agregator multi-mitra dengan integrasi peta interaktif.
 
 ---
