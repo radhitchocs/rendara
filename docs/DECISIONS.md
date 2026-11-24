@@ -218,3 +218,16 @@ Dokumen ini mencatat setiap keputusan teknis dan arsitektur yang diambil selama 
   - Tabel riwayat pembayaran & denda di cek booking berubah menjadi kartu bertumpuk (< 640 px) lewat kelas `.rd-table` + `data-label`.
   - Target sentuh minimal ±32 px (tautan Kembali, breadcrumb, tautan mitra, chip filter di mobile, tombol Salin); teks 10 px dinaikkan ke 12 px.
 - **Dampak**: Tidak ada scroll horizontal maupun elemen terpotong di semua halaman publik pada lebar yang diuji; tampilan desktop tidak berubah.
+
+---
+
+### DEC-024: Komponen UI Interaktif — Dropdown, Dropdown Pencarian, Unggah, Tombol Submit
+- **Konteks**: `<select>` bawaan peramban tidak bisa dicari, tidak bisa menampilkan grup/badge/harga, dan tampil berbeda di tiap perangkat; daftar 32 kendaraan di form booking sulit dipilih.
+- **Keputusan**:
+  - **`<x-ui.select>`** (`resources/views/components/ui/select.blade.php` + `resources/js/ui/select.js`): satu komponen untuk dropdown biasa dan dropdown pencarian (`searchable`). Fitur: grup ber-header lengket, badge tipe, harga/keterangan di kanan, sorot teks yang cocok (abaikan huruf besar & diakritik), tombol hapus (`clearable`), buka ke atas bila ruang bawah sempit, bottom sheet di < 640 px dengan latar & kunci scroll. Keyboard penuh (↑ ↓ Home End Enter Esc Tab, ketik huruf untuk melompat; di mode pencarian ketikan langsung masuk ke kotak cari) dan ARIA combobox/listbox (`aria-expanded`, `aria-controls`, `aria-activedescendant`, `aria-selected`). Bekerja di form biasa (hidden input) dan di dalam komponen Alpine (`x-modelable` + `x-model`). Tanpa library tambahan.
+  - Dipakai di filter `/armada` (tipe, mitra—bisa dicari, kategori—dikelompokkan Mobil/Motor, urutan; filter langsung diterapkan saat dipilih) dan form booking (kendaraan—dicari & dikelompokkan per mitra dengan badge dan harga; sopir—hanya milik mitra kendaraan terpilih, otomatis kosong bila memilih motor).
+  - **Preset durasi** (1 hari, 2 hari, 3 hari, 1 minggu) di form booking.
+  - **`<x-ui.file-drop>`**: unggah bukti transfer dengan seret & lepas, pratinjau, ganti/hapus, validasi tipe & ukuran 2 MB di klien (validasi server tetap).
+  - **`<x-ui.submit>`**: status memuat + nonaktif saat submit (cegah booking/unggah ganda) di form booking, pembayaran, dan cek booking.
+  - Atribut input yang tepat (`autocomplete`, `inputmode`, `pattern` NIK 16 digit) agar keyboard HP dan isian otomatis sesuai.
+- **Dampak**: Nama field form tidak berubah sehingga validasi & test server tetap berlaku.

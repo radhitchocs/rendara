@@ -21,90 +21,69 @@
     <!-- Filter Bar Card -->
     <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm mb-8">
         <form action="{{ route('vehicles.index') }}" method="GET" class="space-y-4">
+            @php
+                $typeOptions = [
+                    ['value' => 'all', 'label' => 'Semua Tipe'],
+                    ['value' => 'car', 'label' => 'Mobil', 'badge' => ['text' => 'Mobil', 'class' => 'bg-type-car']],
+                    ['value' => 'motorcycle', 'label' => 'Motor', 'badge' => ['text' => 'Motor', 'class' => 'bg-type-motorcycle']],
+                ];
+                $partnerOptions = $partners->map(fn ($p) => [
+                    'value' => (string) $p->id,
+                    'label' => $p->name,
+                    'description' => \Illuminate\Support\Str::limit((string) $p->address, 48),
+                ])->values()->all();
+                $categoryOptions = $categories->map(fn ($c) => [
+                    'value' => (string) $c->id,
+                    'label' => $c->name,
+                    'group' => $c->isMotorcycle() ? 'Motor' : 'Mobil',
+                ])->sortBy('group')->values()->all();
+                $sortOptions = [
+                    ['value' => 'price_asc', 'label' => 'Harga termurah'],
+                    ['value' => 'price_desc', 'label' => 'Harga tertinggi'],
+                    ['value' => 'latest', 'label' => 'Tahun terbaru'],
+                ];
+                $submitOnChange = "\$el.closest('form').requestSubmit()";
+            @endphp
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-                <!-- Tipe Kendaraan -->
                 <div>
-                    <label for="filter_type" class="rd-label">
-                        Tipe
-                    </label>
-                    <select id="filter_type" name="type" class="rd-input bg-white">
-                        <option value="all" {{ ($selectedType ?? 'all') === 'all' ? 'selected' : '' }}>Semua Tipe</option>
-                        <option value="car" {{ ($selectedType ?? '') === 'car' ? 'selected' : '' }}>Mobil</option>
-                        <option value="motorcycle" {{ ($selectedType ?? '') === 'motorcycle' ? 'selected' : '' }}>Motor</option>
-                    </select>
+                    <label for="filter_type" class="rd-label">Tipe</label>
+                    <x-ui.select id="filter_type" name="type" :items="$typeOptions" :value="$selectedType ?? 'all'"
+                                 title="Tipe kendaraan" x-on:change="{{ $submitOnChange }}" />
                 </div>
 
-                <!-- Mitra Rental -->
                 <div>
-                    <label for="filter_partner" class="rd-label">
-                        Mitra Rental
-                    </label>
-                    <select id="filter_partner" name="partner" class="rd-input bg-white">
-                        <option value="">Semua Mitra</option>
-                        @foreach($partners as $partner)
-                            <option value="{{ $partner->id }}" {{ (string)($selectedPartner ?? '') === (string)$partner->id ? 'selected' : '' }}>
-                                {{ $partner->name }}
-                            </option>
-                        @endforeach
-                    </select>
+                    <label for="filter_partner" class="rd-label">Mitra Rental</label>
+                    <x-ui.select id="filter_partner" name="partner" :items="$partnerOptions" :value="$selectedPartner ?? ''"
+                                 searchable clearable placeholder="Semua mitra" search-placeholder="Cari nama mitra atau area…"
+                                 empty-text="Mitra tidak ditemukan" title="Pilih mitra rental" x-on:change="{{ $submitOnChange }}" />
                 </div>
 
-                <!-- Tanggal Mulai -->
                 <div>
-                    <label for="filter_start_date" class="rd-label">
-                        Tgl Ambil
-                    </label>
-                    <input type="date" 
-                           id="filter_start_date" 
-                           name="start_date" 
-                           value="{{ $startDate }}"
-                           min="{{ date('Y-m-d') }}"
-                           class="rd-input">
+                    <label for="filter_start_date" class="rd-label">Tgl Ambil</label>
+                    <input type="date" id="filter_start_date" name="start_date" value="{{ $startDate }}" min="{{ date('Y-m-d') }}" class="rd-input min-h-[46px]">
                 </div>
 
-                <!-- Tanggal Selesai -->
                 <div>
-                    <label for="filter_end_date" class="rd-label">
-                        Tgl Kembali
-                    </label>
-                    <input type="date" 
-                           id="filter_end_date" 
-                           name="end_date" 
-                           value="{{ $endDate }}"
-                           min="{{ date('Y-m-d') }}"
-                           class="rd-input">
+                    <label for="filter_end_date" class="rd-label">Tgl Kembali</label>
+                    <input type="date" id="filter_end_date" name="end_date" value="{{ $endDate }}" min="{{ date('Y-m-d') }}" class="rd-input min-h-[46px]">
                 </div>
 
-                <!-- Kategori -->
                 <div>
-                    <label for="filter_category" class="rd-label">
-                        Kategori
-                    </label>
-                    <select id="filter_category" name="category" class="rd-input bg-white">
-                        <option value="">Semua Kategori</option>
-                        @foreach($categories as $category)
-                            <option value="{{ $category->id }}" {{ (string)$selectedCategory === (string)$category->id ? 'selected' : '' }}>
-                                {{ $category->name }}
-                            </option>
-                        @endforeach
-                    </select>
+                    <label for="filter_category" class="rd-label">Kategori</label>
+                    <x-ui.select id="filter_category" name="category" :items="$categoryOptions" :value="$selectedCategory ?? ''"
+                                 searchable clearable placeholder="Semua kategori" search-placeholder="Cari kategori…"
+                                 title="Pilih kategori" x-on:change="{{ $submitOnChange }}" />
                 </div>
 
-                <!-- Urutkan -->
                 <div>
-                    <label for="filter_sort" class="rd-label">
-                        Urutkan
-                    </label>
-                    <select id="filter_sort" name="sort" class="rd-input bg-white">
-                        <option value="price_asc" {{ $selectedSort === 'price_asc' ? 'selected' : '' }}>Harga: Termurah</option>
-                        <option value="price_desc" {{ $selectedSort === 'price_desc' ? 'selected' : '' }}>Harga: Tertinggi</option>
-                        <option value="latest" {{ $selectedSort === 'latest' ? 'selected' : '' }}>Tahun Terbaru</option>
-                    </select>
+                    <label for="filter_sort" class="rd-label">Urutkan</label>
+                    <x-ui.select id="filter_sort" name="sort" :items="$sortOptions" :value="$selectedSort"
+                                 title="Urutkan" x-on:change="{{ $submitOnChange }}" />
                 </div>
             </div>
 
             <!-- Action Buttons -->
-            <div class="flex items-center justify-between pt-2 border-t border-gray-100">
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-gray-100">
                 <span class="text-xs text-gray-500">
                     Menampilkan <strong class="text-gray-800">{{ $vehicles->total() }}</strong> armada tersedia
                     @if($startDate && $endDate)
@@ -113,12 +92,12 @@
                 </span>
 
                 <div class="flex items-center gap-2">
-                    @if($selectedCategory || $selectedTransmission || $startDate || $endDate || $selectedSort !== 'price_asc')
-                        <a href="{{ route('vehicles.index') }}" class="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 hover:text-red-600 hover:bg-gray-100 transition-colors">
+                    @if($selectedCategory || $selectedTransmission || $startDate || $endDate || $selectedSort !== 'price_asc' || ($selectedPartner ?? null) || (($selectedType ?? 'all') !== 'all'))
+                        <a href="{{ route('vehicles.index') }}" class="rounded-full px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors">
                             Reset Filter
                         </a>
                     @endif
-                    <button type="submit" class="px-5 py-2 rounded-full font-medium text-xs bg-black text-white hover:bg-gray-700 shadow-sm transition-all">
+                    <button type="submit" class="rd-btn-primary px-5 py-2">
                         Terapkan Filter
                     </button>
                 </div>

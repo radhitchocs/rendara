@@ -18,7 +18,9 @@
      x-data="bookingForm({
         vehicles: {{ Js::from($vehicles->map(fn($v) => [
             'id' => $v->id, 
-            'name' => ($v->isMotorcycle() ? '[MOTOR] ' : '[MOBIL] ') . $v->brand . ' ' . $v->model . ($v->partner ? ' (' . $v->partner->name . ')' : ''),
+            'name' => $v->brand . ' ' . $v->model,
+            'year' => $v->year,
+            'transmission' => $v->transmission->getLabel(),
             'daily_rate' => (float)$v->daily_rate,
             'category' => $v->category->name ?? 'Armada',
             'type' => $v->isMotorcycle() ? 'motorcycle' : 'car',
@@ -51,7 +53,7 @@
         </div>
     @endif
 
-    <form action="{{ route('booking.store') }}" method="POST" class="space-y-8">
+    <form action="{{ route('booking.store') }}" method="POST" class="space-y-8" @submit="submitting = true">
         @csrf
 
         <!-- Honeypot Field (Hidden for bots) -->
@@ -71,19 +73,12 @@
                 <!-- Pilihan Mobil -->
                 <div class="sm:col-span-2">
                     <label for="vehicle_id" class="rd-label">
-                        Pilih Unit Mobil <span class="text-red-500">*</span>
+                        Kendaraan <span class="text-red-500">*</span>
                     </label>
-                    <select id="vehicle_id" 
-                            name="vehicle_id" 
-                            x-model="selectedVehicleId"
-                            @change="calculate()"
-                            class="rd-input @error('vehicle_id') border-red-500 @else border-input @enderror" 
-                            required>
-                        <option value="">-- Silakan Pilih Mobil --</option>
-                        <template x-for="item in vehicles" :key="item.id">
-                            <option :value="item.id" x-text="`${item.name} - Rp ${formatRupiah(item.daily_rate)}/hari`"></option>
-                        </template>
-                    </select>
+<x-ui.select id="vehicle_id" name="vehicle_id" items-expr="vehicleOptions" model="selectedVehicleId"
+                                 :value="old('vehicle_id', $selectedVehicle?->id ?? '')"
+                                 searchable placeholder="Pilih mobil atau motor" search-placeholder="Cari merek, model, mitra, atau kategori…"
+                                 empty-text="Kendaraan tidak ditemukan" title="Pilih kendaraan" :error="$errors->has('vehicle_id')" />
                     @error('vehicle_id')
                         <p class="text-xs text-red-600 mt-1.5">{{ $message }}</p>
                     @enderror
@@ -98,7 +93,6 @@
                            id="start_date" 
                            name="start_date" 
                            x-model="startDate"
-                           @change="calculate()"
                            min="{{ date('Y-m-d') }}"
                            class="rd-input @error('start_date') border-red-500 @else border-input @enderror" 
                            required>
@@ -116,13 +110,25 @@
                            id="end_date" 
                            name="end_date" 
                            x-model="endDate"
-                           @change="calculate()"
                            :min="startDate"
                            class="rd-input @error('end_date') border-red-500 @else border-input @enderror" 
                            required>
                     @error('end_date')
                         <p class="text-xs text-red-600 mt-1.5">{{ $message }}</p>
                     @enderror
+                </div>
+
+                <!-- Preset durasi -->
+                <div class="sm:col-span-2 -mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="Pilih durasi cepat">
+                    <span class="text-xs text-gray-500 mr-1">Durasi cepat:</span>
+                    <template x-for="preset in durationPresets" :key="preset.days">
+                        <button type="button"
+                                @click="setDuration(preset.days)"
+                                :aria-pressed="rentalDays === preset.days"
+                                class="rounded-full border px-3 py-1.5 text-xs transition-all active:scale-95"
+                                :class="rentalDays === preset.days ? 'border-black bg-black text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-black'"
+                                x-text="preset.label"></button>
+                    </template>
                 </div>
 
                 <!-- Opsi Sopir -->
@@ -133,22 +139,14 @@
 
                     <template x-if="isMotorcycle">
                         <div class="p-3 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-600 flex items-center gap-2">
-                            <span></span>
+                            <x-lucide name="motorbike" class="size-4 shrink-0" />
                             <span>Unit motor hanya tersedia untuk sewa lepas kunci tanpa sopir.</span>
                         </div>
                     </template>
 
                     <div x-show="!isMotorcycle">
-                        <select id="driver_id" 
-                                name="driver_id" 
-                                x-model="selectedDriverId"
-                                @change="calculate()"
-                                class="rd-input">
-                            <option value="">Tanpa Sopir (Lepas Kunci)</option>
-                            <template x-for="driver in availableDrivers" :key="driver.id">
-                                <option :value="driver.id" x-text="`${driver.name} (+ Rp ${formatRupiah(driver.daily_fee)}/hari)`"></option>
-                            </template>
-                        </select>
+<x-ui.select id="driver_id" name="driver_id" items-expr="driverOptions" model="selectedDriverId"
+                                     :value="old('driver_id', '')" title="Layanan sopir" />
                         <p class="text-xs text-gray-500 mt-1.5">
                             <span x-show="!selectedDriverId">Lepas kunci: Wajib mengisi nomor SIM A yang masih berlaku di bawah.</span>
                             <span x-show="selectedDriverId" class="text-green-700 font-medium">Dengan sopir: Pengemudi mitra siap mendampingi perjalanan Anda.</span>
@@ -171,7 +169,7 @@
                     <label for="name" class="rd-label">
                         Nama Lengkap (Sesuai KTP) <span class="text-red-500">*</span>
                     </label>
-                    <input type="text" 
+                    <input type="text" autocomplete="name" 
                            id="name" 
                            name="name" 
                            value="{{ old('name') }}"
@@ -188,7 +186,7 @@
                     <label for="phone" class="rd-label">
                         Nomor WhatsApp / HP Aktif <span class="text-red-500">*</span>
                     </label>
-                    <input type="tel" 
+                    <input type="tel" inputmode="tel" autocomplete="tel" 
                            id="phone" 
                            name="phone" 
                            value="{{ old('phone') }}"
@@ -205,7 +203,7 @@
                     <label for="nik" class="rd-label">
                         Nomor Induk Kependudukan (NIK KTP 16 Digit) <span class="text-red-500">*</span>
                     </label>
-                    <input type="text" 
+                    <input type="text" inputmode="numeric" pattern="[0-9]{16}" autocomplete="off" title="16 digit angka NIK" 
                            id="nik" 
                            name="nik" 
                            value="{{ old('nik') }}"
@@ -224,7 +222,7 @@
                     <label for="email" class="rd-label">
                         Alamat Email (Opsional)
                     </label>
-                    <input type="email" 
+                    <input type="email" inputmode="email" autocomplete="email" 
                            id="email" 
                            name="email" 
                            value="{{ old('email') }}"
@@ -257,7 +255,7 @@
                     <label for="address" class="rd-label">
                         Alamat Lengkap KTP / Domisili <span class="text-red-500">*</span>
                     </label>
-                    <textarea id="address" 
+                    <textarea autocomplete="street-address" id="address" 
                               name="address" 
                               rows="2" 
                               placeholder="Alamat jalan, nomor rumah, RT/RW, kelurahan, kecamatan, kota"
@@ -316,12 +314,10 @@
 
         <!-- Submit Button -->
         <div>
-            <button type="submit" 
-                    :disabled="!selectedVehicleId || rentalDays < 1"
-                    class="w-full flex items-center justify-center gap-2 py-4 px-6 rounded-full font-medium text-base bg-black text-white hover:bg-gray-700 shadow-lg transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
-                <span>Konfirmasi Pemesanan & Lanjut Pembayaran</span>
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-            </button>
+            <x-ui.submit icon="arrow-right" loading-text="Mengunci jadwal…" class="py-4 text-base"
+                         ::disabled="!selectedVehicleId || rentalDays < 1 || submitting">
+                Konfirmasi Pemesanan &amp; Lanjut Pembayaran
+            </x-ui.submit>
             <p class="text-center text-xs text-gray-500 mt-3">
                 Dengan menekan tombol di atas, Anda menyetujui syarat & ketentuan sewa armada Rendara.
             </p>
@@ -342,6 +338,13 @@ function bookingForm(config) {
         endDate: config.endDate,
 
         rentalDays: 1,
+        submitting: false,
+        durationPresets: [
+            { days: 1, label: '1 hari' },
+            { days: 2, label: '2 hari' },
+            { days: 3, label: '3 hari' },
+            { days: 7, label: '1 minggu' },
+        ],
         currentVehicleRate: 0,
         currentDriverFee: 0,
         grandTotal: 0,
@@ -361,6 +364,46 @@ function bookingForm(config) {
 
         init() {
             this.calculate();
+            ['selectedVehicleId', 'selectedDriverId', 'startDate', 'endDate'].forEach((key) => this.$watch(key, () => this.calculate()));
+        },
+
+        /** Opsi dropdown kendaraan: dikelompokkan per mitra, badge tipe, harga di kanan. */
+        get vehicleOptions() {
+            return [...this.vehicles]
+                .sort((a, b) => (a.partner_name || '').localeCompare(b.partner_name || '') || a.daily_rate - b.daily_rate)
+                .map((v) => ({
+                    value: String(v.id),
+                    label: v.name,
+                    description: `${v.category} · ${v.transmission} · ${v.year}`,
+                    group: v.partner_name || 'Rendara',
+                    meta: `Rp ${this.formatRupiah(v.daily_rate)}/hari`,
+                    badge: v.type === 'motorcycle'
+                        ? { text: 'Motor', class: 'bg-type-motorcycle' }
+                        : { text: 'Mobil', class: 'bg-type-car' },
+                }));
+        },
+
+        /** Opsi sopir: hanya sopir milik mitra kendaraan terpilih. */
+        get driverOptions() {
+            return [
+                { value: '', label: 'Tanpa sopir (lepas kunci)', description: 'Wajib SIM A yang masih berlaku' },
+                ...this.availableDrivers.map((d) => ({
+                    value: String(d.id),
+                    label: d.name,
+                    description: 'Sopir mitra',
+                    meta: `+ Rp ${this.formatRupiah(d.daily_fee)}/hari`,
+                })),
+            ];
+        },
+
+        /** Preset durasi: tanggal kembali = mulai + (n - 1) hari (durasi dihitung inklusif). */
+        setDuration(days) {
+            const start = this.startDate ? new Date(`${this.startDate}T00:00:00`) : new Date();
+            const end = new Date(start);
+            end.setDate(end.getDate() + days - 1);
+            const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            if (!this.startDate) this.startDate = iso(start);
+            this.endDate = iso(end);
         },
 
         calculate() {

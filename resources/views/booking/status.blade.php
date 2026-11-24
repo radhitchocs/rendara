@@ -18,7 +18,7 @@
 
     <!-- Search Form Card -->
     <div class="rd-card p-6 sm:p-8">
-        <form action="{{ route('booking.status.check') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-5 gap-4 items-end">
+        <form action="{{ route('booking.status.check') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-5 gap-4 items-end" x-data="{ submitting: false }" @submit="submitting = true">
             @csrf
 
             <!-- Kode Booking -->
@@ -26,7 +26,7 @@
                 <label for="booking_code" class="rd-label">
                     Kode Booking <span class="text-red-500">*</span>
                 </label>
-                <input type="text" 
+                <input type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" 
                        id="booking_code" 
                        name="booking_code" 
                        value="{{ old('booking_code', $searchBookingCode ?? '') }}"
@@ -43,7 +43,7 @@
                 <label for="phone" class="rd-label">
                     Nomor WhatsApp / HP <span class="text-red-500">*</span>
                 </label>
-                <input type="tel" 
+                <input type="tel" inputmode="tel" autocomplete="tel" 
                        id="phone" 
                        name="phone" 
                        value="{{ old('phone', $searchPhone ?? '') }}"
@@ -57,10 +57,9 @@
 
             <!-- Tombol Cari -->
             <div class="sm:col-span-1">
-                <button type="submit" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-full font-medium text-sm bg-black text-white hover:bg-gray-700 shadow-md transition-all active:scale-95">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                    <span>Lacak</span>
-                </button>
+                <x-ui.submit icon="search" loading-text="Mencari…" class="min-h-[46px] py-2.5" ::disabled="submitting">
+                    Cek Status
+                </x-ui.submit>
             </div>
         </form>
     </div>

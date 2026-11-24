@@ -156,7 +156,7 @@
                 Setelah melakukan transfer, mohon unggah foto struk ATM atau tangkapan layar m-Banking Anda.
             </p>
 
-            <form action="{{ route('booking.upload-proof', $rental->booking_code) }}" method="POST" enctype="multipart/form-data" class="space-y-6">
+            <form action="{{ route('booking.upload-proof', $rental->booking_code) }}" method="POST" enctype="multipart/form-data" class="space-y-6" x-data="{ submitting: false }" @submit="submitting = true">
                 @csrf
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -165,7 +165,7 @@
                         <label for="sender_name" class="rd-label">
                             Nama Pemilik Rekening Pengirim <span class="text-red-500">*</span>
                         </label>
-                        <input type="text" 
+                        <input type="text" autocomplete="name" 
                                id="sender_name" 
                                name="sender_name" 
                                value="{{ old('sender_name', $rental->customer->name) }}"
@@ -182,7 +182,7 @@
                         <label for="amount" class="rd-label">
                             Nominal Ditransfer (Rp) <span class="text-red-500">*</span>
                         </label>
-                        <input type="number" 
+                        <input type="number" inputmode="numeric" 
                                id="amount" 
                                name="amount" 
                                value="{{ old('amount', (int)$rental->total_amount) }}"
@@ -196,26 +196,16 @@
 
                     <!-- File Bukti -->
                     <div class="sm:col-span-2">
-                        <label for="proof_file" class="rd-label">
-                            Foto Bukti Transfer (JPG, JPEG, PNG - Maks 2 MB) <span class="text-red-500">*</span>
-                        </label>
-                        <input type="file" 
-                               id="proof_file" 
-                               name="proof_file" 
-                               accept="image/jpeg,image/png,image/jpg"
-                               class="w-full px-4 py-2.5 rounded-full border @error('proof_file') border-red-500 @else border-gray-300 @enderror text-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-medium file:bg-gray-50 file:text-gray-900 hover:file:bg-gray-100" 
-                               required>
-                        @error('proof_file')
-                            <p class="text-xs text-red-600 mt-1.5">{{ $message }}</p>
-                        @enderror
+                        <span class="rd-label">Foto Bukti Transfer <span class="text-red-500">*</span></span>
+                        <x-ui.file-drop name="proof_file" accept="image/jpeg,image/png,image/jpg" :max-mb="2"
+                                        hint="JPG atau PNG, maksimal 2 MB" :error="$errors->first('proof_file')" required />
                     </div>
                 </div>
 
                 <div>
-                    <button type="submit" class="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-full font-medium text-sm bg-black text-white hover:bg-gray-700 shadow-lg transition-all active:scale-95">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
-                        <span>Kirim Bukti Pembayaran</span>
-                    </button>
+                    <x-ui.submit icon="upload" loading-text="Mengunggah bukti…" ::disabled="submitting">
+                        Kirim Bukti Pembayaran
+                    </x-ui.submit>
                 </div>
             </form>
         </div>
