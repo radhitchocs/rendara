@@ -35,7 +35,7 @@
             </p>
 
             @if ($showPartner && $vehicle->partner)
-                <a href="{{ route('partners.show', $vehicle->partner->slug) }}" class="flex items-center gap-1.5 text-xs text-gray-700 hover:text-gray-900">
+                <a href="{{ route('partners.show', $vehicle->partner->slug) }}" class="-my-2 flex items-center gap-1.5 py-2 text-xs text-gray-700 hover:text-gray-900">
                     <x-lucide name="map-pin" class="size-3.5 shrink-0" />
                     <span class="truncate underline-offset-2 hover:underline">{{ $vehicle->partner->name }}</span>
                 </a>

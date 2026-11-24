@@ -80,7 +80,7 @@
                         @foreach (['all' => 'Semua ('.$partner->vehicles->count().')', 'car' => 'Mobil', 'motorcycle' => 'Motor'] as $key => $label)
                             <a href="{{ route('partners.show', ['slug' => $partner->slug, 'type' => $key]) }}#armada"
                                @class([
-                                   'flex items-center rounded-full border border-black px-3 py-0.5 text-xs transition-all duration-200 sm:px-5 sm:text-sm',
+                                   'flex items-center rounded-full border border-black px-4 py-1.5 text-sm transition-all duration-200 sm:px-5 sm:py-0.5',
                                    'bg-black text-white hover:brightness-95' => $selectedType === $key,
                                    'bg-white/80 text-black hover:bg-white hover:shadow-sm' => $selectedType !== $key,
                                ])>{{ $label }}</a>

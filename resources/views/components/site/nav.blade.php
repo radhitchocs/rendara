@@ -1,7 +1,7 @@
 {{-- Padanan nav halaman detail wia-umkm (src/app/[slug]/umkm-detail-client.tsx) --}}
 <nav class="sticky top-0 z-50 border-b bg-white/95 backdrop-blur-sm">
     <div class="container mx-auto flex items-center justify-between gap-4 px-6 py-4">
-        <a href="{{ route('home') }}" class="flex items-center gap-2 text-sm font-medium text-gray-700 transition-colors hover:text-gray-900">
+        <a href="{{ route('home') }}" class="-my-2.5 flex items-center gap-2 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:text-gray-900">
             <x-lucide name="arrow-left" class="h-4 w-4" />
             Kembali
         </a>

@@ -117,11 +117,11 @@
                         <span class="mb-1 block text-xs font-medium text-gray-700">Mitra: {{ $partner->name }}</span>
                     @endif
                     <span class="text-xs text-gray-500">{{ $bank['name'] }}</span>
-                    <div class="mt-1 flex items-center gap-3">
-                        <span class="font-mono text-2xl font-bold tracking-wider text-gray-900 sm:text-3xl">{{ $bank['account_number'] }}</span>
+                    <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+                        <span class="font-mono text-xl font-bold tracking-wider text-gray-900 break-all sm:text-3xl">{{ $bank['account_number'] }}</span>
                         <button @click="navigator.clipboard.writeText('{{ $bank['account_number'] }}'); copiedBank = true; setTimeout(() => copiedBank = false, 2000)"
                                 type="button"
-                                class="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-sm transition-all hover:shadow-md"
+                                class="flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-xs font-medium text-gray-700 shadow-sm transition-all hover:shadow-md"
                                 title="Salin Nomor Rekening">
                             <x-lucide name="copy" class="size-3.5" />
                             <span x-show="!copiedBank">Salin</span>

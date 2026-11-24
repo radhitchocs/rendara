@@ -29,7 +29,7 @@
                     @click="dateOpen = !dateOpen"
                     :aria-expanded="dateOpen"
                     data-testid="map-date-chip"
-                    class="flex items-center gap-1.5 px-3 sm:px-5 py-0.5 border-black rounded-full border text-xs sm:text-sm transition-all duration-200 ease-in-out whitespace-nowrap cursor-pointer active:scale-97 active:translate-y-0.5"
+                    class="flex items-center gap-1.5 px-3 sm:px-5 py-1.5 sm:py-0.5 border-black rounded-full border text-xs sm:text-sm transition-all duration-200 ease-in-out whitespace-nowrap cursor-pointer active:scale-97 active:translate-y-0.5"
                     :class="startDate && endDate ? 'bg-black text-white hover:shadow-md hover:brightness-95' : 'text-black bg-white/80 backdrop-blur-md hover:bg-white hover:shadow-sm'">
                 <x-lucide name="calendar" :size="14" class="size-3.5" />
                 <span x-text="dateLabel">Tanggal</span>
@@ -48,7 +48,7 @@
                     @click="toggleFilter(@js($chip['id']))"
                     :aria-pressed="isChipActive(@js($chip['id']))"
                     data-chip="{{ $chip['id'] }}"
-                    class="flex items-center px-3 sm:px-5 py-0.5 border-black rounded-full border text-xs sm:text-sm transition-all duration-200 ease-in-out transform whitespace-nowrap overflow-hidden cursor-pointer active:scale-97 active:translate-y-0.5 flex-shrink-0"
+                    class="flex items-center px-3 sm:px-5 py-1.5 sm:py-0.5 border-black rounded-full border text-xs sm:text-sm transition-all duration-200 ease-in-out transform whitespace-nowrap overflow-hidden cursor-pointer active:scale-97 active:translate-y-0.5 flex-shrink-0"
                     :class="isChipActive(@js($chip['id']))
                         ? '{{ $activeColor }} text-white hover:shadow-md hover:brightness-95'
                         : 'text-black bg-white/80 backdrop-blur-md hover:bg-white hover:shadow-sm'">

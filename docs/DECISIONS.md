@@ -206,3 +206,15 @@ Dokumen ini mencatat setiap keputusan teknis dan arsitektur yang diambil selama 
 - **Konteks**: Di mobile, sisi kanan bottom sheet tampak terpotong (badge Buka/Tutup, chevron, sisi kanan detail).
 - **Keputusan**: Mekanisme lebar ala ScrollArea radix (`display: table`), posisi badge status `absolute left-66/86`, dan `pr-10` detail hanya berlaku di panel desktop (`lg:`). Di sheet (< 1024 px) baris daftar memakai flex biasa dengan `min-w-0`, harga menjadi satu teks yang bisa terpotong rapi, padding `px-4` di layar kecil, dan tooltip hover disembunyikan di layar sentuh. Tooltip alamat dipindah ke atas karena tooltip samping terpotong oleh panel.
 - **Dampak**: Tidak ada elemen yang keluar dari sheet pada 360/390/820 px; tampilan panel desktop tetap sama dengan acuan.
+
+---
+
+### DEC-023: Audit Responsif Seluruh Halaman Publik
+- **Konteks**: Beberapa elemen terpotong di perangkat kecil.
+- **Keputusan** (diaudit pada 320, 360, 390, 414, 768, 820, 1024, 1280, 1440 px dan landscape 844×390):
+  - Hero mobile tidak lagi meluberkan ilustrasi ke kanan (gaya acuan `-mr-40 w-[150%]`); kata "cari. jelajahi. temukan." dan ilustrasi berdampingan utuh dalam dua kolom, ukuran teks memakai `clamp()`.
+  - Pagination `/armada` memakai view sendiri (`resources/views/vendor/pagination/tailwind.blade.php`) bergaya token dan dapat membungkus di 320 px; teks terjemahan Indonesia ditambahkan (`lang/id/pagination.php`) — sebelumnya tombol menampilkan kunci mentah `pagination.next`.
+  - Nomor rekening di halaman pembayaran dapat membungkus bersama tombol Salin.
+  - Tabel riwayat pembayaran & denda di cek booking berubah menjadi kartu bertumpuk (< 640 px) lewat kelas `.rd-table` + `data-label`.
+  - Target sentuh minimal ±32 px (tautan Kembali, breadcrumb, tautan mitra, chip filter di mobile, tombol Salin); teks 10 px dinaikkan ke 12 px.
+- **Dampak**: Tidak ada scroll horizontal maupun elemen terpotong di semua halaman publik pada lebar yang diuji; tampilan desktop tidak berubah.

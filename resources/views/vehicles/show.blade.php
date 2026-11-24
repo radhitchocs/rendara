@@ -7,10 +7,10 @@
 <!-- Breadcrumbs -->
 <div class="bg-gray-100 border-b border-gray-200 py-3">
     <div class="container mx-auto max-w-6xl px-6">
-        <nav class="flex text-xs text-gray-500 gap-2 items-center">
-            <a href="{{ route('home') }}" class="hover:text-gray-900">Beranda</a>
+        <nav class="flex flex-wrap text-xs text-gray-500 gap-x-2 items-center -my-2">
+            <a href="{{ route('home') }}" class="py-2 hover:text-gray-900">Beranda</a>
             <span>/</span>
-            <a href="{{ route('vehicles.index') }}" class="hover:text-gray-900">Armada</a>
+            <a href="{{ route('vehicles.index') }}" class="py-2 hover:text-gray-900">Armada</a>
             <span>/</span>
             <span class="text-gray-800 font-semibold">{{ $vehicle->brand }} {{ $vehicle->model }}</span>
         </nav>
@@ -122,7 +122,7 @@
             <!-- Partner Info Box -->
             @if($vehicle->partner)
                 <div class="bg-white rounded-3xl border border-gray-200 p-6 shadow-sm">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-gray-900 block mb-2">Penyedia Unit</span>
+                    <span class="text-xs font-medium text-gray-500 block mb-2">Penyedia Unit</span>
                     <div class="flex items-start gap-3">
                         <img src="{{ $vehicle->partner->logo_path ? asset('storage/' . $vehicle->partner->logo_path) : asset('images/partner-placeholder.svg') }}" 
                              alt="{{ $vehicle->partner->name }}" 
@@ -130,16 +130,16 @@
                         <div class="flex-1 min-w-0">
                             <h4 class="text-sm font-bold text-gray-900 truncate">{{ $vehicle->partner->name }}</h4>
                             <p class="text-xs text-gray-500 line-clamp-1 mt-0.5">{{ $vehicle->partner->address }}</p>
-                            <span class="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded {{ $vehicle->partner->isOpenNow() ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600' }}">
+                            <span class="inline-block mt-1 text-xs font-medium px-2 py-0.5 rounded-md {{ $vehicle->partner->isOpenNow() ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600' }}">
                                 {{ $vehicle->partner->isOpenNow() ? 'Buka Sekarang' : 'Tutup' }}
                             </span>
                         </div>
                     </div>
                     <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between">
-                        <a href="{{ route('partners.show', $vehicle->partner->slug) }}" class="text-xs font-bold text-gray-900 hover:text-gray-900">
+                        <a href="{{ route('partners.show', $vehicle->partner->slug) }}" class="py-2 -my-2 text-xs font-bold text-gray-900 hover:underline">
                             Lihat Profil Mitra &rarr;
                         </a>
-                        <a href="https://wa.me/{{ $vehicle->partner->whatsapp }}" target="_blank" class="text-xs font-semibold text-green-600 hover:text-green-700">
+                        <a href="https://wa.me/{{ $vehicle->partner->whatsapp }}" target="_blank" class="py-2 -my-2 text-xs font-semibold text-green-600 hover:text-green-700">
                             Chat WA Mitra
                         </a>
                     </div>
@@ -180,7 +180,7 @@
                 <div class="mt-4 text-center">
                     <a href="https://wa.me/{{ config('rendara.contact.whatsapp') }}?text={{ urlencode('Halo Rendara, saya ingin menanyakan mobil ' . $vehicle->brand . ' ' . $vehicle->model) }}" 
                        target="_blank" 
-                       class="inline-flex items-center gap-1.5 text-xs text-gray-500 hover:text-green-600 font-medium">
+                       class="inline-flex items-center gap-1.5 py-2 text-xs text-gray-500 hover:text-green-600 font-medium">
                         <svg class="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.771-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.007c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.043.072.043.419-.101.824z"/></svg>
                         <span>Tanya Admin via WhatsApp</span>
                     </a>

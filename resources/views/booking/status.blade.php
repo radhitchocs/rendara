@@ -230,7 +230,7 @@
                         <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 block">Catatan Pembayaran</span>
                         @if($rental->payments->count() > 0)
                             <div class="overflow-x-auto">
-                                <table class="w-full text-left text-xs border border-gray-100 rounded-xl overflow-hidden">
+                                <table class="rd-table w-full text-left text-xs border border-gray-100 rounded-xl overflow-hidden">
                                     <thead class="bg-gray-50 text-gray-600 font-bold border-b border-gray-100">
                                         <tr>
                                             <th class="p-3">Tanggal</th>
@@ -242,16 +242,16 @@
                                     <tbody class="divide-y divide-gray-100">
                                         @foreach($rental->payments as $payment)
                                             <tr>
-                                                <td class="p-3 text-gray-500">{{ $payment->created_at->format('d M Y H:i') }}</td>
-                                                <td class="p-3 font-medium text-gray-800">{{ $payment->sender_name }}</td>
-                                                <td class="p-3 font-mono font-bold text-gray-900">Rp {{ number_format($payment->amount, 0, ',', '.') }}</td>
-                                                <td class="p-3">
+                                                <td data-label="Tanggal" class="p-3 text-gray-500">{{ $payment->created_at->format('d M Y H:i') }}</td>
+                                                <td data-label="Pengirim" class="p-3 font-medium text-gray-800">{{ $payment->sender_name }}</td>
+                                                <td data-label="Nominal" class="p-3 font-mono font-bold text-gray-900">Rp {{ number_format($payment->amount, 0, ',', '.') }}</td>
+                                                <td data-label="Status" class="p-3">
                                                     @if($payment->status->value === 'verified')
-                                                        <span class="inline-flex px-2 py-0.5 rounded text-[11px] font-semibold bg-green-100 text-green-800">Terverifikasi</span>
+                                                        <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-medium bg-green-100 text-green-800">Terverifikasi</span>
                                                     @elseif($payment->status->value === 'rejected')
-                                                        <span class="inline-flex px-2 py-0.5 rounded text-[11px] font-semibold bg-red-100 text-red-800">Ditolak: {{ $payment->rejection_note }}</span>
+                                                        <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-medium bg-red-100 text-red-800">Ditolak: {{ $payment->rejection_note }}</span>
                                                     @else
-                                                        <span class="inline-flex px-2 py-0.5 rounded text-[11px] font-semibold bg-gray-100 text-gray-900">Menunggu Verifikasi</span>
+                                                        <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-900">Menunggu Verifikasi</span>
                                                     @endif
                                                 </td>
                                             </tr>
@@ -269,7 +269,7 @@
                         <div class="pt-4 border-t border-gray-100">
                             <span class="text-xs font-semibold text-red-600 uppercase tracking-wider mb-2 block">Denda / Biaya Tambahan</span>
                             <div class="overflow-x-auto">
-                                <table class="w-full text-left text-xs border border-red-100 rounded-xl overflow-hidden bg-red-50/30">
+                                <table class="rd-table w-full text-left text-xs border border-red-100 rounded-xl overflow-hidden bg-red-50/30">
                                     <thead class="bg-red-50 text-red-900 font-bold border-b border-red-100">
                                         <tr>
                                             <th class="p-3">Jenis Denda</th>
@@ -280,9 +280,9 @@
                                     <tbody class="divide-y divide-red-100">
                                         @foreach($rental->penalties as $penalty)
                                             <tr>
-                                                <td class="p-3 font-semibold text-red-900 capitalize">{{ $penalty->type->getLabel() }}</td>
-                                                <td class="p-3 font-mono font-bold text-red-700">Rp {{ number_format($penalty->amount, 0, ',', '.') }}</td>
-                                                <td class="p-3 text-gray-600">{{ $penalty->notes ?? '-' }}</td>
+                                                <td data-label="Jenis Denda" class="p-3 font-semibold text-red-900 capitalize">{{ $penalty->type->getLabel() }}</td>
+                                                <td data-label="Nominal" class="p-3 font-mono font-bold text-red-700">Rp {{ number_format($penalty->amount, 0, ',', '.') }}</td>
+                                                <td data-label="Keterangan" class="p-3 text-gray-600">{{ $penalty->notes ?? '-' }}</td>
                                             </tr>
                                         @endforeach
                                     </tbody>
