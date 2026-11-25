@@ -74,6 +74,11 @@
         ],
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
+        ],
+        "vercel": [
+            "npm ci --include=dev --no-audit --no-fund",
+            "npm run build",
+            "rm -rf node_modules"
         ]
     },
     "extra": {
@@ -92,5 +97,8 @@
         "platform-check": false
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "scripts-descriptions": {
+        "vercel": "Dijalankan builder vercel-php: membangun aset Vite ke public/build lalu membuang node_modules."
+    }
 }

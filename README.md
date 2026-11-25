@@ -262,6 +262,10 @@ php artisan db:seed --class=LargeRentalSeeder
 
 ## 10. Deployment & Memori
 
+**Gratis tanpa kartu kredit: Vercel + Supabase** — panduan langkah demi langkah di [`docs/DEPLOY-VERCEL.md`](docs/DEPLOY-VERCEL.md) (runtime `vercel-php` PHP 8.4 region Singapura, Supabase Postgres + Storage, Vercel Cron).
+
+Alternatif berbasis container (server biasa):
+
 - Image Docker multi-stage (aset + `composer --no-dev`), Nginx + PHP-FPM (`pm.max_children = 5`), OPcache, tanpa Redis dan tanpa queue worker; migrasi hanya bila `RUN_MIGRATIONS=true`.
 - Target batas RAM 256 MiB. Puncak memori **per proses PHP** yang terukur dengan `scripts/measure_memory.php` adalah 42,5 MiB (lihat [`docs/DEPLOY.md`](docs/DEPLOY.md)). Pengukuran total container dengan `docker stats` di bawah beban belum didokumentasikan.
 - Kedaluwarsa booking yang belum dibayar: `php artisan rentals:expire-pending` atau endpoint cron bertoken `/cron/expire-pending`.
@@ -283,5 +287,6 @@ Panduan Supabase (PostgreSQL pooler, Storage S3 privat), HTTPS, dan cron ada di 
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Log keputusan desain & teknis (DEC-001 s.d. DEC-025). |
 | [`docs/CHANGES.md`](docs/CHANGES.md) | Pivot dari rental tunggal ke multi-mitra. |
 | [`docs/fidelity/SPEC.md`](docs/fidelity/SPEC.md) | Spesifikasi visual acuan peta & landing. |
-| [`docs/DEPLOY.md`](docs/DEPLOY.md) | Deployment & memori. |
+| [`docs/DEPLOY-VERCEL.md`](docs/DEPLOY-VERCEL.md) | Deploy gratis ke Vercel + Supabase. |
+| [`docs/DEPLOY.md`](docs/DEPLOY.md) | Deploy container (Docker) & memori. |
 | [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md) | Daftar pustaka pihak ketiga beserta lisensinya. |

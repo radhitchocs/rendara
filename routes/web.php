@@ -53,7 +53,8 @@ Route::post('/cek-booking', [BookingStatusController::class, 'check'])
 
 // External Cron Webhook Endpoint (Token Protected)
 Route::match(['get', 'post'], '/cron/expire-pending', function (Request $request, ExpirePendingRentals $action) {
-    $token = $request->header('X-Cron-Token') ?? $request->query('token') ?? $request->input('token');
+    // X-Cron-Token / ?token= (cron eksternal) atau Authorization: Bearer (Vercel Cron Jobs, CRON_SECRET)
+    $token = $request->header('X-Cron-Token') ?? $request->bearerToken() ?? $request->query('token') ?? $request->input('token');
     $expected = config('rendara.cron_token');
 
     if (! $expected || ! hash_equals((string) $expected, (string) $token)) {

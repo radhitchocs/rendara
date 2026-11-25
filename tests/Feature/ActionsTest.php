@@ -506,4 +506,8 @@ test('ExpirePendingRentals expires overdue pending bookings via action, artisan 
     $responseAuth = $this->postJson('/cron/expire-pending?token='.$token);
     $responseAuth->assertStatus(200);
     $responseAuth->assertJsonPath('success', true);
+
+    // Vercel Cron Jobs: Authorization: Bearer <CRON_SECRET>
+    $this->withToken($token)->getJson('/cron/expire-pending')->assertOk();
+    $this->withToken('salah')->getJson('/cron/expire-pending')->assertStatus(401);
 });

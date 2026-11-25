@@ -6,7 +6,6 @@ use App\Enums\VehicleStatus;
 use App\Models\Partner;
 use App\Models\Vehicle;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Storage;
 
 class LandingController extends Controller
 {
@@ -54,9 +53,7 @@ class LandingController extends Controller
         return [
             'name' => $partner->name,
             'slug' => $partner->slug,
-            'cover_url' => $partner->cover_path
-                ? Storage::disk('public')->url($partner->cover_path)
-                : asset('images/partner-placeholder.svg'),
+            'cover_url' => $partner->cover_url ?? asset('images/partner-placeholder.svg'),
             'pin_type' => $pinType,
             'summary' => $fleet !== '' ? $fleet : (string) $partner->address,
             'min_daily_rate' => $minRate ? (float) $minRate : null,

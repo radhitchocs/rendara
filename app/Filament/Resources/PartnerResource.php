@@ -151,12 +151,16 @@ class PartnerResource extends Resource
                     ->schema([
                         Grid::make(2)->schema([
                             FileUpload::make('logo_path')
+                                ->disk(config('filesystems.media_disk'))
+                                ->visibility('public')
                                 ->label('Logo Usaha')
                                 ->image()
                                 ->directory('partners/logos')
                                 ->maxSize(2048),
 
                             FileUpload::make('cover_path')
+                                ->disk(config('filesystems.media_disk'))
+                                ->visibility('public')
                                 ->label('Foto Sampul / Outlet')
                                 ->image()
                                 ->directory('partners/covers')
@@ -171,6 +175,7 @@ class PartnerResource extends Resource
         return $table
             ->columns([
                 ImageColumn::make('logo_path')
+                    ->disk(config('filesystems.media_disk'))
                     ->label('Logo')
                     ->circular()
                     ->defaultImageUrl(asset('images/partner-placeholder.svg')),

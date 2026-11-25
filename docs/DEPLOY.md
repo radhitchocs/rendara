@@ -138,6 +138,8 @@ SEED_DATABASE=false
 
 ---
 
+> Deploy gratis tanpa server (Vercel + Supabase): lihat [`DEPLOY-VERCEL.md`](DEPLOY-VERCEL.md).
+
 ## 5. Deployment ke Suga
 
 1. Hubungkan repository Git Anda ke Suga.

@@ -25,7 +25,7 @@
             <div class="rd-card overflow-hidden">
                 <div class="p-3 pb-0">
                     <div class="relative aspect-video overflow-hidden rounded-2xl bg-gray-100 shadow-md">
-                        <img src="{{ $vehicle->photo_path ? asset('storage/' . $vehicle->photo_path) : asset($vehicle->isMotorcycle() ? 'images/motorcycle-placeholder.svg' : 'images/car-placeholder.svg') }}"
+                        <img src="{{ $vehicle->photo_url }}"
                              alt="{{ $vehicle->brand }} {{ $vehicle->model }}"
                              class="absolute inset-0 h-full w-full object-cover" fetchpriority="high">
                         <div class="absolute top-4 left-4 flex gap-2">
@@ -124,7 +124,7 @@
                 <div class="bg-white rounded-3xl border border-gray-200 p-6 shadow-sm">
                     <span class="text-xs font-medium text-gray-500 block mb-2">Penyedia Unit</span>
                     <div class="flex items-start gap-3">
-                        <img src="{{ $vehicle->partner->logo_path ? asset('storage/' . $vehicle->partner->logo_path) : asset('images/partner-placeholder.svg') }}" 
+                        <img src="{{ $vehicle->partner->logo_url }}" 
                              alt="{{ $vehicle->partner->name }}" 
                              class="w-12 h-12 rounded-xl object-cover border border-gray-200 shrink-0 bg-white">
                         <div class="flex-1 min-w-0">

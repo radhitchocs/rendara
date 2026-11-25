@@ -20,7 +20,9 @@ return [
         'late_penalty_multiplier' => (float) env('RENDARA_LATE_PENALTY_MULTIPLIER', 1.5),
     ],
 
-    'cron_token' => env('RENDARA_CRON_TOKEN', 'rendara-secret-cron-token'),
+    // Token endpoint /cron/expire-pending. Tanpa nilai, endpoint selalu menolak (401).
+    // Di Vercel cukup isi CRON_SECRET (dikirim Vercel Cron sebagai Authorization: Bearer).
+    'cron_token' => env('RENDARA_CRON_TOKEN', env('CRON_SECRET')),
 
     /*
     | Peta publik (/peta & landing). Tile Thunderforest Atlas dipakai bila

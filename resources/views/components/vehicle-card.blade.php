@@ -10,7 +10,7 @@
 <div class="group flex h-full flex-col overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm transition-shadow hover:shadow-md">
     <a href="{{ route('vehicles.show', $vehicle) }}" class="block p-3 pb-0">
         <div class="relative aspect-video overflow-hidden rounded-2xl bg-gray-100 shadow-md">
-            <img src="{{ $vehicle->photo_path ? asset('storage/'.$vehicle->photo_path) : asset($isMotorcycle ? 'images/motorcycle-placeholder.svg' : 'images/car-placeholder.svg') }}"
+            <img src="{{ $vehicle->photo_url }}"
                  alt="{{ $vehicle->brand }} {{ $vehicle->model }}"
                  loading="lazy"
                  class="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105">

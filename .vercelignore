@@ -1,0 +1,39 @@
+# Diunggah ke Vercel: kode aplikasi saja. vendor/ dipasang builder vercel-php (composer),
+# aset Vite dibangun ulang lewat script composer "vercel".
+/.git
+/.agents
+/.claude
+/.cursor
+/.DS_Store
+/.env
+/.env.*
+/node_modules
+/vendor
+/tests
+/docs
+/docker
+/Dockerfile
+/docker-compose.yml
+/scripts
+/boost.json
+/AGENTS.md
+/CLAUDE.md
+/PRD*.md
+/phpunit.xml
+
+# public/ juga menjadi output statis: jangan sajikan front controller & konfigurasi Apache
+/public/index.php
+/public/.htaccess
+/public/hot
+/public/build
+/public/storage
+
+# Isi storage lokal (kerangka folder tetap ikut)
+/storage/logs/*.log
+/storage/app/public/*
+/storage/app/private/*
+/storage/framework/views/*.php
+/storage/framework/sessions/*
+/storage/framework/cache/data/*
+/storage/framework/testing
+/bootstrap/cache/*.php

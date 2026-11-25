@@ -139,6 +139,8 @@ class VehicleResource extends Resource
                             ->required(),
 
                         FileUpload::make('photo_path')
+                            ->disk(config('filesystems.media_disk'))
+                            ->visibility('public')
                             ->label('Foto Kendaraan')
                             ->image()
                             ->directory('vehicles')
@@ -158,6 +160,7 @@ class VehicleResource extends Resource
         return $table
             ->columns([
                 ImageColumn::make('photo_path')
+                    ->disk(config('filesystems.media_disk'))
                     ->label('Foto')
                     ->defaultImageUrl(asset('images/car-placeholder.svg'))
                     ->circular(),

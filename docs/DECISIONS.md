@@ -243,3 +243,17 @@ Dokumen ini mencatat setiap keputusan teknis dan arsitektur yang diambil selama 
   - **Keluar (`resources/js/splash.js`, Web Animations API, tanpa library)**: menunggu font & gambar hero siap (maks 2,6 dtk). Di landing, wordmark dan logo splash dianimasikan (FLIP per elemen) tepat ke posisi wordmark & logo hero yang sedang terlihat (versi mobile atau desktop) sementara latar memudar; animasi masuk hero lain ditahan selama splash lalu diputar setelahnya. Di `/peta` tirai naik. Klik/ketuk/tombol apa pun melewati splash (±1 dtk).
   - Event `rendara:splash-landed` dan `rendara:splash-done` disediakan sebagai titik kait.
 - **Dampak**: Sekali per sesi, ±2,3 dtk termasuk transisi; tidak ada scroll horizontal; tanpa dependensi baru.
+
+---
+
+### DEC-026: Deploy Gratis di Vercel (vercel-php) + Supabase
+- **Konteks**: Dibutuhkan hosting gratis tanpa kartu kredit; Render/Koyeb meminta kartu. Vercel menyediakan dua jalur PHP: Container Runtime (resmi, masih Beta; biaya penyimpanan image belum jelas untuk Hobby) dan runtime komunitas `vercel-php`.
+- **Keputusan**:
+  - Memakai `vercel-php@0.8.0` (PHP 8.4, sama dengan pengembangan) di region `sin1`, satu function `api/index.php`, `public/` sebagai output statis, rewrite selain berkas statis ke function.
+  - `api/index.php` mengisi default serverless (storage, view terkompilasi, dan cache bootstrap di `/tmp`; log ke stderr; session/cache di database; pooler-friendly `DB_EMULATE_PREPARES`) yang tetap bisa ditimpa dashboard, serta melayani `public/build` dengan `Cache-Control` agar disimpan CDN. Front controller `public/index.php` dan `.htaccess` dikecualikan dari unggahan agar tidak tersaji sebagai berkas statis.
+  - Aset Vite dibangun di dalam builder lewat script composer `vercel` (`npm ci` → `npm run build` → hapus `node_modules`) sehingga manifest ikut di function.
+  - Disk **media** baru (bucket publik Supabase) untuk foto kendaraan/mitra; URL dibuat lewat accessor model (`photo_url`, `logo_url`, `cover_url`) dan unggahan Filament memakai disk yang sama. Bukti transfer tetap di bucket privat (signed URL).
+  - `TRUSTED_PROXIES` dan `URL::forceScheme('https')` (produksi ber-HTTPS) agar URL benar di belakang proxy.
+  - Endpoint `/cron/expire-pending` menerima `Authorization: Bearer` (format Vercel Cron, `CRON_SECRET`); nilai default token yang tertulis di repo dihapus sehingga endpoint menolak bila token tidak diatur.
+  - Migrasi dijalankan dari laptop lewat session pooler, bukan saat deploy.
+- **Dampak**: Deploy cukup push ke GitHub. Batasan: cold start, filesystem tidak permanen, cron Hobby 1×/hari (ditambah cron-job.org), unggahan sementara Livewire bergantung pada instance yang sama.

@@ -17,7 +17,7 @@
         default => ['label' => 'Mobil & Motor', 'color' => 'bg-type-both', 'icon' => 'car'],
     };
     $minRate = $partner->vehicles->min('daily_rate');
-    $coverUrl = $partner->cover_path ? asset('storage/'.$partner->cover_path) : null;
+    $coverUrl = $partner->cover_url;
     $directions = "https://www.google.com/maps/dir/?api=1&destination={$partner->latitude},{$partner->longitude}";
     $waNumber = preg_replace('/\D/', '', (string) $partner->whatsapp);
 @endphp

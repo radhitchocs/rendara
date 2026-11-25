@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Support\Facades\Storage;
 
 class Partner extends Model
 {
@@ -59,6 +60,26 @@ class Partner extends Model
     public function rentals(): HasManyThrough
     {
         return $this->hasManyThrough(Rental::class, Vehicle::class);
+    }
+
+    /**
+     * URL logo (disk media) atau placeholder.
+     */
+    public function getLogoUrlAttribute(): string
+    {
+        return $this->logo_path
+            ? Storage::disk(config('filesystems.media_disk'))->url($this->logo_path)
+            : asset('images/partner-placeholder.svg');
+    }
+
+    /**
+     * URL foto sampul (disk media) atau null bila belum diunggah.
+     */
+    public function getCoverUrlAttribute(): ?string
+    {
+        return $this->cover_path
+            ? Storage::disk(config('filesystems.media_disk'))->url($this->cover_path)
+            : null;
     }
 
     /**

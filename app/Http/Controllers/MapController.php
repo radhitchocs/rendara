@@ -9,7 +9,6 @@ use App\Models\VehicleCategory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class MapController extends Controller
@@ -177,12 +176,8 @@ class MapController extends Controller
                 'cars_count' => $carsCount,
                 'motorcycles_count' => $motorcyclesCount,
                 'min_daily_rate' => $minRate ? (float) $minRate : null,
-                'cover_url' => $partner->cover_path
-                    ? Storage::disk('public')->url($partner->cover_path)
-                    : asset('images/partner-placeholder.svg'),
-                'logo_url' => $partner->logo_path
-                    ? Storage::disk('public')->url($partner->logo_path)
-                    : asset('images/partner-placeholder.svg'),
+                'cover_url' => $partner->cover_url ?? asset('images/partner-placeholder.svg'),
+                'logo_url' => $partner->logo_url,
                 'pin_type' => $pinType,
                 'categories' => $categories,
                 'fleet_names' => $fleetNames,
