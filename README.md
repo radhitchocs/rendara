@@ -156,8 +156,8 @@ resources/
     ├── components/     # map/*, landing/*, site/*, ui/*, lucide, vehicle-card, status-badge
     ├── landing/, map/, partner/, vehicles/, booking/
     └── vendor/pagination/
-docs/                   # PRD, ERD, keputusan desain, deploy, lisensi pihak ketiga, demo SQL
-scripts/                # measure_memory.php, fidelity/ (generator ikon & pin)
+docs/                   # PRD, ERD + kamus data, keputusan desain, deploy, lisensi pihak ketiga, demo SQL
+scripts/                # measure_memory.php, fidelity/ (generator ikon & pin), erd/ (gambar ERD)
 tests/Feature/          # Pest
 ```
 
@@ -283,8 +283,9 @@ Panduan Supabase (PostgreSQL pooler, Storage S3 privat), HTTPS, dan cron ada di 
 | Dokumen | Isi |
 |---|---|
 | [`docs/PRD.md`](docs/PRD.md) | Kebutuhan produk. |
-| [`docs/erd.md`](docs/erd.md) | ERD (Mermaid). |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Log keputusan desain & teknis (DEC-001 s.d. DEC-025). |
+| [`docs/erd.md`](docs/erd.md) | ERD (Mermaid) + skema relasi; gambar [`docs/erd.png`](docs/erd.png) / [`docs/erd.svg`](docs/erd.svg). |
+| [`docs/kamus-data.md`](docs/kamus-data.md) | Kamus data: daftar tabel, kolom, constraint, index, function, trigger, view. |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Log keputusan desain & teknis (DEC-001 s.d. DEC-027). |
 | [`docs/CHANGES.md`](docs/CHANGES.md) | Pivot dari rental tunggal ke multi-mitra. |
 | [`docs/fidelity/SPEC.md`](docs/fidelity/SPEC.md) | Spesifikasi visual acuan peta & landing. |
 | [`docs/DEPLOY-VERCEL.md`](docs/DEPLOY-VERCEL.md) | Deploy gratis ke Vercel + Supabase. |

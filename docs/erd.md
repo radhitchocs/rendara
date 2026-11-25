@@ -2,6 +2,9 @@
 
 Dokumen ini memuat diagram relasi entitas basis data serta penjelasan integritas referensial dan kendala lanjutan (*advanced constraints*) yang diterapkan pada sistem **Rendara** sebagai platform agregator / marketplace rental kendaraan multi-mitra (Mobil & Motor).
 
+- Gambar siap tempel ke laporan: [`erd.svg`](erd.svg) (vektor) dan [`erd.png`](erd.png). Dibuat dengan `python3 scripts/erd/build-erd.py` (tanpa dependensi); bila skema berubah, perbarui data di script itu lalu jalankan ulang.
+- Detail tiap kolom, constraint, dan index: [`kamus-data.md`](kamus-data.md).
+
 ---
 
 ## 1. Diagram ERD (Mermaid)
@@ -26,8 +29,8 @@ erDiagram
         varchar bank_account_no
         varchar bank_account_holder
         boolean is_active
-        timestamptz created_at
-        timestamptz updated_at
+        timestamp created_at
+        timestamp updated_at
     }
 
     USERS {
@@ -37,9 +40,10 @@ erDiagram
         varchar email UK
         varchar password
         varchar role "admin, staff, partner (CHECK)"
-        timestamptz email_verified_at
-        timestamptz created_at
-        timestamptz updated_at
+        timestamp email_verified_at
+        varchar remember_token
+        timestamp created_at
+        timestamp updated_at
     }
 
     CUSTOMERS {
@@ -50,8 +54,8 @@ erDiagram
         char(16) nik UK
         varchar driver_license_no
         text address
-        timestamptz created_at
-        timestamptz updated_at
+        timestamp created_at
+        timestamp updated_at
     }
 
     VEHICLE_CATEGORIES {
@@ -59,8 +63,8 @@ erDiagram
         varchar name
         varchar slug
         varchar type "car, motorcycle (CHECK, UNIQUE type, slug)"
-        timestamptz created_at
-        timestamptz updated_at
+        timestamp created_at
+        timestamp updated_at
     }
 
     VEHICLES {
@@ -78,8 +82,8 @@ erDiagram
         varchar status "available, rented, maintenance (CHECK)"
         varchar photo_path
         text description
-        timestamptz created_at
-        timestamptz updated_at
+        timestamp created_at
+        timestamp updated_at
     }
 
     DRIVERS {
@@ -89,8 +93,8 @@ erDiagram
         varchar phone
         numeric(12_2) daily_fee
         boolean is_active
-        timestamptz created_at
-        timestamptz updated_at
+        timestamp created_at
+        timestamp updated_at
     }
 
     RENTALS {
@@ -110,8 +114,8 @@ erDiagram
         integer odometer_end
         text notes
         timestamptz expires_at
-        timestamptz created_at
-        timestamptz updated_at
+        timestamp created_at
+        timestamp updated_at
     }
 
     PAYMENTS {
@@ -126,8 +130,8 @@ erDiagram
         bigint verified_by FK
         timestamptz verified_at
         text rejection_note
-        timestamptz created_at
-        timestamptz updated_at
+        timestamp created_at
+        timestamp updated_at
     }
 
     PENALTIES {
@@ -136,8 +140,8 @@ erDiagram
         varchar type "late, damage, fuel, other (CHECK)"
         numeric(12_2) amount
         text notes
-        timestamptz created_at
-        timestamptz updated_at
+        timestamp created_at
+        timestamp updated_at
     }
 
     MAINTENANCES {
@@ -147,30 +151,51 @@ erDiagram
         numeric(12_2) cost
         date started_at
         date finished_at
-        timestamptz created_at
-        timestamptz updated_at
+        timestamp created_at
+        timestamp updated_at
     }
 
-    PARTNERS ||--o{ USERS : "employs (role=partner)"
+    PARTNERS |o--o{ USERS : "employs (role=partner)"
     PARTNERS ||--o{ VEHICLES : "owns"
     PARTNERS ||--o{ DRIVERS : "employs"
     VEHICLE_CATEGORIES ||--o{ VEHICLES : "categorizes"
     CUSTOMERS ||--o{ RENTALS : "places"
     VEHICLES ||--o{ RENTALS : "is rented in"
     VEHICLES ||--o{ MAINTENANCES : "undergoes"
-    DRIVERS ||--o{ RENTALS : "assigned to"
+    DRIVERS |o--o{ RENTALS : "assigned to"
     RENTALS ||--o{ PAYMENTS : "contains"
     RENTALS ||--o{ PENALTIES : "incurs"
-    USERS ||--o{ PAYMENTS : "verifies"
+    USERS |o--o{ PAYMENTS : "verifies"
 ```
 
 ---
 
-## 2. Views dan Agregasi PostgreSQL
+## 2. Skema Relasi
+
+Notasi: **garis bawah** = primary key, `#` = foreign key.
+
+| Relasi | Atribut |
+|---|---|
+| PARTNERS | (<u>id</u>, name, slug, description, address, latitude, longitude, phone, whatsapp, instagram, logo_path, cover_path, opening_hours, bank_name, bank_account_no, bank_account_holder, is_active, created_at, updated_at) |
+| USERS | (<u>id</u>, name, email, email_verified_at, password, role, #partner_id, remember_token, created_at, updated_at) |
+| CUSTOMERS | (<u>id</u>, name, phone, email, nik, driver_license_no, address, created_at, updated_at) |
+| VEHICLE_CATEGORIES | (<u>id</u>, type, name, slug, created_at, updated_at) |
+| VEHICLES | (<u>id</u>, #partner_id, #category_id, plate_number, brand, model, year, transmission, seats, fuel_type, daily_rate, status, photo_path, description, created_at, updated_at) |
+| DRIVERS | (<u>id</u>, #partner_id, name, phone, daily_fee, is_active, created_at, updated_at) |
+| RENTALS | (<u>id</u>, booking_code, #customer_id, #vehicle_id, #driver_id, start_date, end_date, returned_at, status, daily_rate_snapshot, driver_fee_snapshot, total_amount, odometer_start, odometer_end, notes, expires_at, created_at, updated_at) |
+| PAYMENTS | (<u>id</u>, #rental_id, type, amount, method, sender_name, proof_path, status, #verified_by, verified_at, rejection_note, created_at, updated_at) |
+| PENALTIES | (<u>id</u>, #rental_id, type, amount, notes, created_at, updated_at) |
+| MAINTENANCES | (<u>id</u>, #vehicle_id, description, cost, started_at, finished_at, created_at, updated_at) |
+
+Kunci kandidat (UNIQUE): `partners.slug`, `users.email`, `customers.nik`, `vehicle_categories(type, slug)`, `vehicles.plate_number`, `rentals.booking_code`.
+
+---
+
+## 3. Views dan Agregasi PostgreSQL
 
 Selain tabel fisik di atas, skema basis data menyertakan 3 view teroptimasi:
 
-### 2.1 View `v_partner_map`
+### 3.1 View `v_partner_map`
 Mengagregasikan profil mitra, koordinat geospasial, jumlah mobil dan motor aktif (tidak dalam masa perawatan), serta batas tarif mulai harian:
 ```sql
 CREATE OR REPLACE VIEW v_partner_map AS
@@ -198,7 +223,7 @@ LEFT JOIN (...) m ON m.partner_id = p.id
 WHERE p.is_active = true;
 ```
 
-### 2.2 View `v_monthly_revenue`
+### 3.2 View `v_monthly_revenue`
 Menyajikan pendapatan bulanan yang telah diverifikasi (`payments.status = 'verified'`):
 ```sql
 CREATE OR REPLACE VIEW v_monthly_revenue AS
@@ -212,20 +237,20 @@ GROUP BY TO_CHAR(COALESCE(verified_at, created_at), 'YYYY-MM')
 ORDER BY month DESC;
 ```
 
-### 2.3 View `v_rental_balance`
+### 3.3 View `v_rental_balance`
 Menyajikan neraca keuangan per pemesanan secara real-time (tagihan pokok + denda - pembayaran terverifikasi).
 
 ---
 
-## 3. Fitur PostgreSQL Tingkat Lanjut
+## 4. Fitur PostgreSQL Tingkat Lanjut
 
-### 3.1 Geospasial Haversine Murni
+### 4.1 Geospasial Haversine Murni
 1. `fn_distance_km(lat1, lng1, lat2, lng2) RETURNS numeric`:
    Menghitung jarak geodesic lingkaran besar (Great-circle distance) berbasis radius bumi 6.371 km tanpa memerlukan ekstensi PostGIS berbayar/berat.
 2. `fn_partners_nearby(p_lat, p_lng, p_radius_km) RETURNS TABLE (partner_id bigint, distance_km numeric)`:
    Mencari mitra aktif dalam radius `p_radius_km`, diurutkan secara efisien dari jarak terdekat.
 
-### 3.2 Exclusion Constraint Menggunakan `btree_gist`
+### 4.2 Exclusion Constraint Menggunakan `btree_gist`
 Menolak tumpang tindih jadwal rental mobil, motor, dan sopir secara concurrency-safe di level kernel basis data:
 ```sql
 -- Anti double-booking armada kendaraan
@@ -245,7 +270,7 @@ EXCLUDE USING gist (
 WHERE (driver_id IS NOT NULL AND status IN ('pending_payment', 'awaiting_verification', 'confirmed', 'active'));
 ```
 
-### 3.3 Validasi Integritas Multi-Mitra (Triggers)
+### 4.3 Validasi Integritas Multi-Mitra (Triggers)
 1. `trg_rentals_validate_partner_and_type`:
    - Menolak penugasan sopir untuk kendaraan berjenis motor (`type = 'motorcycle'`).
    - Memastikan sopir yang dipilih berasal dari mitra yang sama dengan pemilik armada kendaraan (`driver.partner_id = vehicle.partner_id`).
