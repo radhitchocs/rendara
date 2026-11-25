@@ -257,3 +257,10 @@ Dokumen ini mencatat setiap keputusan teknis dan arsitektur yang diambil selama 
   - Endpoint `/cron/expire-pending` menerima `Authorization: Bearer` (format Vercel Cron, `CRON_SECRET`); nilai default token yang tertulis di repo dihapus sehingga endpoint menolak bila token tidak diatur.
   - Migrasi dijalankan dari laptop lewat session pooler, bukan saat deploy.
 - **Dampak**: Deploy cukup push ke GitHub. Batasan: cold start, filesystem tidak permanen, cron Hobby 1×/hari (ditambah cron-job.org), unggahan sementara Livewire bergantung pada instance yang sama.
+
+---
+
+### DEC-027: `DB_DISABLE_PREPARES` Menggantikan Emulasi Prepared Statement
+- **Konteks**: Di Vercel, beranda gagal dengan `SQLSTATE[42883]: operator does not exist: boolean = integer` (`where "is_active" = 1`). Laravel mengubah boolean menjadi integer sebelum diikat; dengan `PDO::ATTR_EMULATE_PREPARES` nilai itu ditempel langsung ke SQL sehingga PostgreSQL menolak. Bug dapat direproduksi lokal (hampir seluruh test gagal dengan emulasi aktif).
+- **Keputusan**: Untuk pooler mode transaksi (Supabase port 6543) dipakai `Pdo\Pgsql::ATTR_DISABLE_PREPARES` lewat `DB_DISABLE_PREPARES=true` (default di `api/index.php`). Query tetap berparameter dan tipenya ditentukan server, tetapi tanpa *named prepared statement* yang tidak didukung pooler. `DB_EMULATE_PREPARES` tidak lagi dipakai. Ditambah test regresi koneksi bermode pooler. Amandemen atas DEC-026 dan PRD bagian 11.
+- **Dampak**: Seluruh test lulus dengan opsi ini; kueri boolean berjalan di pooler transaksi.

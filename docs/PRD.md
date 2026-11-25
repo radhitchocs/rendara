@@ -188,7 +188,7 @@ Aturan: logika bisnis ada di Actions (satu class = satu use case, dipanggil dari
 ## 11. Deployment
 
 - `Dockerfile` multi-stage (build asset + composer `--no-dev --optimize-autoloader`, runtime ramping, nginx + php-fpm, port dari env). Entrypoint menjalankan cache config/route/view; migrasi dijalankan hanya bila `RUN_MIGRATIONS=true`.
-- Database: connection string pooler Supabase. Untuk migrasi gunakan session pooler atau koneksi langsung. Jika memakai transaction pooler saat runtime, nonaktifkan prepared statement (`PDO::ATTR_EMULATE_PREPARES => true`). Verifikasi ke dokumentasi Supabase terbaru.
+- Database: connection string pooler Supabase. Untuk migrasi gunakan session pooler atau koneksi langsung. Jika memakai transaction pooler saat runtime, nonaktifkan prepared statement (`PDO::ATTR_EMULATE_PREPARES => true`). *Amandemen (DEC-027): dipakai `Pdo\Pgsql::ATTR_DISABLE_PREPARES` (`DB_DISABLE_PREPARES=true`), karena emulasi membuat boolean dikirim sebagai integer.* Verifikasi ke dokumentasi Supabase terbaru.
 - Storage bukti transfer: Supabase Storage (S3 compatible), bucket privat.
 - Set trusted proxies, `APP_URL`, dan paksa HTTPS di produksi.
 - Dokumentasikan langkah deploy ke Suga di `docs/DEPLOY.md`.

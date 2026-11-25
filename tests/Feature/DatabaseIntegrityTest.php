@@ -19,6 +19,7 @@ use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Pdo\Pgsql;
 
 uses(RefreshDatabase::class);
 
@@ -490,4 +491,16 @@ test('database views v_monthly_revenue and v_rental_balance calculate correctly'
     expect($revenueRow)->not->toBeNull();
     expect((float) $revenueRow->total_revenue)->toBe(500000.0);
     expect((int) $revenueRow->total_transactions)->toBe(1);
+});
+
+test('boolean filters work on a transaction-pooler connection (DB_DISABLE_PREPARES)', function () {
+    $option = defined('Pdo\Pgsql::ATTR_DISABLE_PREPARES') ? Pgsql::ATTR_DISABLE_PREPARES : PDO::PGSQL_ATTR_DISABLE_PREPARES;
+    config(['database.connections.pgsql_pooler' => array_merge(config('database.connections.pgsql'), [
+        'options' => [$option => true],
+    ])]);
+
+    $count = DB::connection('pgsql_pooler')->table('partners')->where('is_active', true)->count();
+
+    expect($count)->toBeInt();
+    DB::purge('pgsql_pooler');
 });

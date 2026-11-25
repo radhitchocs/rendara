@@ -20,7 +20,7 @@ Berkas yang dipakai: `vercel.json`, `.vercelignore`, `api/index.php`, script com
 ### 1.1 Buat project
 1. Masuk ke [supabase.com](https://supabase.com) → **New project**.
 2. Region: **Southeast Asia (Singapore)** — sama dengan region Vercel `sin1`.
-3. Simpan **Database password**.
+3. Simpan **Database password** (di password manager, jangan di berkas proyek).
 
 ### 1.2 Catat connection string
 **Project → Connect** (atau Settings → Database). Anda butuh dua:
@@ -103,7 +103,7 @@ URL publik bucket media: `https://<project-ref>.supabase.co/storage/v1/object/pu
 | `THUNDERFOREST_API_KEY` | opsional; kosong = peta OpenStreetMap |
 | `RENDARA_ADMIN_WHATSAPP`, `RENDARA_WHATSAPP`, `RENDARA_PHONE`, `RENDARA_EMAIL`, `RENDARA_ADDRESS` | kontak bisnis |
 
-Nilai serverless lain sudah otomatis di `api/index.php` (bisa ditimpa di dashboard): `APP_ENV=production`, `APP_DEBUG=false`, storage & cache di `/tmp`, `LOG_CHANNEL=stderr`, session & cache di database, `TRUSTED_PROXIES=*`, `FILESYSTEM_DISK=s3`, `MEDIA_DISK=media`, `DB_SSLMODE=require`, `DB_EMULATE_PREPARES=true` (wajib untuk transaction pooler).
+Nilai serverless lain sudah otomatis di `api/index.php` (bisa ditimpa di dashboard): `APP_ENV=production`, `APP_DEBUG=false`, storage & cache di `/tmp`, `LOG_CHANNEL=stderr`, session & cache di database, `TRUSTED_PROXIES=*`, `FILESYSTEM_DISK=s3`, `MEDIA_DISK=media`, `DB_SSLMODE=require`, `DB_DISABLE_PREPARES=true` (wajib untuk transaction pooler). **Jangan** mengisi `DB_EMULATE_PREPARES` di dashboard.
 
 ### 2.3 Deploy
 Klik **Deploy**. Di log build harus terlihat composer memasang dependensi lalu menjalankan script `vercel` (`npm ci` → `npm run build`). Setiap push ke branch utama akan deploy ulang otomatis.
@@ -138,7 +138,8 @@ Tanpa token yang cocok endpoint selalu membalas `401`.
 | Akses pertama lambat (±1–2 dtk) | *Cold start* function setelah tidak dipakai. Normal di serverless. |
 | Halaman tanpa CSS / `Vite manifest not found` | Script `vercel` gagal; cek log build (`npm ci` / `npm run build`). |
 | Aset diblokir *mixed content* / redirect salah | `APP_URL` harus `https://…`; `TRUSTED_PROXIES=*` (default di `api/index.php`). |
-| `prepared statement … already exists` | Pakai transaction pooler dengan `DB_EMULATE_PREPARES=true`. |
+| `prepared statement … already exists` | Pooler transaksi butuh `DB_DISABLE_PREPARES=true` (default di `api/index.php`). |
+| `operator does not exist: boolean = integer` | `DB_EMULATE_PREPARES=true` aktif; hapus variabel itu dari dashboard (pakai `DB_DISABLE_PREPARES`). |
 | `too many connections` | Pastikan port `6543` (transaction pooler), bukan koneksi langsung. |
 | Foto unggahan admin tidak muncul | Bucket `rendara-media` harus **Public**; `SUPABASE_MEDIA_URL` benar. |
 | Unggah foto admin kadang gagal | Berkas sementara Livewire disimpan di `/tmp` instance; bila unggah & simpan jatuh ke instance berbeda, ulangi unggah. Jarang terjadi pada lalu lintas rendah. |

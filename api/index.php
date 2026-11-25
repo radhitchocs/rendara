@@ -34,7 +34,7 @@ $defaults = [
     'MEDIA_DISK' => 'media',
     'DB_CONNECTION' => 'pgsql',
     'DB_SSLMODE' => 'require',
-    'DB_EMULATE_PREPARES' => 'true',
+    'DB_DISABLE_PREPARES' => 'true',
 ];
 
 foreach ($defaults as $key => $value) {

@@ -97,9 +97,14 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
-            'options' => env('DB_EMULATE_PREPARES', false) ? [
-                PDO::ATTR_EMULATE_PREPARES => true,
-            ] : [],
+            // Pooler mode transaksi (Supabase Supavisor/PgBouncer) tidak mendukung named prepared
+            // statement. DB_DISABLE_PREPARES mengirim query berparameter tanpa named statement
+            // (tipe tetap ditentukan server). Jangan pakai emulasi: Laravel mengikat boolean
+            // sebagai integer sehingga "boolean = integer" gagal di PostgreSQL.
+            'options' => array_filter([
+                constant(defined('Pdo\Pgsql::ATTR_DISABLE_PREPARES') ? 'Pdo\Pgsql::ATTR_DISABLE_PREPARES' : 'PDO::PGSQL_ATTR_DISABLE_PREPARES') => env('DB_DISABLE_PREPARES', false) ? true : null,
+                PDO::ATTR_EMULATE_PREPARES => env('DB_EMULATE_PREPARES', false) ? true : null,
+            ], fn ($value) => $value !== null),
         ],
 
         'sqlsrv' => [
