@@ -2,7 +2,9 @@
 
 Daftar tabel, kolom, dan constraint basis data **Rendara** (PostgreSQL 14+). Seluruh isi diambil dari skema hasil migrasi (`information_schema`, `pg_constraint`, `pg_indexes`), jadi nama constraint dan index sama persis dengan database.
 
-Diagram relasi: [`erd.md`](erd.md) · gambar [`erd.svg`](erd.svg) / [`erd.png`](erd.png).
+Diagram relasi: [`erd.md`](erd.md) · gambar nama asli [`erd.png`](erd.png) / [`erd.svg`](erd.svg) · gambar bahasa Indonesia [`erd-id.png`](erd-id.png) / [`erd-id.svg`](erd-id.svg).
+
+Kolom **Istilah** adalah terjemahan yang dipakai di gambar ERD bahasa Indonesia; nama yang berlaku di database tetap kolom **Kolom**/**Tabel**.
 
 **Keterangan kolom tabel**
 
@@ -23,18 +25,18 @@ Semua `id` bertipe `bigint` dengan default `nextval('<tabel>_id_seq')` (auto inc
 
 ### Tabel inti (domain)
 
-| No | Tabel | Fungsi | Relasi utama |
-|---|---|---|---|
-| 1 | `partners` | Mitra rental (toko/usaha rental) beserta lokasi peta dan rekening | induk `users`, `vehicles`, `drivers` |
-| 2 | `users` | Akun panel admin: admin, staf, dan pengelola mitra | → `partners`; induk `payments.verified_by` |
-| 3 | `customers` | Data penyewa (identitas KTP & SIM) | induk `rentals` |
-| 4 | `vehicle_categories` | Kategori kendaraan (mis. MPV, SUV, Matic) per jenis mobil/motor | induk `vehicles` |
-| 5 | `vehicles` | Armada kendaraan milik mitra | → `partners`, `vehicle_categories`; induk `rentals`, `maintenances` |
-| 6 | `drivers` | Sopir milik mitra (khusus sewa mobil) | → `partners`; induk `rentals` |
-| 7 | `rentals` | Transaksi booking/sewa | → `customers`, `vehicles`, `drivers`; induk `payments`, `penalties` |
-| 8 | `payments` | Pembayaran transfer + bukti dan verifikasinya | → `rentals`, `users` |
-| 9 | `penalties` | Denda (telat, kerusakan, BBM, lainnya) | → `rentals` |
-| 10 | `maintenances` | Riwayat perawatan kendaraan | → `vehicles` |
+| No | Tabel | Istilah | Fungsi | Relasi utama |
+|---|---|---|---|---|
+| 1 | `partners` | Mitra | Mitra rental (toko/usaha rental) beserta lokasi peta dan rekening | induk `users`, `vehicles`, `drivers` |
+| 2 | `users` | Pengguna | Akun panel admin: admin, staf, dan pengelola mitra | → `partners`; induk `payments.verified_by` |
+| 3 | `customers` | Penyewa | Data penyewa (identitas KTP & SIM) | induk `rentals` |
+| 4 | `vehicle_categories` | Kategori Kendaraan | Kategori kendaraan (mis. MPV, SUV, Matic) per jenis mobil/motor | induk `vehicles` |
+| 5 | `vehicles` | Kendaraan | Armada kendaraan milik mitra | → `partners`, `vehicle_categories`; induk `rentals`, `maintenances` |
+| 6 | `drivers` | Sopir | Sopir milik mitra (khusus sewa mobil) | → `partners`; induk `rentals` |
+| 7 | `rentals` | Penyewaan | Transaksi booking/sewa | → `customers`, `vehicles`, `drivers`; induk `payments`, `penalties` |
+| 8 | `payments` | Pembayaran | Pembayaran transfer + bukti dan verifikasinya | → `rentals`, `users` |
+| 9 | `penalties` | Denda | Denda (telat, kerusakan, BBM, lainnya) | → `rentals` |
+| 10 | `maintenances` | Perawatan | Riwayat perawatan kendaraan | → `vehicles` |
 
 ### Tabel pendukung framework (Laravel)
 
@@ -61,27 +63,27 @@ Tidak masuk ERD domain; dibuat otomatis oleh migrasi bawaan Laravel.
 
 ## 1. `partners` — Mitra rental
 
-| No | Kolom | Tipe | NULL | Default | Key | Keterangan |
-|---|---|---|---|---|---|---|
-| 1 | `id` | bigint | Tidak | auto increment | PK | ID mitra |
-| 2 | `name` | varchar(255) | Tidak | | | Nama usaha rental |
-| 3 | `slug` | varchar(255) | Tidak | | UK | Penanda URL halaman mitra (`/mitra/{slug}`) |
-| 4 | `description` | text | Ya | | | Deskripsi singkat mitra |
-| 5 | `address` | text | Tidak | | | Alamat lengkap |
-| 6 | `latitude` | numeric(9,6) | Tidak | | | Lintang lokasi; CHECK −90 s.d. 90 |
-| 7 | `longitude` | numeric(9,6) | Tidak | | | Bujur lokasi; CHECK −180 s.d. 180 |
-| 8 | `phone` | varchar(255) | Tidak | | | Nomor telepon |
-| 9 | `whatsapp` | varchar(255) | Tidak | | | Nomor WhatsApp (format 62…) |
-| 10 | `instagram` | varchar(255) | Ya | | | Username Instagram |
-| 11 | `logo_path` | varchar(255) | Ya | | | Path logo di storage media |
-| 12 | `cover_path` | varchar(255) | Ya | | | Path foto sampul di storage media |
-| 13 | `opening_hours` | jsonb | Tidak | | | Jam buka per hari, mis. `{"senin": {"open": "08:00", "close": "20:00"}, …}` |
-| 14 | `bank_name` | varchar(255) | Tidak | | | Nama bank tujuan transfer |
-| 15 | `bank_account_no` | varchar(255) | Tidak | | | Nomor rekening |
-| 16 | `bank_account_holder` | varchar(255) | Tidak | | | Atas nama rekening |
-| 17 | `is_active` | boolean | Tidak | `true` | | Mitra tampil di situs publik |
-| 18 | `created_at` | timestamp | Ya | | | Waktu dibuat |
-| 19 | `updated_at` | timestamp | Ya | | | Waktu diubah |
+| No | Kolom | Istilah | Tipe | NULL | Default | Key | Keterangan |
+|---|---|---|---|---|---|---|---|
+| 1 | `id` | id | bigint | Tidak | auto increment | PK | ID mitra |
+| 2 | `name` | nama | varchar(255) | Tidak | | | Nama usaha rental |
+| 3 | `slug` | slug | varchar(255) | Tidak | | UK | Penanda URL halaman mitra (`/mitra/{slug}`) |
+| 4 | `description` | deskripsi | text | Ya | | | Deskripsi singkat mitra |
+| 5 | `address` | alamat | text | Tidak | | | Alamat lengkap |
+| 6 | `latitude` | lintang | numeric(9,6) | Tidak | | | Lintang lokasi; CHECK −90 s.d. 90 |
+| 7 | `longitude` | bujur | numeric(9,6) | Tidak | | | Bujur lokasi; CHECK −180 s.d. 180 |
+| 8 | `phone` | telepon | varchar(255) | Tidak | | | Nomor telepon |
+| 9 | `whatsapp` | whatsapp | varchar(255) | Tidak | | | Nomor WhatsApp (format 62…) |
+| 10 | `instagram` | instagram | varchar(255) | Ya | | | Username Instagram |
+| 11 | `logo_path` | berkas_logo | varchar(255) | Ya | | | Path logo di storage media |
+| 12 | `cover_path` | berkas_sampul | varchar(255) | Ya | | | Path foto sampul di storage media |
+| 13 | `opening_hours` | jam_buka | jsonb | Tidak | | | Jam buka per hari, mis. `{"senin": {"open": "08:00", "close": "20:00"}, …}` |
+| 14 | `bank_name` | nama_bank | varchar(255) | Tidak | | | Nama bank tujuan transfer |
+| 15 | `bank_account_no` | nomor_rekening | varchar(255) | Tidak | | | Nomor rekening |
+| 16 | `bank_account_holder` | atas_nama_rekening | varchar(255) | Tidak | | | Atas nama rekening |
+| 17 | `is_active` | aktif | boolean | Tidak | `true` | | Mitra tampil di situs publik |
+| 18 | `created_at` | dibuat_pada | timestamp | Ya | | | Waktu dibuat |
+| 19 | `updated_at` | diubah_pada | timestamp | Ya | | | Waktu diubah |
 
 | Constraint / Index | Jenis | Definisi |
 |---|---|---|
@@ -94,18 +96,18 @@ Tidak masuk ERD domain; dibuat otomatis oleh migrasi bawaan Laravel.
 
 ## 2. `users` — Akun panel admin
 
-| No | Kolom | Tipe | NULL | Default | Key | Keterangan |
-|---|---|---|---|---|---|---|
-| 1 | `id` | bigint | Tidak | auto increment | PK | ID pengguna |
-| 2 | `name` | varchar(255) | Tidak | | | Nama pengguna |
-| 3 | `email` | varchar(255) | Tidak | | UK | Email login |
-| 4 | `email_verified_at` | timestamp | Ya | | | Waktu verifikasi email |
-| 5 | `password` | varchar(255) | Tidak | | | Hash kata sandi (bcrypt) |
-| 6 | `role` | varchar(20) | Tidak | `'staff'` | | Peran: `admin`, `staff`, `partner` |
-| 7 | `partner_id` | bigint | Ya | | FK | → `partners.id` (RESTRICT); wajib terisi hanya untuk role `partner` |
-| 8 | `remember_token` | varchar(100) | Ya | | | Token "ingat saya" |
-| 9 | `created_at` | timestamp | Ya | | | Waktu dibuat |
-| 10 | `updated_at` | timestamp | Ya | | | Waktu diubah |
+| No | Kolom | Istilah | Tipe | NULL | Default | Key | Keterangan |
+|---|---|---|---|---|---|---|---|
+| 1 | `id` | id | bigint | Tidak | auto increment | PK | ID pengguna |
+| 2 | `name` | nama | varchar(255) | Tidak | | | Nama pengguna |
+| 3 | `email` | email | varchar(255) | Tidak | | UK | Email login |
+| 4 | `email_verified_at` | email_terverifikasi_pada | timestamp | Ya | | | Waktu verifikasi email |
+| 5 | `password` | kata_sandi | varchar(255) | Tidak | | | Hash kata sandi (bcrypt) |
+| 6 | `role` | peran | varchar(20) | Tidak | `'staff'` | | Peran: `admin`, `staff`, `partner` |
+| 7 | `partner_id` | id_mitra | bigint | Ya | | FK | → `partners.id` (RESTRICT); wajib terisi hanya untuk role `partner` |
+| 8 | `remember_token` | token_ingat_saya | varchar(100) | Ya | | | Token "ingat saya" |
+| 9 | `created_at` | dibuat_pada | timestamp | Ya | | | Waktu dibuat |
+| 10 | `updated_at` | diubah_pada | timestamp | Ya | | | Waktu diubah |
 
 | Constraint / Index | Jenis | Definisi |
 |---|---|---|
@@ -117,17 +119,17 @@ Tidak masuk ERD domain; dibuat otomatis oleh migrasi bawaan Laravel.
 
 ## 3. `customers` — Penyewa
 
-| No | Kolom | Tipe | NULL | Default | Key | Keterangan |
-|---|---|---|---|---|---|---|
-| 1 | `id` | bigint | Tidak | auto increment | PK | ID penyewa |
-| 2 | `name` | varchar(255) | Tidak | | | Nama sesuai KTP |
-| 3 | `phone` | varchar(255) | Tidak | | | Nomor HP/WhatsApp |
-| 4 | `email` | varchar(255) | Ya | | | Email (opsional) |
-| 5 | `nik` | char(16) | Tidak | | UK | NIK KTP 16 digit; satu NIK = satu penyewa |
-| 6 | `driver_license_no` | varchar(255) | Ya | | | Nomor SIM A (wajib bila sewa mobil lepas kunci) |
-| 7 | `address` | text | Tidak | | | Alamat penyewa |
-| 8 | `created_at` | timestamp | Ya | | | Waktu dibuat |
-| 9 | `updated_at` | timestamp | Ya | | | Waktu diubah |
+| No | Kolom | Istilah | Tipe | NULL | Default | Key | Keterangan |
+|---|---|---|---|---|---|---|---|
+| 1 | `id` | id | bigint | Tidak | auto increment | PK | ID penyewa |
+| 2 | `name` | nama | varchar(255) | Tidak | | | Nama sesuai KTP |
+| 3 | `phone` | telepon | varchar(255) | Tidak | | | Nomor HP/WhatsApp |
+| 4 | `email` | email | varchar(255) | Ya | | | Email (opsional) |
+| 5 | `nik` | nik | char(16) | Tidak | | UK | NIK KTP 16 digit; satu NIK = satu penyewa |
+| 6 | `driver_license_no` | nomor_sim | varchar(255) | Ya | | | Nomor SIM A (wajib bila sewa mobil lepas kunci) |
+| 7 | `address` | alamat | text | Tidak | | | Alamat penyewa |
+| 8 | `created_at` | dibuat_pada | timestamp | Ya | | | Waktu dibuat |
+| 9 | `updated_at` | diubah_pada | timestamp | Ya | | | Waktu diubah |
 
 | Constraint / Index | Jenis | Definisi |
 |---|---|---|
@@ -137,14 +139,14 @@ Tidak masuk ERD domain; dibuat otomatis oleh migrasi bawaan Laravel.
 
 ## 4. `vehicle_categories` — Kategori kendaraan
 
-| No | Kolom | Tipe | NULL | Default | Key | Keterangan |
-|---|---|---|---|---|---|---|
-| 1 | `id` | bigint | Tidak | auto increment | PK | ID kategori |
-| 2 | `type` | varchar(20) | Tidak | `'car'` | UK* | Jenis: `car` (mobil) atau `motorcycle` (motor) |
-| 3 | `name` | varchar(255) | Tidak | | | Nama kategori, mis. "MPV", "Matic" |
-| 4 | `slug` | varchar(255) | Tidak | | UK* | Penanda URL filter |
-| 5 | `created_at` | timestamp | Ya | | | Waktu dibuat |
-| 6 | `updated_at` | timestamp | Ya | | | Waktu diubah |
+| No | Kolom | Istilah | Tipe | NULL | Default | Key | Keterangan |
+|---|---|---|---|---|---|---|---|
+| 1 | `id` | id | bigint | Tidak | auto increment | PK | ID kategori |
+| 2 | `type` | jenis | varchar(20) | Tidak | `'car'` | UK* | Jenis: `car` (mobil) atau `motorcycle` (motor) |
+| 3 | `name` | nama | varchar(255) | Tidak | | | Nama kategori, mis. "MPV", "Matic" |
+| 4 | `slug` | slug | varchar(255) | Tidak | | UK* | Penanda URL filter |
+| 5 | `created_at` | dibuat_pada | timestamp | Ya | | | Waktu dibuat |
+| 6 | `updated_at` | diubah_pada | timestamp | Ya | | | Waktu diubah |
 
 \* Unique gabungan `(type, slug)`.
 
@@ -156,24 +158,24 @@ Tidak masuk ERD domain; dibuat otomatis oleh migrasi bawaan Laravel.
 
 ## 5. `vehicles` — Armada kendaraan
 
-| No | Kolom | Tipe | NULL | Default | Key | Keterangan |
-|---|---|---|---|---|---|---|
-| 1 | `id` | bigint | Tidak | auto increment | PK | ID kendaraan |
-| 2 | `partner_id` | bigint | Tidak | | FK | → `partners.id` (RESTRICT); pemilik kendaraan |
-| 3 | `category_id` | bigint | Tidak | | FK | → `vehicle_categories.id` (RESTRICT) |
-| 4 | `plate_number` | varchar(255) | Tidak | | UK | Nomor polisi |
-| 5 | `brand` | varchar(255) | Tidak | | | Merek, mis. Toyota |
-| 6 | `model` | varchar(255) | Tidak | | | Model, mis. Avanza |
-| 7 | `year` | smallint | Tidak | | | Tahun pembuatan |
-| 8 | `transmission` | varchar(20) | Tidak | | | `manual` atau `automatic` |
-| 9 | `seats` | smallint | Tidak | | | Jumlah kursi (motor = 2) |
-| 10 | `fuel_type` | varchar(255) | Tidak | | | Jenis BBM |
-| 11 | `daily_rate` | numeric(12,2) | Tidak | | | Tarif sewa per hari (Rp) |
-| 12 | `status` | varchar(20) | Tidak | `'available'` | | `available`, `rented`, `maintenance`; disinkronkan trigger |
-| 13 | `photo_path` | varchar(255) | Ya | | | Path foto di storage media |
-| 14 | `description` | text | Ya | | | Keterangan tambahan |
-| 15 | `created_at` | timestamp | Ya | | | Waktu dibuat |
-| 16 | `updated_at` | timestamp | Ya | | | Waktu diubah |
+| No | Kolom | Istilah | Tipe | NULL | Default | Key | Keterangan |
+|---|---|---|---|---|---|---|---|
+| 1 | `id` | id | bigint | Tidak | auto increment | PK | ID kendaraan |
+| 2 | `partner_id` | id_mitra | bigint | Tidak | | FK | → `partners.id` (RESTRICT); pemilik kendaraan |
+| 3 | `category_id` | id_kategori | bigint | Tidak | | FK | → `vehicle_categories.id` (RESTRICT) |
+| 4 | `plate_number` | nomor_polisi | varchar(255) | Tidak | | UK | Nomor polisi |
+| 5 | `brand` | merek | varchar(255) | Tidak | | | Merek, mis. Toyota |
+| 6 | `model` | model | varchar(255) | Tidak | | | Model, mis. Avanza |
+| 7 | `year` | tahun | smallint | Tidak | | | Tahun pembuatan |
+| 8 | `transmission` | transmisi | varchar(20) | Tidak | | | `manual` atau `automatic` |
+| 9 | `seats` | jumlah_kursi | smallint | Tidak | | | Jumlah kursi (motor = 2) |
+| 10 | `fuel_type` | jenis_bbm | varchar(255) | Tidak | | | Jenis BBM |
+| 11 | `daily_rate` | tarif_harian | numeric(12,2) | Tidak | | | Tarif sewa per hari (Rp) |
+| 12 | `status` | status | varchar(20) | Tidak | `'available'` | | `available`, `rented`, `maintenance`; disinkronkan trigger |
+| 13 | `photo_path` | berkas_foto | varchar(255) | Ya | | | Path foto di storage media |
+| 14 | `description` | deskripsi | text | Ya | | | Keterangan tambahan |
+| 15 | `created_at` | dibuat_pada | timestamp | Ya | | | Waktu dibuat |
+| 16 | `updated_at` | diubah_pada | timestamp | Ya | | | Waktu diubah |
 
 | Constraint / Index | Jenis | Definisi |
 |---|---|---|
@@ -188,16 +190,16 @@ Tidak masuk ERD domain; dibuat otomatis oleh migrasi bawaan Laravel.
 
 ## 6. `drivers` — Sopir
 
-| No | Kolom | Tipe | NULL | Default | Key | Keterangan |
-|---|---|---|---|---|---|---|
-| 1 | `id` | bigint | Tidak | auto increment | PK | ID sopir |
-| 2 | `partner_id` | bigint | Tidak | | FK | → `partners.id` (RESTRICT); mitra tempat sopir bekerja |
-| 3 | `name` | varchar(255) | Tidak | | | Nama sopir |
-| 4 | `phone` | varchar(255) | Tidak | | | Nomor HP |
-| 5 | `daily_fee` | numeric(12,2) | Tidak | | | Biaya sopir per hari (Rp) |
-| 6 | `is_active` | boolean | Tidak | `true` | | Sopir bisa dipilih saat booking |
-| 7 | `created_at` | timestamp | Ya | | | Waktu dibuat |
-| 8 | `updated_at` | timestamp | Ya | | | Waktu diubah |
+| No | Kolom | Istilah | Tipe | NULL | Default | Key | Keterangan |
+|---|---|---|---|---|---|---|---|
+| 1 | `id` | id | bigint | Tidak | auto increment | PK | ID sopir |
+| 2 | `partner_id` | id_mitra | bigint | Tidak | | FK | → `partners.id` (RESTRICT); mitra tempat sopir bekerja |
+| 3 | `name` | nama | varchar(255) | Tidak | | | Nama sopir |
+| 4 | `phone` | telepon | varchar(255) | Tidak | | | Nomor HP |
+| 5 | `daily_fee` | biaya_harian | numeric(12,2) | Tidak | | | Biaya sopir per hari (Rp) |
+| 6 | `is_active` | aktif | boolean | Tidak | `true` | | Sopir bisa dipilih saat booking |
+| 7 | `created_at` | dibuat_pada | timestamp | Ya | | | Waktu dibuat |
+| 8 | `updated_at` | diubah_pada | timestamp | Ya | | | Waktu diubah |
 
 | Constraint / Index | Jenis | Definisi |
 |---|---|---|
@@ -207,26 +209,26 @@ Tidak masuk ERD domain; dibuat otomatis oleh migrasi bawaan Laravel.
 
 ## 7. `rentals` — Transaksi sewa
 
-| No | Kolom | Tipe | NULL | Default | Key | Keterangan |
-|---|---|---|---|---|---|---|
-| 1 | `id` | bigint | Tidak | auto increment | PK | ID rental |
-| 2 | `booking_code` | varchar(255) | Tidak | | UK | Kode booking `RND-XXXXXXXX` untuk cek status |
-| 3 | `customer_id` | bigint | Tidak | | FK | → `customers.id` (RESTRICT) |
-| 4 | `vehicle_id` | bigint | Tidak | | FK | → `vehicles.id` (RESTRICT) |
-| 5 | `driver_id` | bigint | Ya | | FK | → `drivers.id` (RESTRICT); kosong = lepas kunci |
-| 6 | `start_date` | date | Tidak | | | Tanggal mulai sewa |
-| 7 | `end_date` | date | Tidak | | | Tanggal selesai sewa (inklusif); CHECK ≥ `start_date` |
-| 8 | `returned_at` | timestamptz | Ya | | | Waktu kendaraan benar-benar dikembalikan |
-| 9 | `status` | varchar(255) | Tidak | `'pending_payment'` | | `pending_payment`, `awaiting_verification`, `confirmed`, `active`, `completed`, `cancelled` |
-| 10 | `daily_rate_snapshot` | numeric(12,2) | Tidak | | | Tarif harian saat booking (tidak ikut berubah bila tarif kendaraan diubah) |
-| 11 | `driver_fee_snapshot` | numeric(12,2) | Tidak | `0` | | Biaya sopir harian saat booking |
-| 12 | `total_amount` | numeric(12,2) | Tidak | | | Total tagihan dari `fn_calculate_total` |
-| 13 | `odometer_start` | integer | Ya | | | Kilometer saat serah terima |
-| 14 | `odometer_end` | integer | Ya | | | Kilometer saat kembali |
-| 15 | `notes` | text | Ya | | | Catatan penyewa/staf |
-| 16 | `expires_at` | timestamptz | Ya | | | Batas bayar; lewat batas → dibatalkan cron (default 24 jam) |
-| 17 | `created_at` | timestamp | Ya | | | Waktu dibuat |
-| 18 | `updated_at` | timestamp | Ya | | | Waktu diubah |
+| No | Kolom | Istilah | Tipe | NULL | Default | Key | Keterangan |
+|---|---|---|---|---|---|---|---|
+| 1 | `id` | id | bigint | Tidak | auto increment | PK | ID rental |
+| 2 | `booking_code` | kode_booking | varchar(255) | Tidak | | UK | Kode booking `RND-XXXXXXXX` untuk cek status |
+| 3 | `customer_id` | id_penyewa | bigint | Tidak | | FK | → `customers.id` (RESTRICT) |
+| 4 | `vehicle_id` | id_kendaraan | bigint | Tidak | | FK | → `vehicles.id` (RESTRICT) |
+| 5 | `driver_id` | id_sopir | bigint | Ya | | FK | → `drivers.id` (RESTRICT); kosong = lepas kunci |
+| 6 | `start_date` | tanggal_mulai | date | Tidak | | | Tanggal mulai sewa |
+| 7 | `end_date` | tanggal_selesai | date | Tidak | | | Tanggal selesai sewa (inklusif); CHECK ≥ `start_date` |
+| 8 | `returned_at` | dikembalikan_pada | timestamptz | Ya | | | Waktu kendaraan benar-benar dikembalikan |
+| 9 | `status` | status | varchar(255) | Tidak | `'pending_payment'` | | `pending_payment`, `awaiting_verification`, `confirmed`, `active`, `completed`, `cancelled` |
+| 10 | `daily_rate_snapshot` | tarif_harian_saat_pesan | numeric(12,2) | Tidak | | | Tarif harian saat booking (tidak ikut berubah bila tarif kendaraan diubah) |
+| 11 | `driver_fee_snapshot` | biaya_sopir_saat_pesan | numeric(12,2) | Tidak | `0` | | Biaya sopir harian saat booking |
+| 12 | `total_amount` | total_tagihan | numeric(12,2) | Tidak | | | Total tagihan dari `fn_calculate_total` |
+| 13 | `odometer_start` | km_awal | integer | Ya | | | Kilometer saat serah terima |
+| 14 | `odometer_end` | km_akhir | integer | Ya | | | Kilometer saat kembali |
+| 15 | `notes` | catatan | text | Ya | | | Catatan penyewa/staf |
+| 16 | `expires_at` | batas_bayar | timestamptz | Ya | | | Batas bayar; lewat batas → dibatalkan cron (default 24 jam) |
+| 17 | `created_at` | dibuat_pada | timestamp | Ya | | | Waktu dibuat |
+| 18 | `updated_at` | diubah_pada | timestamp | Ya | | | Waktu diubah |
 
 | Constraint / Index | Jenis | Definisi |
 |---|---|---|
@@ -244,21 +246,21 @@ Tidak masuk ERD domain; dibuat otomatis oleh migrasi bawaan Laravel.
 
 ## 8. `payments` — Pembayaran
 
-| No | Kolom | Tipe | NULL | Default | Key | Keterangan |
-|---|---|---|---|---|---|---|
-| 1 | `id` | bigint | Tidak | auto increment | PK | ID pembayaran |
-| 2 | `rental_id` | bigint | Tidak | | FK | → `rentals.id` (RESTRICT) |
-| 3 | `type` | varchar(255) | Tidak | | | `dp` (uang muka), `full` (pelunasan), `penalty` (bayar denda) |
-| 4 | `amount` | numeric(12,2) | Tidak | | | Nominal transfer (Rp) |
-| 5 | `method` | varchar(255) | Tidak | `'transfer'` | | Metode bayar (saat ini transfer bank) |
-| 6 | `sender_name` | varchar(255) | Tidak | | | Nama pemilik rekening pengirim |
-| 7 | `proof_path` | varchar(255) | Ya | | | Path bukti transfer di storage privat |
-| 8 | `status` | varchar(255) | Tidak | `'pending'` | | `pending`, `verified`, `rejected` |
-| 9 | `verified_by` | bigint | Ya | | FK | → `users.id` (RESTRICT); staf yang memverifikasi |
-| 10 | `verified_at` | timestamptz | Ya | | | Waktu verifikasi |
-| 11 | `rejection_note` | text | Ya | | | Alasan penolakan |
-| 12 | `created_at` | timestamp | Ya | | | Waktu dibuat |
-| 13 | `updated_at` | timestamp | Ya | | | Waktu diubah |
+| No | Kolom | Istilah | Tipe | NULL | Default | Key | Keterangan |
+|---|---|---|---|---|---|---|---|
+| 1 | `id` | id | bigint | Tidak | auto increment | PK | ID pembayaran |
+| 2 | `rental_id` | id_penyewaan | bigint | Tidak | | FK | → `rentals.id` (RESTRICT) |
+| 3 | `type` | jenis | varchar(255) | Tidak | | | `dp` (uang muka), `full` (pelunasan), `penalty` (bayar denda) |
+| 4 | `amount` | jumlah | numeric(12,2) | Tidak | | | Nominal transfer (Rp) |
+| 5 | `method` | metode | varchar(255) | Tidak | `'transfer'` | | Metode bayar (saat ini transfer bank) |
+| 6 | `sender_name` | nama_pengirim | varchar(255) | Tidak | | | Nama pemilik rekening pengirim |
+| 7 | `proof_path` | berkas_bukti | varchar(255) | Ya | | | Path bukti transfer di storage privat |
+| 8 | `status` | status | varchar(255) | Tidak | `'pending'` | | `pending`, `verified`, `rejected` |
+| 9 | `verified_by` | diverifikasi_oleh | bigint | Ya | | FK | → `users.id` (RESTRICT); staf yang memverifikasi |
+| 10 | `verified_at` | diverifikasi_pada | timestamptz | Ya | | | Waktu verifikasi |
+| 11 | `rejection_note` | alasan_ditolak | text | Ya | | | Alasan penolakan |
+| 12 | `created_at` | dibuat_pada | timestamp | Ya | | | Waktu dibuat |
+| 13 | `updated_at` | diubah_pada | timestamp | Ya | | | Waktu diubah |
 
 | Constraint / Index | Jenis | Definisi |
 |---|---|---|
@@ -271,15 +273,15 @@ Tidak masuk ERD domain; dibuat otomatis oleh migrasi bawaan Laravel.
 
 ## 9. `penalties` — Denda
 
-| No | Kolom | Tipe | NULL | Default | Key | Keterangan |
-|---|---|---|---|---|---|---|
-| 1 | `id` | bigint | Tidak | auto increment | PK | ID denda |
-| 2 | `rental_id` | bigint | Tidak | | FK | → `rentals.id` (RESTRICT) |
-| 3 | `type` | varchar(255) | Tidak | | | `late` (telat), `damage` (kerusakan), `fuel` (BBM), `other` |
-| 4 | `amount` | numeric(12,2) | Tidak | | | Nominal denda (Rp) |
-| 5 | `notes` | text | Ya | | | Keterangan |
-| 6 | `created_at` | timestamp | Ya | | | Waktu dibuat |
-| 7 | `updated_at` | timestamp | Ya | | | Waktu diubah |
+| No | Kolom | Istilah | Tipe | NULL | Default | Key | Keterangan |
+|---|---|---|---|---|---|---|---|
+| 1 | `id` | id | bigint | Tidak | auto increment | PK | ID denda |
+| 2 | `rental_id` | id_penyewaan | bigint | Tidak | | FK | → `rentals.id` (RESTRICT) |
+| 3 | `type` | jenis | varchar(255) | Tidak | | | `late` (telat), `damage` (kerusakan), `fuel` (BBM), `other` |
+| 4 | `amount` | jumlah | numeric(12,2) | Tidak | | | Nominal denda (Rp) |
+| 5 | `notes` | catatan | text | Ya | | | Keterangan |
+| 6 | `created_at` | dibuat_pada | timestamp | Ya | | | Waktu dibuat |
+| 7 | `updated_at` | diubah_pada | timestamp | Ya | | | Waktu diubah |
 
 | Constraint / Index | Jenis | Definisi |
 |---|---|---|
@@ -291,16 +293,16 @@ Denda `late` dibuat otomatis oleh trigger `trg_rentals_late_penalty`: hari telat
 
 ## 10. `maintenances` — Perawatan kendaraan
 
-| No | Kolom | Tipe | NULL | Default | Key | Keterangan |
-|---|---|---|---|---|---|---|
-| 1 | `id` | bigint | Tidak | auto increment | PK | ID perawatan |
-| 2 | `vehicle_id` | bigint | Tidak | | FK | → `vehicles.id` (RESTRICT) |
-| 3 | `description` | text | Tidak | | | Uraian pekerjaan |
-| 4 | `cost` | numeric(12,2) | Tidak | | | Biaya (Rp) |
-| 5 | `started_at` | date | Tidak | | | Tanggal mulai |
-| 6 | `finished_at` | date | Ya | | | Tanggal selesai; kosong = masih dirawat (status kendaraan `maintenance`) |
-| 7 | `created_at` | timestamp | Ya | | | Waktu dibuat |
-| 8 | `updated_at` | timestamp | Ya | | | Waktu diubah |
+| No | Kolom | Istilah | Tipe | NULL | Default | Key | Keterangan |
+|---|---|---|---|---|---|---|---|
+| 1 | `id` | id | bigint | Tidak | auto increment | PK | ID perawatan |
+| 2 | `vehicle_id` | id_kendaraan | bigint | Tidak | | FK | → `vehicles.id` (RESTRICT) |
+| 3 | `description` | uraian | text | Tidak | | | Uraian pekerjaan |
+| 4 | `cost` | biaya | numeric(12,2) | Tidak | | | Biaya (Rp) |
+| 5 | `started_at` | tanggal_mulai | date | Tidak | | | Tanggal mulai |
+| 6 | `finished_at` | tanggal_selesai | date | Ya | | | Tanggal selesai; kosong = masih dirawat (status kendaraan `maintenance`) |
+| 7 | `created_at` | dibuat_pada | timestamp | Ya | | | Waktu dibuat |
+| 8 | `updated_at` | diubah_pada | timestamp | Ya | | | Waktu diubah |
 
 | Constraint / Index | Jenis | Definisi |
 |---|---|---|

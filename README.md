@@ -283,7 +283,7 @@ Panduan Supabase (PostgreSQL pooler, Storage S3 privat), HTTPS, dan cron ada di 
 | Dokumen | Isi |
 |---|---|
 | [`docs/PRD.md`](docs/PRD.md) | Kebutuhan produk. |
-| [`docs/erd.md`](docs/erd.md) | ERD (Mermaid) + skema relasi; gambar [`docs/erd.png`](docs/erd.png) / [`docs/erd.svg`](docs/erd.svg). |
+| [`docs/erd.md`](docs/erd.md) | ERD (Mermaid) + skema relasi; gambar bahasa Indonesia [`docs/erd-id.png`](docs/erd-id.png) dan nama asli database [`docs/erd.png`](docs/erd.png) (+ versi `.svg`). |
 | [`docs/kamus-data.md`](docs/kamus-data.md) | Kamus data: daftar tabel, kolom, constraint, index, function, trigger, view. |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Log keputusan desain & teknis (DEC-001 s.d. DEC-027). |
 | [`docs/CHANGES.md`](docs/CHANGES.md) | Pivot dari rental tunggal ke multi-mitra. |

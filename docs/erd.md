@@ -2,7 +2,10 @@
 
 Dokumen ini memuat diagram relasi entitas basis data serta penjelasan integritas referensial dan kendala lanjutan (*advanced constraints*) yang diterapkan pada sistem **Rendara** sebagai platform agregator / marketplace rental kendaraan multi-mitra (Mobil & Motor).
 
-- Gambar siap tempel ke laporan: [`erd.svg`](erd.svg) (vektor) dan [`erd.png`](erd.png). Dibuat dengan `python3 scripts/erd/build-erd.py` (tanpa dependensi); bila skema berubah, perbarui data di script itu lalu jalankan ulang.
+- Gambar siap tempel ke laporan:
+  - **Bahasa Indonesia** (untuk pembaca umum): [`erd-id.png`](erd-id.png) / [`erd-id.svg`](erd-id.svg) — nama tabel & kolom diterjemahkan, tipe data disederhanakan, ada daftar relasi dalam kalimat.
+  - **Nama asli database**: [`erd.png`](erd.png) / [`erd.svg`](erd.svg) (vektor).
+  - Keduanya dibuat dengan `python3 scripts/erd/build-erd.py` (tanpa dependensi); bila skema berubah, perbarui data di script itu lalu jalankan ulang.
 - Detail tiap kolom, constraint, dan index: [`kamus-data.md`](kamus-data.md).
 
 ---
@@ -155,17 +158,17 @@ erDiagram
         timestamp updated_at
     }
 
-    PARTNERS |o--o{ USERS : "employs (role=partner)"
-    PARTNERS ||--o{ VEHICLES : "owns"
-    PARTNERS ||--o{ DRIVERS : "employs"
-    VEHICLE_CATEGORIES ||--o{ VEHICLES : "categorizes"
-    CUSTOMERS ||--o{ RENTALS : "places"
-    VEHICLES ||--o{ RENTALS : "is rented in"
-    VEHICLES ||--o{ MAINTENANCES : "undergoes"
-    DRIVERS |o--o{ RENTALS : "assigned to"
-    RENTALS ||--o{ PAYMENTS : "contains"
-    RENTALS ||--o{ PENALTIES : "incurs"
-    USERS |o--o{ PAYMENTS : "verifies"
+    PARTNERS |o--o{ USERS : "punya akun (peran mitra)"
+    PARTNERS ||--o{ VEHICLES : "memiliki"
+    PARTNERS ||--o{ DRIVERS : "mempekerjakan"
+    VEHICLE_CATEGORIES ||--o{ VEHICLES : "mengelompokkan"
+    CUSTOMERS ||--o{ RENTALS : "memesan"
+    VEHICLES ||--o{ RENTALS : "disewa dalam"
+    VEHICLES ||--o{ MAINTENANCES : "menjalani perawatan"
+    DRIVERS |o--o{ RENTALS : "ditugaskan di"
+    RENTALS ||--o{ PAYMENTS : "dibayar lewat"
+    RENTALS ||--o{ PENALTIES : "dikenai"
+    USERS |o--o{ PAYMENTS : "memverifikasi"
 ```
 
 ---

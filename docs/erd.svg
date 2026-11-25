@@ -450,4 +450,5 @@
 <text x="132" y="1148">tepat satu induk — nol atau banyak anak</text>
 <text x="512" y="1148">nol atau satu induk (FK boleh NULL) — nol atau banyak anak</text>
 </g>
+
 </svg>
