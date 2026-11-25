@@ -25,6 +25,7 @@ $defaults = [
     'APP_ROUTES_CACHE' => '/tmp/bootstrap/routes.php',
     'APP_SERVICES_CACHE' => '/tmp/bootstrap/services.php',
     'LOG_CHANNEL' => 'stderr',
+    'LOG_STDERR_FORMATTER' => 'App\\Logging\\CompactLineFormatter',
     'SESSION_DRIVER' => 'database',
     'CACHE_STORE' => 'database',
     'QUEUE_CONNECTION' => 'sync',
