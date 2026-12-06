@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Forms\Components\ThousandsInput;
 use App\Filament\Resources\DriverResource\Pages;
 use App\Models\Driver;
 use Filament\Forms\Components\Section;
@@ -70,10 +71,8 @@ class DriverResource extends Resource
                             ->tel()
                             ->required(),
 
-                        TextInput::make('daily_fee')
+                        ThousandsInput::rupiah('daily_fee')
                             ->label('Tarif Jasa per Hari')
-                            ->numeric()
-                            ->prefix('Rp')
                             ->required(),
 
                         Toggle::make('is_active')

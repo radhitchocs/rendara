@@ -94,7 +94,7 @@ export const formatPhone = (phone) => {
 
 export const whatsappUrl = (number) => `https://wa.me/${String(number || '').replace(/\D/g, '')}`;
 
-export const instagramUrl = (handle) => `https://instagram.com/${String(handle || '').replace('@', '')}`;
+export const instagramUrl = (handle) => `https://instagram.com/${String(handle || '').replace(/^@/, '')}`;
 
 export const directionsUrl = (p) =>
     `https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}`;

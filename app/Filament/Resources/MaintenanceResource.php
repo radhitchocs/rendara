@@ -2,13 +2,13 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Forms\Components\ThousandsInput;
 use App\Filament\Resources\MaintenanceResource\Pages;
 use App\Models\Maintenance;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -64,10 +64,8 @@ class MaintenanceResource extends Resource
                             ->searchable()
                             ->required(),
 
-                        TextInput::make('cost')
+                        ThousandsInput::rupiah('cost')
                             ->label('Estimasi / Biaya Riil')
-                            ->numeric()
-                            ->prefix('Rp')
                             ->required(),
 
                         DatePicker::make('started_at')

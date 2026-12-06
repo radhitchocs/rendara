@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\PlateNumber;
 use App\Enums\Transmission;
 use App\Enums\VehicleStatus;
 use App\Enums\VehicleType;
@@ -36,6 +37,7 @@ class Vehicle extends Model
     protected function casts(): array
     {
         return [
+            'plate_number' => PlateNumber::class,
             'year' => 'integer',
             'seats' => 'integer',
             'daily_rate' => 'decimal:2',

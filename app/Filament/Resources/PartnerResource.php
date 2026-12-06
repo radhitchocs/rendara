@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources;
 
+use App\Casts\InstagramHandle;
 use App\Casts\OpeningHours;
+use App\Casts\WhatsappNumber;
 use App\Filament\Resources\PartnerResource\Pages;
 use App\Models\Partner;
 use Filament\Forms\Components\Actions\Action;
@@ -59,7 +61,12 @@ class PartnerResource extends Resource
 
                             TextInput::make('slug')
                                 ->label('Slug URL')
+                                ->helperText('Alamat halaman mitra: /mitra/slug. Spasi & huruf besar dirapikan otomatis.')
                                 ->required()
+                                ->live(onBlur: true)
+                                ->afterStateUpdated(fn (Set $set, ?string $state) => $set('slug', Str::slug((string) $state)))
+                                ->mutateStateForValidationUsing(fn (?string $state): string => Str::slug((string) $state))
+                                ->mutateDehydratedStateUsing(fn (?string $state): string => Str::slug((string) $state))
                                 ->unique(ignoreRecord: true)
                                 ->maxLength(255),
                         ]),
@@ -103,17 +110,27 @@ class PartnerResource extends Resource
                             TextInput::make('phone')
                                 ->label('Nomor Telepon')
                                 ->tel()
+                                ->placeholder('Contoh: 031 1234 5678')
                                 ->required(),
 
                             TextInput::make('whatsapp')
                                 ->label('WhatsApp')
                                 ->tel()
-                                ->required(),
+                                ->placeholder('Contoh: 0812 3456 7890')
+                                ->helperText('Boleh diawali 0 atau +62; disimpan otomatis dalam format 62…')
+                                ->required()
+                                ->mutateStateForValidationUsing(fn (?string $state): ?string => WhatsappNumber::normalize($state))
+                                ->regex(WhatsappNumber::PATTERN)
+                                ->validationMessages(['regex' => 'Nomor WhatsApp tidak valid. Contoh: 0812 3456 7890.']),
 
                             TextInput::make('instagram')
                                 ->label('Instagram')
                                 ->placeholder('@namarental')
-                                ->nullable(),
+                                ->helperText('Boleh username (@namarental) atau tautan profil Instagram.')
+                                ->nullable()
+                                ->mutateStateForValidationUsing(fn (?string $state): ?string => InstagramHandle::normalize($state))
+                                ->regex(InstagramHandle::PATTERN)
+                                ->validationMessages(['regex' => 'Username Instagram hanya boleh huruf, angka, titik, dan garis bawah.']),
                         ]),
                     ]),
 

@@ -12,6 +12,17 @@ class StoreBookingRequest extends FormRequest
         return true;
     }
 
+    /**
+     * NIK & nomor HP sering diketik berspasi atau bertanda hubung ("3578 0101 ...", "0812-3456-7890").
+     */
+    protected function prepareForValidation(): void
+    {
+        $this->merge(array_filter([
+            'nik' => is_string($this->input('nik')) ? preg_replace('/[\s.\-]+/', '', $this->input('nik')) : null,
+            'phone' => is_string($this->input('phone')) ? preg_replace('/[\s.\-()]+/', '', $this->input('phone')) : null,
+        ], fn ($value) => $value !== null));
+    }
+
     public function rules(): array
     {
         $vehicle = Vehicle::find($this->input('vehicle_id'));
@@ -25,9 +36,9 @@ class StoreBookingRequest extends FormRequest
 
             // Customer Details
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'min:9', 'max:20'],
+            'phone' => ['required', 'string', 'regex:/^\+?\d{9,15}$/'],
             'email' => ['nullable', 'email', 'max:255'],
-            'nik' => ['required', 'string', 'size:16'],
+            'nik' => ['required', 'digits:16'],
             'driver_license_no' => [
                 'nullable',
                 $isMotorcycle ? 'nullable' : 'required_without:driver_id',
@@ -53,7 +64,8 @@ class StoreBookingRequest extends FormRequest
             'name.required' => 'Nama lengkap wajib diisi.',
             'phone.required' => 'Nomor WhatsApp / HP aktif wajib diisi.',
             'nik.required' => 'Nomor Induk Kependudukan (NIK) wajib diisi.',
-            'nik.size' => 'NIK harus berjumlah tepat 16 digit.',
+            'nik.digits' => 'NIK harus berupa 16 digit angka.',
+            'phone.regex' => 'Nomor WhatsApp / HP tidak valid. Contoh: 081234567890.',
             'driver_license_no.required_without' => 'Nomor SIM A wajib diisi jika Anda memilih sewa tanpa sopir (lepas kunci).',
             'address.required' => 'Alamat lengkap KTP atau domisili wajib diisi.',
         ];

@@ -152,7 +152,7 @@
                         @endif
 
                         @if ($partner->phone)
-                            <a href="tel:{{ $partner->phone }}" class="flex items-center gap-3 rounded-xl border bg-white px-5 py-4 font-medium text-gray-900 transition-all hover:bg-gray-50">
+                            <a href="tel:{{ preg_replace('/[^\d+]/', '', $partner->phone) }}" class="flex items-center gap-3 rounded-xl border bg-white px-5 py-4 font-medium text-gray-900 transition-all hover:bg-gray-50">
                                 <x-lucide name="phone-call" class="h-5 w-5" />
                                 <div class="flex-1 text-left">
                                     <div class="text-xs text-gray-500">Telepon</div>
@@ -162,12 +162,12 @@
                         @endif
 
                         @if ($partner->instagram)
-                            <a href="https://instagram.com/{{ ltrim($partner->instagram, '@') }}" target="_blank" rel="noopener noreferrer"
+                            <a href="https://instagram.com/{{ $partner->instagram }}" target="_blank" rel="noopener noreferrer"
                                class="flex items-center gap-3 rounded-xl border bg-white px-5 py-4 font-medium text-gray-900 transition-all hover:bg-gray-50">
                                 <x-lucide name="instagram" class="h-5 w-5 text-pink-600" />
                                 <div class="flex-1 text-left">
                                     <div class="text-xs text-gray-500">Instagram</div>
-                                    <div>{{ $partner->instagram }}</div>
+                                    <div>{{ '@'.$partner->instagram }}</div>
                                 </div>
                             </a>
                         @endif

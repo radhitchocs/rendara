@@ -1,5 +1,7 @@
 <?php
 
+use App\Casts\WhatsappNumber;
+
 return [
     /*
     |--------------------------------------------------------------------------
@@ -36,13 +38,13 @@ return [
         'max_zoom' => 18,
     ],
 
-    'admin_whatsapp' => env('RENDARA_ADMIN_WHATSAPP', env('RENDARA_WHATSAPP', '6281234567890')),
+    'admin_whatsapp' => WhatsappNumber::normalize(env('RENDARA_ADMIN_WHATSAPP', env('RENDARA_WHATSAPP', '6281234567890'))),
 
     'contact' => [
         'company_name' => 'Rendara Rental Mobil',
         'tagline' => 'Sewa Kendaraan Aman, Nyaman, dan Terpercaya',
         'phone' => env('RENDARA_PHONE', '081234567890'),
-        'whatsapp' => env('RENDARA_WHATSAPP', '6281234567890'),
+        'whatsapp' => WhatsappNumber::normalize(env('RENDARA_WHATSAPP', '6281234567890')),
         'email' => env('RENDARA_EMAIL', 'halo@rendara.com'),
         'address' => env('RENDARA_ADDRESS', 'Jl. Merdeka Barat No. 88, Jakarta Pusat, DKI Jakarta 10110'),
     ],

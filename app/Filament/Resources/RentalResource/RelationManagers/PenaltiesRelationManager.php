@@ -3,9 +3,9 @@
 namespace App\Filament\Resources\RentalResource\RelationManagers;
 
 use App\Enums\PenaltyType;
+use App\Filament\Forms\Components\ThousandsInput;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
@@ -32,10 +32,8 @@ class PenaltiesRelationManager extends RelationManager
                     ])
                     ->required(),
 
-                TextInput::make('amount')
+                ThousandsInput::rupiah('amount')
                     ->label('Nominal Denda')
-                    ->numeric()
-                    ->prefix('Rp')
                     ->required(),
 
                 Textarea::make('notes')

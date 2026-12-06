@@ -8,12 +8,14 @@ use App\Models\VehicleCategory;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
 use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Unique;
 
 class VehicleCategoryResource extends Resource
 {
@@ -53,7 +55,14 @@ class VehicleCategoryResource extends Resource
 
                 TextInput::make('slug')
                     ->label('Slug URL')
+                    ->helperText('Dipakai di filter peta & katalog. Spasi & huruf besar dirapikan otomatis.')
                     ->required()
+                    ->live(onBlur: true)
+                    ->afterStateUpdated(fn (Set $set, ?string $state) => $set('slug', Str::slug((string) $state)))
+                    ->mutateStateForValidationUsing(fn (?string $state): string => Str::slug((string) $state))
+                    ->mutateDehydratedStateUsing(fn (?string $state): string => Str::slug((string) $state))
+                    ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule, Get $get) => $rule->where('type', $get('type') instanceof VehicleType ? $get('type')->value : $get('type')))
+                    ->validationMessages(['unique' => 'Slug ini sudah dipakai kategori lain dengan tipe yang sama.'])
                     ->maxLength(255),
             ]);
     }

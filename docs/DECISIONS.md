@@ -275,3 +275,19 @@ Dokumen ini mencatat setiap keputusan teknis dan arsitektur yang diambil selama 
   - Form admin diganti per hari: mode (Jam tertentu / Buka 24 jam / Tutup) + pemilih jam, validasi jam buka ≠ jam tutup, dan aksi "Samakan semua hari".
   - Migrasi `normalize_partner_opening_hours` merapikan data yang sudah tersimpan.
 - **Dampak**: Admin tidak bisa lagi salah format; data lama langsung terbaca benar meski migrasi belum dijalankan. Test unit untuk semua format dan kasus tengah malam, plus test form admin, data peta, dan migrasi.
+
+---
+
+### DEC-029: Normalisasi Input Bebas di Semua Form
+- **Konteks**: Setelah DEC-028, form lain diaudit untuk pola yang sama: isian bebas yang dibaca kode dengan format kaku sehingga salah **tanpa pesan error**.
+  - Nominal Rupiah (`numeric()` = `<input type="number">`): "350.000" terbaca 350, sehingga tarif/biaya/denda tersimpan seribu kali lebih kecil. Odometer "12.345" juga gagal disimpan ke kolom integer.
+  - Nominal bukti transfer di form publik mengalami masalah yang sama.
+  - WhatsApp mitra "0812-…" menghasilkan tautan wa.me rusak (butuh 62…); Instagram berupa URL menghasilkan tautan ganda.
+  - Plat "b1234abc" lolos aturan UNIQUE walau sama dengan "B 1234 ABC"; slug berspasi/kapital lolos; NIK berhuruf lolos.
+- **Keputusan**:
+  - Komponen `ThousandsInput` (Filament) untuk semua nominal Rupiah & odometer: tampil bertitik ribuan saat mengetik, titik dibuang sebelum validasi & simpan.
+  - Form bukti transfer publik memakai input teks bertitik ribuan; server menormalkan nominal (pecahan 1–2 digit = sen, titik 3 digit = ribuan).
+  - Cast `WhatsappNumber` (→ 62…), `InstagramHandle` (→ username tanpa @), `PlateNumber` (→ "B 1234 ABC") di model, dipakai juga untuk validasi form sebelum cek UNIQUE. Nomor WA dari `.env` ikut dinormalkan.
+  - Slug mitra/kategori dirapikan otomatis (`Str::slug`) dan slug kategori dicek unik per tipe; NIK wajib 16 digit angka (spasi dibuang); nomor HP publik divalidasi.
+  - Migrasi `normalize_partner_contacts_and_plate_numbers` merapikan data lama (plat yang bentrok setelah dirapikan dibiarkan).
+- **Dampak**: Isian gaya Indonesia diterima apa adanya dan tersimpan benar; isian yang tidak bisa dipakai ditolak dengan pesan jelas. Test unit + feature untuk tiap kasus.

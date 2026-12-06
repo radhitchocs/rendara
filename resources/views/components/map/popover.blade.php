@@ -32,7 +32,7 @@
 
             <div class="py-2 sm:py-3 flex flex-wrap gap-1.5 sm:gap-2">
                 <template x-if="selected.whatsapp || selected.phone">
-                    <a :href="selected.whatsapp ? whatsappUrl(selected.whatsapp) : 'tel:' + selected.phone" target="_blank" rel="noopener noreferrer"
+                    <a :href="selected.whatsapp ? whatsappUrl(selected.whatsapp) : 'tel:' + String(selected.phone).replace(/[^\d+]/g, '')" target="_blank" rel="noopener noreferrer"
                        class="flex items-center gap-1.5 sm:gap-2.5 px-2 py-1 bg-gray-50 rounded-2xl hover:shadow-md transition-all cursor-pointer text-xs">
                         <x-lucide name="phone-call" :size="12" stroke-width="1" absolute-stroke-width class="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                         <span class="truncate max-w-[120px] sm:max-w-none" x-text="formatPhone(selected.whatsapp || selected.phone)"></span>
@@ -47,7 +47,7 @@
                     <a :href="instagramUrl(selected.instagram)" target="_blank" rel="noopener noreferrer"
                        class="flex items-center gap-1.5 sm:gap-2.5 px-2 py-1 bg-gray-50 rounded-2xl hover:shadow-md transition-all cursor-pointer text-xs">
                         <x-lucide name="instagram" :size="12" stroke-width="1" absolute-stroke-width class="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                        <span class="truncate max-w-[100px] sm:max-w-none" x-text="selected.instagram"></span>
+                        <span class="truncate max-w-[100px] sm:max-w-none" x-text="'@' + selected.instagram"></span>
                     </a>
                 </template>
             </div>

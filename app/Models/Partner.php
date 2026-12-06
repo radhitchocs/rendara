@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Casts\InstagramHandle;
 use App\Casts\OpeningHours;
+use App\Casts\WhatsappNumber;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -39,6 +41,8 @@ class Partner extends Model
             'latitude' => 'float',
             'longitude' => 'float',
             'opening_hours' => OpeningHours::class,
+            'whatsapp' => WhatsappNumber::class,
+            'instagram' => InstagramHandle::class,
             'is_active' => 'boolean',
         ];
     }

@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources;
 
+use App\Casts\PlateNumber;
 use App\Enums\Transmission;
 use App\Enums\VehicleStatus;
+use App\Filament\Forms\Components\ThousandsInput;
 use App\Filament\Resources\VehicleResource\Pages;
 use App\Models\Vehicle;
 use Filament\Forms\Components\FileUpload;
@@ -89,7 +91,9 @@ class VehicleResource extends Resource
                                 ->label('Nomor Plat Polisi')
                                 ->placeholder('Contoh: B 1234 ABC')
                                 ->required()
-                                ->unique(ignoreRecord: true),
+                                ->mutateStateForValidationUsing(fn (?string $state): ?string => PlateNumber::normalize($state))
+                                ->unique(ignoreRecord: true)
+                                ->validationMessages(['unique' => 'Nomor plat ini sudah terdaftar.']),
 
                             TextInput::make('year')
                                 ->label('Tahun Pembuatan')
@@ -121,10 +125,8 @@ class VehicleResource extends Resource
                                 ->placeholder('Contoh: Bensin / Diesel')
                                 ->required(),
 
-                            TextInput::make('daily_rate')
+                            ThousandsInput::rupiah('daily_rate')
                                 ->label('Tarif Sewa per Hari')
-                                ->numeric()
-                                ->prefix('Rp')
                                 ->required(),
                         ]),
 

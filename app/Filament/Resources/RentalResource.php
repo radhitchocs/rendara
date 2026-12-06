@@ -7,6 +7,7 @@ use App\Actions\ReturnRental;
 use App\Actions\StartRental;
 use App\Enums\PenaltyType;
 use App\Enums\RentalStatus;
+use App\Filament\Forms\Components\ThousandsInput;
 use App\Filament\Resources\RentalResource\Pages;
 use App\Filament\Resources\RentalResource\RelationManagers\PaymentsRelationManager;
 use App\Filament\Resources\RentalResource\RelationManagers\PenaltiesRelationManager;
@@ -111,32 +112,26 @@ class RentalResource extends Resource
                     ])
                     ->required(),
 
-                TextInput::make('daily_rate_snapshot')
+                ThousandsInput::rupiah('daily_rate_snapshot')
                     ->label('Tarif Sewa Harian (Snapshot)')
-                    ->numeric()
-                    ->prefix('Rp')
                     ->required(),
 
-                TextInput::make('driver_fee_snapshot')
+                ThousandsInput::rupiah('driver_fee_snapshot')
                     ->label('Tarif Sopir Harian (Snapshot)')
-                    ->numeric()
-                    ->prefix('Rp')
                     ->default(0),
 
-                TextInput::make('total_amount')
+                ThousandsInput::rupiah('total_amount')
                     ->label('Total Biaya')
-                    ->numeric()
-                    ->prefix('Rp')
                     ->required(),
 
-                TextInput::make('odometer_start')
+                ThousandsInput::make('odometer_start')
                     ->label('Odometer Awal')
-                    ->numeric()
+                    ->suffix('km')
                     ->nullable(),
 
-                TextInput::make('odometer_end')
+                ThousandsInput::make('odometer_end')
                     ->label('Odometer Akhir')
-                    ->numeric()
+                    ->suffix('km')
                     ->nullable(),
 
                 Textarea::make('notes')
@@ -230,9 +225,9 @@ class RentalResource extends Resource
                     ->color('success')
                     ->visible(fn (Rental $record) => $record->status === RentalStatus::Confirmed)
                     ->form([
-                        TextInput::make('odometer_start')
+                        ThousandsInput::make('odometer_start')
                             ->label('Odometer Awal (KM)')
-                            ->numeric()
+                            ->suffix('km')
                             ->minValue(0)
                             ->required()
                             ->helperText('Masukkan angka odometer di speedometer kendaraan saat serah terima.'),
@@ -257,9 +252,9 @@ class RentalResource extends Resource
                     ->color('primary')
                     ->visible(fn (Rental $record) => $record->status === RentalStatus::Active)
                     ->form(fn (Rental $record) => [
-                        TextInput::make('odometer_end')
+                        ThousandsInput::make('odometer_end')
                             ->label('Odometer Akhir (KM)')
-                            ->numeric()
+                            ->suffix('km')
                             ->minValue($record->odometer_start ?? 0)
                             ->required()
                             ->helperText('Odometer awal tercatat: '.($record->odometer_start ? number_format($record->odometer_start, 0, ',', '.').' KM' : '-')),
@@ -273,10 +268,8 @@ class RentalResource extends Resource
                             ->label('Ada Denda Kerusakan?')
                             ->live(),
 
-                        TextInput::make('damage_amount')
+                        ThousandsInput::rupiah('damage_amount')
                             ->label('Nominal Denda Kerusakan')
-                            ->numeric()
-                            ->prefix('Rp')
                             ->visible(fn ($get) => $get('has_damage')),
 
                         TextInput::make('damage_notes')
@@ -287,10 +280,8 @@ class RentalResource extends Resource
                             ->label('Ada Denda Bahan Bakar?')
                             ->live(),
 
-                        TextInput::make('fuel_amount')
+                        ThousandsInput::rupiah('fuel_amount')
                             ->label('Nominal Denda BBM')
-                            ->numeric()
-                            ->prefix('Rp')
                             ->visible(fn ($get) => $get('has_fuel')),
                     ])
                     ->action(function (Rental $record, array $data) {

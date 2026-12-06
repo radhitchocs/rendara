@@ -207,6 +207,8 @@
                            id="nik" 
                            name="nik" 
                            value="{{ old('nik') }}"
+                           x-data
+                           x-on:input="$el.value = $el.value.replace(/\D/g, '').slice(0, 16)"
                            maxlength="16"
                            minlength="16"
                            placeholder="16 Digit NIK KTP"

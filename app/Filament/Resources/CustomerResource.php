@@ -56,8 +56,12 @@ class CustomerResource extends Resource
 
                         TextInput::make('nik')
                             ->label('NIK (16 Digit)')
-                            ->length(16)
+                            ->inputMode('numeric')
                             ->required()
+                            ->mutateStateForValidationUsing(fn (?string $state): string => preg_replace('/\D+/', '', (string) $state))
+                            ->mutateDehydratedStateUsing(fn (?string $state): string => preg_replace('/\D+/', '', (string) $state))
+                            ->rule('digits:16')
+                            ->validationMessages(['digits' => 'NIK harus 16 digit angka.'])
                             ->unique(ignoreRecord: true),
 
                         TextInput::make('phone')

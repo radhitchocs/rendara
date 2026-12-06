@@ -182,11 +182,13 @@
                         <label for="amount" class="rd-label">
                             Nominal Ditransfer (Rp) <span class="text-red-500">*</span>
                         </label>
-                        <input type="number" inputmode="numeric" 
+                        {{-- Teks bertitik ribuan: input number membaca "350.000" sebagai 350 --}}
+                        <input type="text" inputmode="numeric" autocomplete="off"
                                id="amount" 
                                name="amount" 
-                               value="{{ old('amount', (int)$rental->total_amount) }}"
-                               min="1"
+                               value="{{ number_format((int) preg_replace('/\D+/', '', (string) old('amount', (int) $rental->total_amount)), 0, ',', '.') }}"
+                               x-data
+                               x-on:input="const digits = $el.value.replace(/\D/g, '').replace(/^0+(?=\d)/, ''); $el.value = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.')"
                                class="rd-input @error('amount') border-red-500 @else border-input @enderror font-mono" 
                                required>
                         @error('amount')
