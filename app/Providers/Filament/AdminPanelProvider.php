@@ -6,6 +6,7 @@ use App\Filament\Widgets\PendingPaymentsWidget;
 use App\Filament\Widgets\RevenueChartWidget;
 use App\Filament\Widgets\StatsOverviewWidget;
 use App\Filament\Widgets\TodayDueRentalsWidget;
+use App\Http\Controllers\ReportController;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -19,6 +20,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
@@ -42,6 +44,7 @@ class AdminPanelProvider extends PanelProvider
                 'Operasional Rental',
                 'Armada & Driver',
                 'Master & Pelanggan',
+                'Laporan',
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
@@ -67,6 +70,10 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-            ]);
+            ])
+            ->authenticatedRoutes(function (): void {
+                Route::get('laporan/{report}/data', [ReportController::class, 'data'])->name('reports.data');
+                Route::get('laporan/{report}/excel', [ReportController::class, 'excel'])->name('reports.excel');
+            });
     }
 }

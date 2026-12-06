@@ -86,6 +86,8 @@ Tambahan transisi: `awaiting_verification` -> `pending_payment` (bukti ditolak);
 
 Widget dashboard: StatsOverview (kendaraan tersedia, sedang disewa, rental aktif, pendapatan bulan ini), RevenueChart (6 bulan, dari view), tabel Jatuh Tempo Hari Ini/Terlambat, tabel Pembayaran Menunggu Verifikasi.
 
+> **Amandemen (Des 2026, DEC-030) — Menu Laporan.** Enam laporan dari function PostgreSQL `fn_report_*(p_start, p_end, p_partner_id)`: Pendapatan, Transaksi Sewa, Piutang, Utilisasi Armada, Denda & Perawatan, Kinerja Mitra. Filter periode & mitra (akun mitra dikunci di query), pratinjau PDF/Excel, unduh PDF (dibuat di browser) dan .xlsx (OpenSpout). Satu sumber data untuk semua format.
+
 UI Filament cukup memakai tema default dengan brand (nama, logo, warna primer). Jangan membuat custom page berlebihan.
 
 ## 6. Desain database

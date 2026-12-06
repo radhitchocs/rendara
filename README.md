@@ -107,6 +107,9 @@ Tampilan publik mengikuti sistem visual proyek acuan `wia-umkm` (spesifikasi di 
 - Resource: Partner, Vehicle, VehicleCategory, Driver, Customer, Rental, Payment, Maintenance, User.
 - Aksi rental: *Mulai Sewa* (odometer awal), *Kembalikan* (odometer akhir, denda otomatis), *Batalkan*; aksi pembayaran: *Verifikasi* / *Tolak* dengan pratinjau bukti via signed URL privat. Semua aksi memanggil class di `app/Actions`.
 - Widget: ringkasan armada, grafik pendapatan, rental jatuh tempo hari ini, antrean verifikasi pembayaran — otomatis tersaring sesuai mitra pengguna.
+- **Laporan** (menu *Laporan*): Pendapatan, Transaksi Sewa, Piutang, Utilisasi Armada, Denda & Perawatan, Kinerja Mitra.
+  - Filter periode (maks. 366 hari) & mitra; akun mitra selalu terkunci ke datanya sendiri di level query (`fn_report_*(…, p_partner_id)`).
+  - Pratinjau **PDF** (dibuat di browser dengan jsPDF) dan pratinjau **Excel** bergaya lembar kerja; unduh PDF atau .xlsx (OpenSpout). Keempatnya memakai hasil `Report::build()` yang sama.
 
 ---
 
@@ -237,7 +240,7 @@ Database test memakai `rendara_test` (lihat `phpunit.xml`).
 
 ## 9. Skrip Demo Basis Data Lanjut
 
-Enam skrip di `docs/demo/`, jalankan dengan:
+Tujuh skrip di `docs/demo/`, jalankan dengan:
 
 ```bash
 psql -d rendara -f docs/demo/<nama-skrip>.sql
@@ -251,6 +254,7 @@ psql -d rendara -f docs/demo/<nama-skrip>.sql
 | `04_index_performance_benchmark.sql` | `EXPLAIN ANALYZE` kueri ketersediaan tanpa vs dengan index komposit. |
 | `05_functions_and_views.sql` | Pemanggilan `fn_*` dan kueri `v_monthly_revenue`, `v_rental_balance`. |
 | `06_spatial_and_nearby_benchmark.sql` | Jarak Haversine, `fn_partners_nearby`, `v_partner_map`. |
+| `07_reports.sql` | Enam function laporan `fn_report_*`: window function, irisan `daterange`, `GROUPING SETS`, `EXPLAIN ANALYZE`. |
 
 Untuk skrip 04, isi dulu 20.000 rental agar perbandingan index bermakna:
 
@@ -285,7 +289,7 @@ Panduan Supabase (PostgreSQL pooler, Storage S3 privat), HTTPS, dan cron ada di 
 | [`docs/PRD.md`](docs/PRD.md) | Kebutuhan produk. |
 | [`docs/erd.md`](docs/erd.md) | ERD (Mermaid) + skema relasi; gambar bahasa Indonesia [`docs/erd-id.png`](docs/erd-id.png) dan nama asli database [`docs/erd.png`](docs/erd.png) (+ versi `.svg`). |
 | [`docs/kamus-data.md`](docs/kamus-data.md) | Kamus data: daftar tabel, kolom, constraint, index, function, trigger, view. |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Log keputusan desain & teknis (DEC-001 s.d. DEC-029). |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Log keputusan desain & teknis (DEC-001 s.d. DEC-030). |
 | [`docs/CHANGES.md`](docs/CHANGES.md) | Pivot dari rental tunggal ke multi-mitra. |
 | [`docs/fidelity/SPEC.md`](docs/fidelity/SPEC.md) | Spesifikasi visual acuan peta & landing. |
 | [`docs/DEPLOY-VERCEL.md`](docs/DEPLOY-VERCEL.md) | Deploy gratis ke Vercel + Supabase. |

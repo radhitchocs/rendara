@@ -15,6 +15,7 @@ Seluruh komponen pihak ketiga, pustaka (*libraries*), kerangka kerja (*framework
 | **Livewire (v3.x)** | MIT License | Caleb Porzio & Livewire Core | [livewire.laravel.com](https://livewire.laravel.com) | Reactive server-driven component framework untuk Filament. |
 | **PHP (v8.3+)** | PHP License 3.01 | The PHP Group | [php.net](https://www.php.net) | Bahasa pemrograman server-side inti. |
 | **PostgreSQL (v16.x) & btree_gist** | PostgreSQL License | The PostgreSQL Global Development Group | [postgresql.org](https://www.postgresql.org) | RDBMS relasional utama dengan modul pengindeksan GIST dan fungsi lanjutan. |
+| **OpenSpout (v4.33)** | MIT License | OpenSpout Contributors (fork Box Spout) | [github.com/openspout/openspout](https://github.com/openspout/openspout) | Menulis file Excel (.xlsx) laporan baris demi baris dengan memori rendah. |
 
 ---
 
@@ -29,6 +30,8 @@ Seluruh komponen pihak ketiga, pustaka (*libraries*), kerangka kerja (*framework
 | **Lucide Icons (v0.553)** | ISC License | Lucide Contributors | [lucide.dev](https://lucide.dev) / [github.com/lucide-icons/lucide](https://github.com/lucide-icons/lucide) | Path ikon SVG antarmuka dan glyph pin peta (dibangkitkan ke komponen `<x-lucide>`). |
 | **Montserrat (Variable)** | SIL Open Font License 1.1 (OFL) | Julieta Ulanovsky & The Montserrat Project Authors | [github.com/JulietaUla/Montserrat](https://github.com/JulietaUla/Montserrat) | Tipografi utama situs publik. |
 | **Fontsource (`@fontsource-variable/montserrat`)** | MIT License (paket); font OFL 1.1 | Fontsource Contributors | [fontsource.org](https://fontsource.org) | Distribusi berkas font woff2 untuk *self-hosting* (tanpa permintaan ke Google Fonts). |
+| **jsPDF (v4.2)** | MIT License | James Hall, yWorks GmbH & Contributors | [github.com/parallax/jsPDF](https://github.com/parallax/jsPDF) | Membuat PDF laporan di browser (pratinjau & unduhan), dimuat hanya di halaman Laporan. |
+| **jsPDF-AutoTable (v5.0)** | MIT License | Simon Bengtsson & Contributors | [github.com/simonbengtsson/jsPDF-AutoTable](https://github.com/simonbengtsson/jsPDF-AutoTable) | Tabel bertingkat halaman untuk PDF laporan. |
 
 ### 2.1 Layanan & Data Peta
 

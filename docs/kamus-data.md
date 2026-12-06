@@ -56,6 +56,7 @@ Tidak masuk ERD domain; dibuat otomatis oleh migrasi bawaan Laravel.
 |---|---|
 | View | `v_partner_map`, `v_rental_balance`, `v_monthly_revenue` |
 | Function | `fn_distance_km`, `fn_partners_nearby`, `fn_partners_with_availability`, `fn_available_vehicles`, `fn_rental_days`, `fn_calculate_total` |
+| Function laporan | `fn_report_revenue`, `fn_report_rentals`, `fn_report_receivables`, `fn_report_fleet_utilization`, `fn_report_penalties_maintenance`, `fn_report_partner_performance` |
 | Trigger | `trg_rentals_validate_partner_and_type`, `trg_rentals_sync_vehicle_status`, `trg_rentals_late_penalty`, `trg_maintenances_sync_vehicle_status` |
 | Extension | `btree_gist` (untuk exclusion constraint) |
 
@@ -243,6 +244,8 @@ Tidak masuk ERD domain; dibuat otomatis oleh migrasi bawaan Laravel.
 | `rentals_no_driver_overlap` | EXCLUDE (gist) | Sama untuk `driver_id`, hanya bila `driver_id IS NOT NULL` — satu sopir tidak bisa dipesan ganda |
 | `rentals_status_index` | INDEX btree | `(status)` |
 | `rentals_vehicle_id_start_date_end_date_index` | INDEX btree | `(vehicle_id, start_date, end_date)` — cek ketersediaan |
+| `rentals_customer_id_index` | INDEX btree | `(customer_id)` |
+| `rentals_driver_id_index` | INDEX btree | `(driver_id)` |
 
 ## 8. `payments` — Pembayaran
 
@@ -270,6 +273,7 @@ Tidak masuk ERD domain; dibuat otomatis oleh migrasi bawaan Laravel.
 | `payments_type_check` | CHECK | `type IN ('dp','full','penalty')` |
 | `payments_status_check` | CHECK | `status IN ('pending','verified','rejected')` |
 | `payments_status_index` | INDEX btree | `(status)` — antrean verifikasi |
+| `payments_rental_id_status_index` | INDEX btree | `(rental_id, status)` — join laporan & saldo per rental |
 
 ## 9. `penalties` — Denda
 
@@ -288,6 +292,7 @@ Tidak masuk ERD domain; dibuat otomatis oleh migrasi bawaan Laravel.
 | `penalties_pkey` | PRIMARY KEY | `(id)` |
 | `penalties_rental_id_foreign` | FOREIGN KEY | `rental_id → rentals(id) ON DELETE RESTRICT` |
 | `penalties_type_check` | CHECK | `type IN ('late','damage','fuel','other')` |
+| `penalties_rental_id_index` | INDEX btree | `(rental_id)` |
 
 Denda `late` dibuat otomatis oleh trigger `trg_rentals_late_penalty`: hari telat × `daily_rate_snapshot` × 1,5.
 
@@ -308,6 +313,7 @@ Denda `late` dibuat otomatis oleh trigger `trg_rentals_late_penalty`: hari telat
 |---|---|---|
 | `maintenances_pkey` | PRIMARY KEY | `(id)` |
 | `maintenances_vehicle_id_foreign` | FOREIGN KEY | `vehicle_id → vehicles(id) ON DELETE RESTRICT` |
+| `maintenances_vehicle_id_started_at_index` | INDEX btree | `(vehicle_id, started_at)` — laporan perawatan |
 
 ---
 
@@ -337,6 +343,12 @@ Denda `late` dibuat otomatis oleh trigger `trg_rentals_late_penalty`: hari telat
 | `fn_available_vehicles` | Function | `(p_start, p_end date, p_type text, p_partner_id bigint)` → `SETOF vehicles` | Kendaraan yang bisa dibooking pada rentang tanggal |
 | `fn_rental_days` | Function | `(p_start, p_end date)` → `integer` | Lama sewa (inklusif) |
 | `fn_calculate_total` | Function | `(p_vehicle_id, p_driver_id bigint, p_start, p_end date)` → `numeric` | Total = hari × (tarif + biaya sopir) |
+| `fn_report_revenue` | Function laporan | `(p_start, p_end date, p_partner_id bigint)` → `TABLE` | Pendapatan terverifikasi per hari per mitra + total berjalan |
+| `fn_report_rentals` | Function laporan | sama | Booking yang dibuat dalam periode |
+| `fn_report_receivables` | Function laporan | sama | Sewa terpakai yang masih punya sisa tagihan |
+| `fn_report_fleet_utilization` | Function laporan | sama | Hari tersewa/perawatan/menganggur per kendaraan + peringkat |
+| `fn_report_penalties_maintenance` | Function laporan | sama | Denda per jenis, biaya perawatan, laba kotor per kendaraan |
+| `fn_report_partner_performance` | Function laporan | sama | Kinerja per mitra + baris TOTAL (`GROUPING SETS`) |
 | `trg_rentals_validate_partner_and_type` | Trigger BEFORE INSERT/UPDATE `rentals` | `fn_trg_rentals_validate_partner_and_type()` | Tolak sopir untuk motor & sopir beda mitra (SQLSTATE 23514) |
 | `trg_rentals_sync_vehicle_status` | Trigger AFTER UPDATE `rentals` | `fn_trg_rentals_sync_vehicle_status()` | `vehicles.status` → `rented` / `available` mengikuti status rental |
 | `trg_rentals_late_penalty` | Trigger AFTER UPDATE `rentals` | `fn_trg_rentals_late_penalty()` | Buat denda `late` saat `returned_at` > `end_date` |

@@ -291,3 +291,16 @@ Dokumen ini mencatat setiap keputusan teknis dan arsitektur yang diambil selama 
   - Slug mitra/kategori dirapikan otomatis (`Str::slug`) dan slug kategori dicek unik per tipe; NIK wajib 16 digit angka (spasi dibuang); nomor HP publik divalidasi.
   - Migrasi `normalize_partner_contacts_and_plate_numbers` merapikan data lama (plat yang bentrok setelah dirapikan dibiarkan).
 - **Dampak**: Isian gaya Indonesia diterima apa adanya dan tersimpan benar; isian yang tidak bisa dipakai ditolak dengan pesan jelas. Test unit + feature untuk tiap kasus.
+
+---
+
+### DEC-030: Menu Laporan — Function PostgreSQL, PDF di Browser, Excel via OpenSpout
+- **Konteks**: Dosen meminta fitur Laporan. Acuan UX dari proyek lain (wanschool) memakai panel filter + pratinjau PDF di iframe, dengan PDF dibuat backend lewat antrean job. Rendara berjalan di Vercel tanpa worker antrean, batas 30 detik dan respons 4,5 MB; pembuat PDF berbasis Chrome tidak bisa jalan di runtime PHP Vercel, dan dompdf berat untuk tabel panjang.
+- **Keputusan**:
+  - Enam laporan (Pendapatan, Transaksi Sewa, Piutang, Utilisasi Armada, Denda & Perawatan, Kinerja Mitra), masing-masing satu function `fn_report_*(p_start, p_end, p_partner_id)` di PostgreSQL (CTE, `FILTER`, window function, irisan `daterange`, `LATERAL`, `GROUPING SETS`). Index FK pendukung ditambahkan.
+  - Satu `Report::build()` di PHP adalah sumber tunggal: JSON pratinjau, PDF, pratinjau Excel (`sheet`), dan file .xlsx menulis data yang sama; lebar kolom juga dihitung sekali (`widths`). Test membaca ulang file .xlsx dan membandingkannya dengan JSON.
+  - Filter mitra ditegakkan di query: `ReportFilters` selalu mengisi `p_partner_id` dengan mitra milik akun mitra, mengabaikan `partner_id` dari request.
+  - PDF dibuat di browser (jsPDF + autotable, dimuat dinamis hanya saat dibutuhkan) sehingga server hanya menjalankan query; Excel ditulis server dengan OpenSpout (streaming). Pratinjau Excel berupa lembar bergaya spreadsheet dari `sheet` (maks. 500 baris data; file berisi semua baris). Di HP, PDF dibuka di tab baru.
+  - Halaman Filament kustom memuat komponen Alpine lewat `x-load-src` (Vite entry dengan `preserveEntrySignatures: 'exports-only'`) dan CSS sendiri yang memakai variabel tema Filament (mode gelap ikut).
+  - Dependensi baru (disetujui): `openspout/openspout`, `jspdf`, `jspdf-autotable` (semua MIT).
+- **Dampak**: Tanpa antrean/worker; laporan tersaji dalam satu permintaan. Periode dibatasi 366 hari. Skrip demo `docs/demo/07_reports.sql`.
