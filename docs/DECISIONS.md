@@ -264,3 +264,14 @@ Dokumen ini mencatat setiap keputusan teknis dan arsitektur yang diambil selama 
 - **Konteks**: Di Vercel, beranda gagal dengan `SQLSTATE[42883]: operator does not exist: boolean = integer` (`where "is_active" = 1`). Laravel mengubah boolean menjadi integer sebelum diikat; dengan `PDO::ATTR_EMULATE_PREPARES` nilai itu ditempel langsung ke SQL sehingga PostgreSQL menolak. Bug dapat direproduksi lokal (hampir seluruh test gagal dengan emulasi aktif).
 - **Keputusan**: Untuk pooler mode transaksi (Supabase port 6543) dipakai `Pdo\Pgsql::ATTR_DISABLE_PREPARES` lewat `DB_DISABLE_PREPARES=true` (default di `api/index.php`). Query tetap berparameter dan tipenya ditentukan server, tetapi tanpa *named prepared statement* yang tidak didukung pooler. `DB_EMULATE_PREPARES` tidak lagi dipakai. Ditambah test regresi koneksi bermode pooler. Amandemen atas DEC-026 dan PRD bagian 11.
 - **Dampak**: Seluruh test lulus dengan opsi ini; kueri boolean berjalan di pooler transaksi.
+
+---
+
+### DEC-028: Jam Operasional Terstruktur (`App\Casts\OpeningHours`)
+- **Konteks**: Di production, mitra yang jam operasionalnya diisi lewat form admin (KeyValue teks bebas) selalu tampil **Tutup**. Pembaca lama hanya mengerti kunci hari huruf kecil (`senin`) dan format `HH:MM - HH:MM`, sehingga `Senin`, `24 jam`, `8:00 - 20:00`, atau `08.00 - 20.00` (di peta) dianggap tutup. Selain itu, data seeder `{open, close}` tidak bisa diedit dengan benar oleh KeyValue, jam lewat tengah malam tidak didukung, dan status di peta memakai jam perangkat pengunjung, bukan WIB.
+- **Keputusan**:
+  - Satu cast `App\Casts\OpeningHours` (direktori standar `make:cast`) menjadi satu-satunya pembaca/penulis kolom `partners.opening_hours`. Bentuk tersimpan selalu tujuh hari `{open, close, closed, all_day}`; masukan lama tetap dibaca (huruf kapital/singkatan hari, "24 jam", "Tutup", pemisah titik/en dash/"s/d", jam satu digit, detik).
+  - Status buka dihitung dalam WIB, jam tutup eksklusif, dan jam tutup < jam buka berarti buka melewati tengah malam. Logika yang sama dipakai di JS peta (`map-utils.js`, `Intl` zona `Asia/Jakarta`).
+  - Form admin diganti per hari: mode (Jam tertentu / Buka 24 jam / Tutup) + pemilih jam, validasi jam buka ≠ jam tutup, dan aksi "Samakan semua hari".
+  - Migrasi `normalize_partner_opening_hours` merapikan data yang sudah tersimpan.
+- **Dampak**: Admin tidak bisa lagi salah format; data lama langsung terbaca benar meski migrasi belum dijalankan. Test unit untuk semua format dan kasus tengah malam, plus test form admin, data peta, dan migrasi.

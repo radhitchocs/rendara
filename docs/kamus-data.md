@@ -77,7 +77,7 @@ Tidak masuk ERD domain; dibuat otomatis oleh migrasi bawaan Laravel.
 | 10 | `instagram` | instagram | varchar(255) | Ya | | | Username Instagram |
 | 11 | `logo_path` | berkas_logo | varchar(255) | Ya | | | Path logo di storage media |
 | 12 | `cover_path` | berkas_sampul | varchar(255) | Ya | | | Path foto sampul di storage media |
-| 13 | `opening_hours` | jam_buka | jsonb | Tidak | | | Jam buka per hari, mis. `{"senin": {"open": "08:00", "close": "20:00"}, …}` |
+| 13 | `opening_hours` | jam_buka | jsonb | Tidak | | | Jam buka 7 hari, bentuk standar `{"senin": {"open": "08:00", "close": "20:00", "closed": false, "all_day": false}, …}`; dibaca/ditulis lewat cast `App\Casts\OpeningHours` (jam WIB, tutup < buka = lewat tengah malam) |
 | 14 | `bank_name` | nama_bank | varchar(255) | Tidak | | | Nama bank tujuan transfer |
 | 15 | `bank_account_no` | nomor_rekening | varchar(255) | Tidak | | | Nomor rekening |
 | 16 | `bank_account_holder` | atas_nama_rekening | varchar(255) | Tidak | | | Atas nama rekening |

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\OpeningHours;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
@@ -18,7 +19,7 @@ class PartnerMap extends Model
         return [
             'latitude' => 'float',
             'longitude' => 'float',
-            'opening_hours' => 'array',
+            'opening_hours' => OpeningHours::class,
             'cars_count' => 'integer',
             'motorcycles_count' => 'integer',
             'min_daily_rate_car' => 'float',
@@ -29,50 +30,18 @@ class PartnerMap extends Model
 
     public function isOpenNow(?Carbon $now = null): bool
     {
-        $now = $now ? $now->timezone('Asia/Jakarta') : Carbon::now('Asia/Jakarta');
-        $daysMap = [
-            0 => 'minggu',
-            1 => 'senin',
-            2 => 'selasa',
-            3 => 'rabu',
-            4 => 'kamis',
-            5 => 'jumat',
-            6 => 'sabtu',
-        ];
-
-        $dayKey = $daysMap[$now->dayOfWeek];
-        $hours = $this->opening_hours[$dayKey] ?? null;
-
-        if (! $hours || ! isset($hours['open'], $hours['close'])) {
-            return false;
-        }
-
-        $currentTime = $now->format('H:i');
-
-        return $currentTime >= $hours['open'] && $currentTime <= $hours['close'];
+        return OpeningHours::isOpenAt($this->opening_hours, $now ?? Carbon::now());
     }
 
     public function getTodayHoursString(): string
     {
-        $now = Carbon::now('Asia/Jakarta');
-        $daysMap = [
-            0 => 'minggu',
-            1 => 'senin',
-            2 => 'selasa',
-            3 => 'rabu',
-            4 => 'kamis',
-            5 => 'jumat',
-            6 => 'sabtu',
-        ];
+        $today = $this->opening_hours[OpeningHours::dayKeyAt(Carbon::now())];
 
-        $dayKey = $daysMap[$now->dayOfWeek];
-        $hours = $this->opening_hours[$dayKey] ?? null;
-
-        if (! $hours || ! isset($hours['open'], $hours['close'])) {
-            return 'Tutup Hari Ini';
-        }
-
-        return "{$hours['open']} - {$hours['close']} WIB";
+        return match (true) {
+            $today['closed'] => 'Tutup Hari Ini',
+            $today['all_day'] => 'Buka 24 jam',
+            default => OpeningHours::label($today).' WIB',
+        };
     }
 
     public function getVehicleTypesSummary(): string

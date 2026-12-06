@@ -61,8 +61,8 @@ test('/peta/data exposes categories, fleet names and normalized opening hours', 
         ->and(collect($partner['categories'])->pluck('label')->sort()->values()->all())->toBe(['MPV', 'Matic'])
         ->and($partner['fleet_names'])->toBe(['Honda Vario 125', 'Toyota Avanza'])
         ->and($partner['min_daily_rate'])->toEqual(90000)
-        ->and($partner['opening_hours']['senin'])->toBe(['open' => '08:00', 'close' => '20:00', 'closed' => false])
-        ->and($partner['opening_hours']['selasa'])->toBe(['open' => '07:00', 'close' => '21:00', 'closed' => false])
+        ->and($partner['opening_hours']['senin'])->toBe(['open' => '08:00', 'close' => '20:00', 'closed' => false, 'all_day' => false])
+        ->and($partner['opening_hours']['selasa'])->toBe(['open' => '07:00', 'close' => '21:00', 'closed' => false, 'all_day' => false])
         ->and($partner['opening_hours']['minggu']['closed'])->toBeTrue()
         ->and($partner['cover_url'])->toEndWith('images/partner-placeholder.svg');
 });

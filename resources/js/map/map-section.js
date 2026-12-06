@@ -18,6 +18,7 @@ import {
     formatRupiah,
     instagramUrl,
     isOpenNow,
+    formatHours,
     searchUrl,
     todayStatus,
     whatsappUrl,
@@ -117,6 +118,7 @@ export default function mapSection(config) {
         searchUrl,
         isOpenNow,
         todayStatus,
+        formatHours,
         currentDayId,
 
         _engine: null,

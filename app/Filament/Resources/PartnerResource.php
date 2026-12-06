@@ -2,16 +2,20 @@
 
 namespace App\Filament\Resources;
 
+use App\Casts\OpeningHours;
 use App\Filament\Resources\PartnerResource\Pages;
 use App\Models\Partner;
+use Filament\Forms\Components\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Grid;
-use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Section;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
 use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -133,12 +137,9 @@ class PartnerResource extends Resource
                     ]),
 
                 Section::make('Jam Operasional & Status')
+                    ->description('Jam dalam WIB. Jika tutup lewat tengah malam, isi apa adanya, mis. buka 20:00 tutup 02:00.')
                     ->schema([
-                        KeyValue::make('opening_hours')
-                            ->label('Jam Operasional Harian')
-                            ->helperText('Contoh Key: senin, selasa, rabu, kamis, jumat, sabtu, minggu. Value: 08:00 - 20:00 atau Tutup')
-                            ->keyLabel('Hari')
-                            ->valueLabel('Jam Buka'),
+                        ...self::openingHoursFields(),
 
                         Toggle::make('is_active')
                             ->label('Mitra Aktif')
@@ -168,6 +169,68 @@ class PartnerResource extends Resource
                         ]),
                     ]),
             ]);
+    }
+
+    /**
+     * Satu baris per hari: mode (jam tertentu / 24 jam / tutup) + jam buka & tutup.
+     * Disimpan dalam bentuk standar oleh cast {@see OpeningHours}.
+     *
+     * @return array<int, Grid>
+     */
+    protected static function openingHoursFields(): array
+    {
+        return collect(OpeningHours::DAYS)
+            ->map(function (string $day): Grid {
+                $hasHours = fn (Get $get): bool => $get("opening_hours.{$day}.mode") === 'hours';
+
+                $mode = Select::make("opening_hours.{$day}.mode")
+                    ->label(Str::ucfirst($day))
+                    ->options(OpeningHours::MODES)
+                    ->default('hours')
+                    ->selectablePlaceholder(false)
+                    ->required()
+                    ->live()
+                    ->afterStateUpdated(function (Get $get, Set $set, ?string $state) use ($day): void {
+                        if ($state === 'hours' && blank($get("opening_hours.{$day}.open"))) {
+                            $set("opening_hours.{$day}.open", '08:00');
+                            $set("opening_hours.{$day}.close", '20:00');
+                        }
+                    });
+
+                if ($day === OpeningHours::DAYS[0]) {
+                    $mode->hintAction(
+                        Action::make('applyToAllDays')
+                            ->label('Samakan semua hari')
+                            ->icon('heroicon-m-document-duplicate')
+                            ->action(function (Get $get, Set $set) use ($day): void {
+                                foreach (array_slice(OpeningHours::DAYS, 1) as $otherDay) {
+                                    foreach (['mode', 'open', 'close'] as $field) {
+                                        $set("opening_hours.{$otherDay}.{$field}", $get("opening_hours.{$day}.{$field}"));
+                                    }
+                                }
+                            }),
+                    );
+                }
+
+                return Grid::make(['default' => 1, 'sm' => 3])->schema([
+                    $mode,
+                    TimePicker::make("opening_hours.{$day}.open")
+                        ->label('Jam buka')
+                        ->seconds(false)
+                        ->default('08:00')
+                        ->required()
+                        ->visible($hasHours),
+                    TimePicker::make("opening_hours.{$day}.close")
+                        ->label('Jam tutup')
+                        ->seconds(false)
+                        ->default('20:00')
+                        ->required()
+                        ->different("opening_hours.{$day}.open")
+                        ->validationMessages(['different' => 'Jam tutup harus berbeda dari jam buka. Pilih "Buka 24 jam" bila buka seharian.'])
+                        ->visible($hasHours),
+                ]);
+            })
+            ->all();
     }
 
     public static function table(Table $table): Table

@@ -6,7 +6,7 @@
 {{-- Padanan wia-umkm src/app/[slug]/umkm-detail-client.tsx --}}
 @php
     $days = ['senin' => 'Senin', 'selasa' => 'Selasa', 'rabu' => 'Rabu', 'kamis' => 'Kamis', 'jumat' => 'Jumat', 'sabtu' => 'Sabtu', 'minggu' => 'Minggu'];
-    $todayKey = ['minggu', 'senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'][now('Asia/Jakarta')->dayOfWeek];
+    $todayKey = \App\Casts\OpeningHours::dayKeyAt(now());
     $hours = $partner->normalizedOpeningHours();
     $isOpen = $partner->isOpenNow();
     $hasCars = $partner->vehicles->contains(fn ($v) => $v->isCar());
@@ -116,7 +116,7 @@
                         ])>
                             <span @class(['font-semibold' => $key === $todayKey, 'font-medium' => $key !== $todayKey])>{{ $name }}</span>
                             <span @class(['text-sm', 'font-medium' => $key === $todayKey])>
-                                {{ $hours[$key]['closed'] ? 'Tutup' : $hours[$key]['open'].' - '.$hours[$key]['close'] }}
+                                {{ \App\Casts\OpeningHours::label($hours[$key]) }}
                             </span>
                         </div>
                     @endforeach

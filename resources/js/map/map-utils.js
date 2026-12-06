@@ -13,7 +13,22 @@ export const DAYS = [
     { id: 'minggu', label: 'Minggu' },
 ];
 
-const DAYS_BY_INDEX = ['minggu', 'senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'];
+const DAYS_BY_WEEKDAY = { Sun: 'minggu', Mon: 'senin', Tue: 'selasa', Wed: 'rabu', Thu: 'kamis', Fri: 'jumat', Sat: 'sabtu' };
+
+// Jam buka mitra dalam WIB — sama dengan perhitungan server (App\Casts\OpeningHours::isOpenAt)
+const WIB = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jakarta', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+const wibNow = () => {
+    const parts = Object.fromEntries(WIB.formatToParts(new Date()).map((p) => [p.type, p.value]));
+    return { dayId: DAYS_BY_WEEKDAY[parts.weekday], minutes: Number(parts.hour) * 60 + Number(parts.minute) };
+};
+
+const toMinutes = (time) => {
+    const [h, m] = String(time).split(':').map(Number);
+    return h * 60 + m;
+};
+
+const previousDayId = (dayId) => DAYS[(DAYS.findIndex((d) => d.id === dayId) + 6) % 7].id;
 
 /** Warna tipe (satu warna per tipe, diambil dari palet kategori wia-umkm). */
 export const TYPE_META = {
@@ -25,24 +40,28 @@ export const TYPE_META = {
 /** Palet kategori wia-umkm (Makanan, Minuman, Jasa, Kesehatan, Pendidikan). */
 export const CATEGORY_PALETTE = ['bg-cat-1', 'bg-cat-2', 'bg-cat-3', 'bg-cat-4', 'bg-cat-5'];
 
-export const currentDayId = () => DAYS_BY_INDEX[new Date().getDay()];
+export const currentDayId = () => wibNow().dayId;
 
-export const currentTime = () => {
-    const now = new Date();
-    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+/** Label satu hari: "08:00 - 20:00", "24 jam", atau "Tutup". */
+export const formatHours = (day) => (!day || day.closed ? 'Tutup' : day.all_day ? '24 jam' : `${day.open} - ${day.close}`);
+
+/** Jam buka kemarin yang melewati tengah malam dan masih berjalan (mis. 20:00 - 02:00). */
+const openFromYesterday = (hours, { dayId, minutes }) => {
+    const prev = hours?.[previousDayId(dayId)];
+    return Boolean(prev && !prev.closed && !prev.all_day && toMinutes(prev.close) < toMinutes(prev.open) && minutes < toMinutes(prev.close));
 };
 
-/** Sama dengan isOpenNow() wia-umkm (waktu lokal peramban). */
+const openToday = (today, { minutes }) => {
+    if (!today || today.closed) return false;
+    if (today.all_day) return true;
+    const open = toMinutes(today.open);
+    const close = toMinutes(today.close);
+    return close > open ? minutes >= open && minutes < close : minutes >= open;
+};
+
 export const isOpenNow = (hours) => {
-    const today = hours?.[currentDayId()];
-    if (!today || today.closed || !today.open || !today.close) return false;
-    const toMin = (t) => {
-        const [h, m] = t.split(':').map(Number);
-        return h * 60 + m;
-    };
-    const now = new Date();
-    const cur = now.getHours() * 60 + now.getMinutes();
-    return cur >= toMin(today.open) && cur <= toMin(today.close);
+    const now = wibNow();
+    return openToday(hours?.[now.dayId], now) || openFromYesterday(hours, now);
 };
 
 /**
@@ -50,14 +69,17 @@ export const isOpenNow = (hours) => {
  * @returns {{ text: string, tone: 'red'|'orange'|null, suffix: string }}
  */
 export const todayStatus = (hours) => {
-    const today = hours?.[currentDayId()];
-    const now = currentTime();
-    if (!today || today.closed) return { text: 'Tutup', tone: 'red', suffix: '' };
-    if (today.open && now < today.open) {
-        return { text: 'Tutup', tone: 'orange', suffix: ` (${today.open} - ${today.close})` };
+    const now = wibNow();
+    const today = hours?.[now.dayId];
+    if (today?.all_day) return { text: 'Buka 24 jam', tone: null, suffix: '' };
+    if (openToday(today, now)) return { text: formatHours(today), tone: null, suffix: '' };
+    if (openFromYesterday(hours, now)) {
+        return { text: `Buka hingga ${hours[previousDayId(now.dayId)].close}`, tone: null, suffix: '' };
     }
-    if (today.close && !(now < today.close)) return { text: 'Tutup', tone: 'red', suffix: '' };
-    return { text: `${today.open || ''} - ${today.close || ''}`, tone: null, suffix: '' };
+    if (today && !today.closed && now.minutes < toMinutes(today.open)) {
+        return { text: 'Tutup', tone: 'orange', suffix: ` (${formatHours(today)})` };
+    }
+    return { text: 'Tutup', tone: 'red', suffix: '' };
 };
 
 export const formatRupiah = (value) =>

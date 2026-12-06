@@ -44,7 +44,7 @@
                              :class="day.id === currentDayId() ? 'font-medium' : 'text-gray-600'"
                              :style="`animation: rd-slide-left 0.3s ${0.1 + i * 0.03}s both`">
                             <span class="capitalize" x-text="day.label"></span>
-                            <span x-text="p.opening_hours?.[day.id]?.closed ? 'Tutup' : `${p.opening_hours?.[day.id]?.open || ''} - ${p.opening_hours?.[day.id]?.close || ''}`"></span>
+                            <span x-text="formatHours(p.opening_hours?.[day.id])"></span>
                         </div>
                     </template>
                 </div>
