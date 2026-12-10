@@ -186,6 +186,18 @@ return new class extends Migration
 
                 RETURN v_total - v_used - p_qty;
             END $$;
+
+            -- Sisa stok pada rentang waktu (untuk cek ketersediaan di form; tidak membuka data pinjaman orang lain)
+            CREATE OR REPLACE FUNCTION fn_stock_remaining(p_stock_id bigint, p_period tstzrange) RETURNS integer
+            LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+                SELECT s.quantity - COALESCE((
+                    SELECT SUM(bi.quantity)::integer
+                    FROM booking_items bi
+                    JOIN bookings b ON b.id = bi.booking_id
+                    WHERE bi.asset_stock_id = s.id AND fn_booking_is_active(b.status) AND b.period && p_period
+                ), 0)
+                FROM asset_stocks s WHERE s.id = p_stock_id
+            $$;
         SQL);
 
         // ------------------------------------------------------------------
@@ -736,7 +748,7 @@ return new class extends Migration
             'fn_trg_penalty_points_block()', 'fn_trg_handovers_after()', 'fn_trg_handovers_before()', 'fn_trg_approvals_after()',
             'fn_trg_approvals_before()', 'fn_trg_bookings_after()', 'fn_promote_waitlist(bigint)', 'fn_trg_bookings_before()',
             'fn_trg_booking_items_after()', 'fn_trg_booking_items_before()', 'fn_occupy_booking_item(bigint)',
-            'fn_check_stock(bigint, tstzrange, integer, bigint)', 'fn_trg_calendar_exceptions_reexpand()', 'fn_trg_course_schedules_expand()',
+            'fn_check_stock(bigint, tstzrange, integer, bigint)', 'fn_stock_remaining(bigint, tstzrange)', 'fn_trg_calendar_exceptions_reexpand()', 'fn_trg_course_schedules_expand()',
             'fn_expand_course_schedules(bigint)', 'fn_expand_course_schedule(bigint)', 'fn_new_booking_code()',
             'fn_booking_transition_allowed(text, text)', 'fn_occupancy_state(text)', 'fn_booking_is_active(text)',
             'fn_wib_range(date, time, time)', 'fn_rule(text)', 'fn_ctx_can_manage(bigint)', 'fn_ctx_sees_all()',

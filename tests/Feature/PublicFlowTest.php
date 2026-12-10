@@ -1,0 +1,128 @@
+<?php
+
+use App\Enums\BookingStatus;
+use App\Models\Booking;
+use App\Models\CourseSchedule;
+use App\Models\Floor;
+use App\Models\Room;
+use App\Models\Semester;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    // Januari 2030: semester uji dengan satu kuliah Senin 07.00–09.30 di R. Kelas 101
+    $semester = Semester::create(['name' => 'Uji 2030', 'starts_on' => '2030-01-01', 'ends_on' => '2030-01-31']);
+    CourseSchedule::create([
+        'semester_id' => $semester->id, 'room_id' => Room::where('code', 'GS2-101')->value('id'),
+        'course_name' => 'Basis Data Lanjut', 'day_of_week' => 1, 'starts_at' => '07:00', 'ends_at' => '09:30',
+    ]);
+});
+
+function bookingForm(array $overrides = []): array
+{
+    return array_merge([
+        'date' => '2030-01-07', 'start' => '10:00', 'end' => '12:00', 'room' => 'GS2-101',
+        'participants' => 20, 'purpose' => 'Rapat panitia',
+    ], $overrides);
+}
+
+test('beranda menampilkan denah tiga lantai Giri Santika II', function () {
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('Denah Gedung Giri Santika II')
+        ->assertSee('Fasilkom Lab (R. 107)')
+        ->assertSee('R. Seminar')
+        ->assertSee('Lab. Rekayasa dan Bisnis Digital');
+});
+
+test('status lantai pada jam kuliah menandai ruang sebagai sedang kuliah', function () {
+    $floor = Floor::where('number', 1)->first();
+
+    $this->getJson(route('api.floors.status', ['floor' => $floor, 'at' => '2030-01-07T08:00:00+07:00']))
+        ->assertOk()
+        ->assertJsonPath('is_open', true)
+        ->assertJsonPath('rooms.GS2-101.status', 'kuliah')
+        ->assertJsonPath('rooms.GS2-101.label', 'Basis Data Lanjut')
+        ->assertJsonPath('rooms.GS2-DEKAN.status', 'tidak_bisa');
+
+    $this->getJson(route('api.floors.status', ['floor' => $floor, 'at' => '2030-01-07T10:00:00+07:00']))
+        ->assertJsonPath('rooms.GS2-101.status', 'tersedia');
+});
+
+test('pencarian ruang kosong mengecualikan ruang yang terpakai', function () {
+    $codes = $this->getJson(route('api.rooms.available', ['date' => '2030-01-07', 'from' => '08:00', 'to' => '09:00']))
+        ->assertOk()->json('codes');
+
+    expect($codes)->not->toContain('GS2-101')->toContain('GS2-102');
+});
+
+test('cek ketersediaan memberi alternatif jam dan ruang saat bentrok', function () {
+    $this->actingAs(demoUser('mahasiswa'))
+        ->getJson(route('api.availability', ['date' => '2030-01-07', 'start' => '08:00', 'end' => '09:00', 'room' => 'GS2-101', 'participants' => 20]))
+        ->assertOk()
+        ->assertJsonPath('ok', false)
+        ->assertJsonPath('conflicts.0.label', 'Basis Data Lanjut')
+        ->assertJsonPath('alternatives.times.0.starts', '09:30')
+        ->assertJsonCount(4, 'alternatives.rooms');
+});
+
+test('peminjam masuk dan mengajukan peminjaman yang tidak bentrok', function () {
+    $this->post(route('login'), ['email' => 'mahasiswa@sipinjam.test', 'password' => 'password'])
+        ->assertRedirect(route('bookings.index'));
+
+    $response = $this->post(route('bookings.store'), bookingForm());
+    $booking = Booking::where('purpose', 'Rapat panitia')->firstOrFail();
+
+    $response->assertRedirect(route('bookings.show', $booking));
+    expect($booking->status)->toBe(BookingStatus::Diajukan);
+
+    $this->get(route('bookings.show', $booking))->assertOk()->assertSee('Menunggu persetujuan');
+});
+
+test('pengajuan bentrok kembali ke form dengan pesan dari database dan tawaran daftar tunggu', function () {
+    $this->actingAs(demoUser('mahasiswa'))
+        ->from(route('bookings.create'))
+        ->post(route('bookings.store'), bookingForm(['start' => '08:00', 'end' => '10:00']))
+        ->assertRedirect(route('bookings.create'))
+        ->assertSessionHasErrors(['booking' => 'R. Kelas 101 sudah terpakai (kuliah: "Basis Data Lanjut") pada 07-01-2030 07:00 – 09:30.'])
+        ->assertSessionHas('can_waitlist', true);
+
+    expect(Booking::where('purpose', 'Rapat panitia')->exists())->toBeFalse();
+});
+
+test('daftar tunggu lewat form lalu naik otomatis saat pemegang slot membatalkan', function () {
+    $this->actingAs(demoUser('mahasiswa'))->post(route('bookings.store'), bookingForm(['purpose' => 'Pemegang slot']));
+    $holder = Booking::where('purpose', 'Pemegang slot')->first();
+
+    $this->actingAs(demoUser('dosen'))->post(route('bookings.store'), bookingForm(['purpose' => 'Antre', 'waitlist' => 1]));
+    $queued = Booking::where('purpose', 'Antre')->first();
+    expect($queued->status)->toBe(BookingStatus::Draft);
+
+    $this->actingAs(demoUser('mahasiswa'))->post(route('bookings.cancel', $holder))->assertSessionHas('success');
+
+    expect($queued->refresh()->status)->toBe(BookingStatus::Diajukan);
+});
+
+test('peminjam tidak dapat membuka pengajuan milik orang lain (RLS)', function () {
+    $this->actingAs(demoUser('mahasiswa'))->post(route('bookings.store'), bookingForm(['purpose' => 'Milik mahasiswa']));
+    $booking = Booking::where('purpose', 'Milik mahasiswa')->first();
+
+    $this->actingAs(demoUser('dosen'))->get(route('bookings.show', $booking))->assertNotFound();
+});
+
+test('ormawa wajib melampirkan surat permohonan', function () {
+    $this->actingAs(demoUser('ormawa'))
+        ->post(route('bookings.store'), bookingForm())
+        ->assertSessionHasErrors(['letter']);
+});
+
+test('pengelola tidak memakai form peminjam', function () {
+    $this->actingAs(demoUser('tu'))->post(route('bookings.store'), bookingForm())->assertForbidden();
+});
+
+test('endpoint cron menolak tanpa token dan menjalankan pekerjaan dengan token', function () {
+    $this->getJson(route('cron.run'))->assertUnauthorized();
+    $this->getJson(route('cron.run'), ['Authorization' => 'Bearer testing-cron-token'])
+        ->assertOk()->assertJsonPath('success', true);
+});

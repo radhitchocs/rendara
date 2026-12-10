@@ -32,6 +32,9 @@ return [
         'whatsapp' => WhatsappNumber::normalize(env('SIPINJAM_WHATSAPP', '6281234567890')),
     ],
 
+    // Tampilkan daftar akun demo di halaman masuk (matikan setelah akun asli dipakai)
+    'show_demo_accounts' => (bool) env('SIPINJAM_SHOW_DEMO_ACCOUNTS', true),
+
     // Token endpoint /cron/*. Tanpa nilai, endpoint selalu menolak (401).
     'cron_token' => env('SIPINJAM_CRON_TOKEN', env('CRON_SECRET')),
 ];
