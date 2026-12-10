@@ -2,11 +2,8 @@
 
 namespace App\Providers\Filament;
 
-use App\Filament\Widgets\PendingPaymentsWidget;
-use App\Filament\Widgets\RevenueChartWidget;
-use App\Filament\Widgets\StatsOverviewWidget;
-use App\Filament\Widgets\TodayDueRentalsWidget;
 use App\Http\Controllers\ReportController;
+use App\Http\Middleware\ApplyDatabaseContext;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -32,31 +29,27 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
-            ->brandName('Rendara')
+            ->brandName('SIPinjam FIK')
             ->brandLogo(asset('images/logo.svg'))
             ->brandLogoHeight('2rem')
             ->favicon(asset('images/logo.svg'))
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::Red,
                 'gray' => Color::Slate,
             ])
             ->navigationGroups([
-                'Operasional Rental',
-                'Armada & Driver',
-                'Master & Pelanggan',
+                'Peminjaman',
+                'Ruang & Aset',
+                'Akademik',
                 'Laporan',
+                'Pengaturan',
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([
                 Pages\Dashboard::class,
             ])
-            ->widgets([
-                StatsOverviewWidget::class,
-                RevenueChartWidget::class,
-                TodayDueRentalsWidget::class,
-                PendingPaymentsWidget::class,
-            ])
+            ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
@@ -70,6 +63,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                ApplyDatabaseContext::class,
             ])
             ->authenticatedRoutes(function (): void {
                 Route::get('laporan/{report}/data', [ReportController::class, 'data'])->name('reports.data');

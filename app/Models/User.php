@@ -15,55 +15,58 @@ class User extends Authenticatable implements FilamentUser
 {
     use HasFactory, Notifiable;
 
-    protected $fillable = [
-        'name',
-        'email',
-        'password',
-        'role',
-        'partner_id',
-    ];
+    protected $fillable = ['name', 'email', 'password', 'role', 'unit_id', 'identity_number', 'phone'];
 
-    protected $hidden = [
-        'password',
-        'remember_token',
-    ];
+    protected $hidden = ['password', 'remember_token'];
 
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
+            'blocked_until' => 'datetime',
             'password' => 'hashed',
             'role' => Role::class,
         ];
     }
 
-    public function partner(): BelongsTo
+    public function unit(): BelongsTo
     {
-        return $this->belongsTo(Partner::class);
+        return $this->belongsTo(Unit::class);
     }
 
-    public function isAdmin(): bool
+    public function bookings(): HasMany
     {
-        return $this->role === Role::Admin;
+        return $this->hasMany(Booking::class);
     }
 
-    public function isStaff(): bool
+    public function penaltyPoints(): HasMany
     {
-        return $this->role === Role::Staff;
-    }
-
-    public function isPartner(): bool
-    {
-        return $this->role === Role::Partner;
+        return $this->hasMany(PenaltyPoint::class);
     }
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return in_array($this->role, [Role::Admin, Role::Staff, Role::Partner], true);
+        return ! $this->role->isBorrower();
     }
 
-    public function verifiedPayments(): HasMany
+    public function isBlocked(): bool
     {
-        return $this->hasMany(Payment::class, 'verified_by');
+        return $this->blocked_until !== null && $this->blocked_until->isFuture();
+    }
+
+    /**
+     * Unit yang dikelola akun ini (konteks RLS app.unit_ids).
+     *
+     * @return array<int, int>
+     */
+    public function managedUnitIds(): array
+    {
+        return $this->role->isUnitManager() && $this->unit_id ? [$this->unit_id] : [];
+    }
+
+    /** Poin sanksi dalam jendela penghitungan blokir. */
+    public function activePenaltyPoints(): int
+    {
+        return (int) $this->penaltyPoints()->where('created_at', '>=', now()->subDays(90))->sum('points');
     }
 }
