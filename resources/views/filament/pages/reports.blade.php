@@ -51,15 +51,15 @@
                 </div>
 
                 <label class="rdr-field">
-                    <span class="rdr-label">Mitra</span>
-                    @if ($config['isPartner'])
-                        <span class="rdr-static">{{ $config['partnerName'] }}</span>
+                    <span class="rdr-label">Unit pengelola</span>
+                    @if ($config['isUnitLocked'])
+                        <span class="rdr-static">{{ $config['unitName'] }}</span>
                     @else
                         <x-filament::input.wrapper>
-                            <x-filament::input.select x-model="filters.partner_id">
-                                <option value="">Semua mitra</option>
-                                @foreach ($config['partners'] as $partner)
-                                    <option value="{{ $partner['id'] }}">{{ $partner['name'] }}</option>
+                            <x-filament::input.select x-model="filters.unit_id">
+                                <option value="">Semua unit</option>
+                                @foreach ($config['units'] as $unit)
+                                    <option value="{{ $unit['id'] }}">{{ $unit['name'] }}</option>
                                 @endforeach
                             </x-filament::input.select>
                         </x-filament::input.wrapper>
@@ -72,6 +72,9 @@
                     </x-filament::button>
                     <x-filament::button color="success" icon="heroicon-m-table-cells" x-on:click="setView('excel')" x-bind:disabled="status === 'loading'">
                         Lihat Excel
+                    </x-filament::button>
+                    <x-filament::button color="gray" size="sm" icon="heroicon-m-arrow-path" x-on:click="refreshData()" x-bind:disabled="status === 'loading'">
+                        Perbarui data (refresh materialized view)
                     </x-filament::button>
                 </div>
 

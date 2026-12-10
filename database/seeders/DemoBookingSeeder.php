@@ -112,6 +112,9 @@ class DemoBookingSeeder extends Seeder
             'title' => 'Servis AC berkala', 'period' => TimeRange::literal($at(2, '18:00'), $at(3, '07:00')), 'cost' => 1200000, 'status' => 'terjadwal',
         ]);
 
+        // Data demo: beri durasi persetujuan yang bervariasi (30 menit–30 jam) agar laporan durasi bermakna
+        DB::statement('UPDATE approvals SET decided_at = created_at + make_interval(mins => (30 + (id * 397) % 1800)::integer) WHERE decided_at IS NOT NULL');
+        DB::select('SELECT fn_refresh_report_views()');
         DB::select("select set_config('app.allow_past', '', false)");
     }
 

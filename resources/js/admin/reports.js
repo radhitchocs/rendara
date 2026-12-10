@@ -21,12 +21,12 @@ const toDateString = (date) =>
 export function rdReport(config) {
     return {
         reports: config.reports,
-        partners: config.partners,
-        isPartner: config.isPartner,
-        partnerName: config.partnerName,
+        units: config.units,
+        isUnitLocked: config.isUnitLocked,
+        unitName: config.unitName,
         active: config.reports[0].key,
         view: 'pdf',
-        filters: { start: config.defaults.start, end: config.defaults.end, partner_id: '' },
+        filters: { start: config.defaults.start, end: config.defaults.end, unit_id: '' },
         status: 'idle',
         errorMessage: '',
         result: null,
@@ -45,7 +45,7 @@ export function rdReport(config) {
             this.isMobile = mobile.matches;
             mobile.addEventListener('change', (event) => (this.isMobile = event.matches));
 
-            ['filters.start', 'filters.end', 'filters.partner_id'].forEach((key) => this.$watch(key, () => this.schedule()));
+            ['filters.start', 'filters.end', 'filters.unit_id'].forEach((key) => this.$watch(key, () => this.schedule()));
             this.load();
         },
 
@@ -148,7 +148,7 @@ export function rdReport(config) {
 
         query() {
             const params = new URLSearchParams({ start: this.filters.start, end: this.filters.end });
-            if (!this.isPartner && this.filters.partner_id) params.set('partner_id', this.filters.partner_id);
+            if (!this.isUnitLocked && this.filters.unit_id) params.set('unit_id', this.filters.unit_id);
             return params.toString();
         },
 
@@ -223,6 +223,11 @@ export function rdReport(config) {
 
         openPdf() {
             if (this.pdfUrl) window.open(this.pdfUrl.split('#')[0], '_blank', 'noopener');
+        },
+
+        async refreshData() {
+            await this.$wire.refreshViews();
+            this.load();
         },
 
         downloadExcel() {

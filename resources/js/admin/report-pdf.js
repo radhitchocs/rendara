@@ -15,12 +15,12 @@ export function buildPdf(report) {
     const doc = new jsPDF({ orientation: landscape ? 'landscape' : 'portrait', unit: 'pt', format: 'a4' });
     const pageWidth = doc.internal.pageSize.getWidth();
 
-    doc.setProperties({ title: `Laporan ${report.title}`, author: 'Rendara', creator: 'Rendara' });
+    doc.setProperties({ title: `Laporan ${report.title}`, author: 'SIPinjam FIK', creator: 'SIPinjam FIK' });
 
     doc.setFont('helvetica', 'bold').setFontSize(15).setTextColor(...INK);
-    doc.text(`Rendara — Laporan ${report.title}`, MARGIN, MARGIN + 6);
+    doc.text(`SIPinjam FIK — Laporan ${report.title}`, MARGIN, MARGIN + 6);
     doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(...MUTED);
-    doc.text(`Periode: ${report.meta.period}   ·   Mitra: ${report.meta.partner}   ·   Dibuat: ${report.meta.generated_at}`, MARGIN, MARGIN + 22);
+    doc.text(`Periode: ${report.meta.period}   ·   Unit: ${report.meta.unit}   ·   Dibuat: ${report.meta.generated_at}`, MARGIN, MARGIN + 22);
 
     // Ringkasan: pasangan label–nilai, tiga per baris
     const perRow = 3;
@@ -76,7 +76,7 @@ export function buildPdf(report) {
         doc.setPage(page);
         const y = doc.internal.pageSize.getHeight() - MARGIN / 2;
         doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(...MUTED);
-        doc.text(`Rendara · Laporan ${report.title}`, MARGIN, y);
+        doc.text(`SIPinjam FIK · Laporan ${report.title}`, MARGIN, y);
         doc.text(`Halaman ${page} dari ${pages}`, pageWidth - MARGIN, y, { align: 'right' });
     }
 

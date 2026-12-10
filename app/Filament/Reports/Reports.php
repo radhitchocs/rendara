@@ -13,12 +13,13 @@ final class Reports
     public static function all(): array
     {
         $reports = [
-            new RevenueReport,
-            new RentalsReport,
-            new ReceivablesReport,
-            new FleetUtilizationReport,
-            new PenaltiesMaintenanceReport,
-            new PartnerPerformanceReport,
+            new RoomUtilizationReport,
+            new UtilizationHeatmapReport,
+            new StockDemandReport,
+            new ApprovalDurationReport,
+            new LateDamageReport,
+            new MaintenanceCostReport,
+            new BookingRecapReport,
         ];
 
         return collect($reports)->keyBy(fn (Report $report): string => $report->key())->all();

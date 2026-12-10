@@ -7,6 +7,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LoginController;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
@@ -39,3 +40,11 @@ Route::middleware('auth')->prefix('pengajuan')->name('bookings.')->group(functio
 // Cron (Vercel Cron: Authorization: Bearer CRON_SECRET; cron-job.org: header X-Cron-Token)
 Route::match(['get', 'post'], 'cron/run', CronController::class)
     ->withoutMiddleware([VerifyCsrfToken::class])->name('cron.run');
+
+// Berkas privat (surat permohonan, foto serah-terima) untuk disk lokal; di S3 memakai signed URL
+Route::get('berkas/{path}', function (string $path) {
+    abort_if(auth()->user()->role->isBorrower(), 403);
+    abort_unless(Storage::disk(config('filesystems.default'))->exists($path), 404);
+
+    return Storage::disk(config('filesystems.default'))->response($path);
+})->where('path', '.*')->middleware('auth')->name('files.private');

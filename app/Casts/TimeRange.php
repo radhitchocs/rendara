@@ -39,12 +39,17 @@ class TimeRange implements CastsAttributes
             throw new InvalidArgumentException('Rentang waktu harus berupa [start, end].');
         }
 
-        return self::literal($value['start'], $value['end']);
+        // String tanpa zona (mis. dari form Filament) mengikuti zona waktu aplikasi, seperti cast datetime Laravel
+        $toCarbon = fn (mixed $time) => is_string($time) ? CarbonImmutable::parse($time, config('app.timezone')) : $time;
+
+        return self::literal($toCarbon($value['start']), $toCarbon($value['end']));
     }
 
     public static function literal(mixed $start, mixed $end): string
     {
-        $format = fn (mixed $time): string => CarbonImmutable::parse($time, self::TIMEZONE)->format('Y-m-d H:i:sP');
+        $format = fn (mixed $time): string => ($time instanceof \DateTimeInterface
+            ? CarbonImmutable::instance($time)
+            : CarbonImmutable::parse($time, self::TIMEZONE))->format('Y-m-d H:i:sP');
 
         return '['.$format($start).','.$format($end).')';
     }
