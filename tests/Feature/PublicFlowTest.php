@@ -36,6 +36,18 @@ test('beranda menampilkan denah tiga lantai Giri Santika II', function () {
         ->assertSee('Lab. Rekayasa dan Bisnis Digital');
 });
 
+test('halaman panduan terbuka tanpa masuk', function () {
+    $this->get(route('guide'))->assertOk()->assertSee('Panduan meminjam')->assertSee('Arti warna di denah');
+});
+
+test('detail pengajuan dua tingkat menampilkan tahapan Wakil Dekan II', function () {
+    $booking = Booking::where('required_levels', 2)->where('status', 'disetujui_1')->firstOrFail();
+
+    $this->actingAs($booking->user)->get(route('bookings.show', $booking))
+        ->assertOk()
+        ->assertSeeInOrder(['Diajukan', $booking->unit->name, 'Wakil Dekan II', 'Sedang menunggu', 'Disetujui']);
+});
+
 test('status lantai pada jam kuliah menandai ruang sebagai sedang kuliah', function () {
     $floor = Floor::where('number', 1)->first();
 

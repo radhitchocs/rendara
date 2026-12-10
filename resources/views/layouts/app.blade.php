@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -20,9 +20,9 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="antialiased bg-white text-ink min-h-screen flex flex-col">
+<body @class(["antialiased bg-white text-ink", "min-h-screen flex flex-col" => ! View::hasSection("app"), "h-dvh overflow-hidden" => View::hasSection("app")])>
 
-    @unless (View::hasSection('bare'))
+    @unless (View::hasSection('bare') || View::hasSection('app'))
         <x-site.nav />
     @endunless
 
@@ -33,23 +33,27 @@
              x-transition:leave="transition duration-300" x-transition:leave-end="opacity-0 translate-y-5"
              role="alert">
             <div @class([
-                'flex items-center justify-between gap-3 rounded-full px-6 py-3 text-sm shadow-lg',
+                'flex items-center justify-between gap-3 rounded-md px-5 py-3 text-[15px] font-medium',
                 'bg-ink text-white' => session('success'),
                 'bg-red-600 text-white' => session('error'),
             ])>
                 <span>{{ session('success') ?? session('error') }}</span>
-                <button type="button" @click="show = false" class="shrink-0 rounded-full p-1 hover:bg-white/10 transition-colors" aria-label="Tutup notifikasi">
+                <button type="button" @click="show = false" class="shrink-0 rounded p-1 hover:bg-white/10 transition-colors" aria-label="Tutup notifikasi">
                     <x-lucide name="x" class="size-4" />
                 </button>
             </div>
         </div>
     @endif
 
-    <main class="flex-grow">
-        @yield('content')
-    </main>
+    @hasSection('app')
+        @yield('app')
+    @else
+        <main class="flex-grow">
+            @yield('content')
+        </main>
 
-    <x-site.footer />
+        <x-site.footer />
+    @endif
 
     @stack('scripts')
 </body>

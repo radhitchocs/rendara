@@ -1,76 +1,62 @@
 @extends('layouts.app')
 
-@section('title', 'SIPinjam FIK — Cek Ruang Kosong & Pinjam Ruang Gedung Giri Santika II')
+@section('title', 'Denah Gedung Giri Santika II — SIPinjam FIK')
 
-@section('content')
-    {{-- Hero singkat: langsung arahkan ke denah --}}
-    <section class="border-b bg-gradient-to-b from-gray-50 to-white">
-        <div class="container mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.4fr_1fr] md:items-end md:py-14">
-            <div>
-                <p class="mb-3 inline-flex items-center gap-2 rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">
-                    <x-lucide name="building" class="h-3.5 w-3.5" /> {{ $building->name }} · {{ $building->short_name }}
-                </p>
-                <h1 class="text-3xl font-bold leading-tight text-ink sm:text-4xl lg:text-5xl">
-                    Lihat ruang kosong, ajukan pinjam, <span class="text-brand">tanpa bentrok jadwal.</span>
-                </h1>
-                <p class="mt-4 max-w-xl text-base text-gray-600">
-                    Denah interaktif menampilkan kondisi setiap ruang — sedang kuliah, dipinjam, atau kosong — pada jam yang Anda pilih.
-                    Jadwal kuliah, peminjaman, dan perawatan dikunci langsung oleh database, jadi pengajuan yang bentrok otomatis ditolak.
-                </p>
-                <div class="mt-6 flex flex-wrap gap-3">
-                    <a href="#denah" class="rd-btn-primary"><x-lucide name="layers" /> Buka denah</a>
-                    @if (Route::has('bookings.create'))
-                        <a href="{{ route('bookings.create') }}" class="rd-btn-outline"><x-lucide name="clipboard-list" /> Ajukan peminjaman</a>
-                    @endif
-                </div>
+@section('app')
+<div class="flex h-dvh flex-col">
+    {{-- Kepala tipis: identitas, jam besar, akun --}}
+    <header class="flex h-16 flex-none items-center gap-4 border-b border-gray-300 bg-white px-4 sm:px-5">
+        <a href="{{ route('home') }}" class="flex min-w-0 items-center gap-3" aria-label="SIPinjam FIK">
+            <img src="{{ asset('images/logo.svg') }}" alt="" class="h-9 w-9 flex-none">
+            <span class="min-w-0 leading-tight">
+                <span class="block truncate text-[17px] font-extrabold tracking-tight text-ink sm:text-[19px]">{{ $building->name }}</span>
+                <span class="block truncate text-xs font-semibold text-brand">SIPinjam FIK · {{ config('sipinjam.institution.short') }}</span>
+            </span>
+        </a>
+
+        <div class="ml-auto hidden items-baseline gap-3 md:flex" x-data="clock" aria-live="off">
+            <time class="text-[34px] font-extrabold leading-none tracking-tight text-ink tabular-nums" x-text="time" datetime="">--.--</time>
+            <span class="text-[15px] font-semibold text-gray-700" x-text="date"></span>
+        </div>
+
+        <nav class="ml-auto flex flex-none items-center gap-1 text-[15px] font-semibold md:ml-6" aria-label="Navigasi utama">
+            <a href="{{ route('guide') }}" class="hidden rounded-md px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-ink sm:inline-block">Panduan</a>
+            @auth
+                <a href="{{ route('bookings.index') }}" class="rounded-md px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-ink">Pengajuan saya</a>
+                @unless (auth()->user()->role->isBorrower())
+                    <a href="/admin" class="hidden rounded-md px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-ink lg:inline-block">Panel</a>
+                @endunless
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-100" title="Keluar ({{ auth()->user()->name }})">Keluar</button>
+                </form>
+            @else
+                <a href="{{ route('login') }}" class="rounded-md bg-brand px-4 py-2 font-bold text-white hover:bg-brand-strong">Masuk</a>
+            @endauth
+        </nav>
+    </header>
+
+    <main class="min-h-0 flex-1">
+        <h1 class="sr-only">Denah {{ $building->name }}</h1>
+        <x-denah.viewer :config="$denah" />
+    </main>
+</div>
+
+{{-- Pengenalan 3 langkah, hanya tampil sekali --}}
+<div x-data="onboarding" x-show="open" x-cloak class="fixed inset-0 z-[100] flex items-end justify-center bg-black/40 p-4 sm:items-center"
+     role="dialog" aria-modal="true" aria-labelledby="onboarding-title" x-on:keydown.escape.window="finish()">
+    <div class="w-full max-w-md rounded-lg border-2 border-ink bg-white p-6">
+        <p class="text-sm font-bold text-brand tabular-nums" x-text="`Langkah ${step + 1} dari 3`"></p>
+        <template x-for="(item, index) in steps" :key="index">
+            <div x-show="step === index">
+                <h2 id="onboarding-title" class="mt-1 text-[22px] font-extrabold text-ink" x-text="item.title"></h2>
+                <p class="mt-2 text-[15px] text-gray-800" x-text="item.text"></p>
             </div>
-            <dl class="grid grid-cols-2 gap-3">
-                @foreach ([
-                    ['Ruang bisa dipinjam', $stats['rooms']],
-                    ['Alat tersedia', $stats['assets']],
-                    ['Peminjaman hari ini', $stats['today']],
-                    ['Jadwal kuliah/minggu', $stats['courses']],
-                ] as [$label, $value])
-                    <div class="rounded-2xl border bg-white p-4">
-                        <dt class="text-xs font-medium text-gray-500">{{ $label }}</dt>
-                        <dd class="mt-1 text-2xl font-bold text-ink">{{ number_format($value, 0, ',', '.') }}</dd>
-                    </div>
-                @endforeach
-            </dl>
+        </template>
+        <div class="mt-6 flex items-center justify-between gap-3">
+            <button type="button" class="text-[15px] font-semibold text-gray-700 underline underline-offset-4 hover:text-ink" x-on:click="finish()">Lewati</button>
+            <button type="button" class="rd-btn-primary" x-ref="next" x-on:click="next()" x-text="step < 2 ? 'Lanjut' : 'Mulai'"></button>
         </div>
-    </section>
-
-    {{-- Denah (bagian utama) --}}
-    <section id="denah" class="scroll-mt-20">
-        <div class="container mx-auto max-w-6xl px-4 py-8 sm:px-6">
-            <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
-                <div>
-                    <h2 class="text-2xl font-bold text-ink">Denah {{ $building->name }}</h2>
-                    <p class="text-sm text-gray-600">Pilih lantai dan jam, lalu klik ruang untuk melihat jadwal dan mengajukan peminjaman.</p>
-                </div>
-            </div>
-            <x-denah.viewer :config="$denah" />
-        </div>
-    </section>
-
-    {{-- Cara pinjam --}}
-    <section id="cara-pinjam" class="scroll-mt-20 border-t bg-gray-50">
-        <div class="container mx-auto max-w-6xl px-4 py-12 sm:px-6">
-            <h2 class="text-2xl font-bold text-ink">Cara meminjam</h2>
-            <ol class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                @foreach ([
-                    ['layers', 'Cek denah', 'Pilih tanggal & jam. Ruang hijau berarti kosong; klik untuk melihat jadwalnya hari itu.'],
-                    ['clipboard-list', 'Ajukan', 'Masuk dengan akun kampus, isi tujuan & jumlah peserta. Bisa sekalian pinjam proyektor atau kabel.'],
-                    ['check', 'Tunggu persetujuan', 'Pengelola unit menyetujui (R. Seminar & alat bernilai tinggi: lanjut ke Wakil Dekan II).'],
-                    ['door-open', 'Ambil & kembalikan', 'Serah-terima dicatat. Terlambat atau rusak menambah poin sanksi; 10 poin = diblokir sementara.'],
-                ] as $index => [$icon, $title, $text])
-                    <li class="rounded-2xl border bg-white p-5">
-                        <span class="flex h-9 w-9 items-center justify-center rounded-full bg-brand/10 text-brand"><x-lucide :name="$icon" class="h-4 w-4" /></span>
-                        <p class="mt-3 text-sm font-semibold text-ink">{{ $index + 1 }}. {{ $title }}</p>
-                        <p class="mt-1 text-sm text-gray-600">{{ $text }}</p>
-                    </li>
-                @endforeach
-            </ol>
-        </div>
-    </section>
+    </div>
+</div>
 @endsection

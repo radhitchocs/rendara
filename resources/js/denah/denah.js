@@ -1,17 +1,18 @@
 /**
- * Komponen Alpine denah interaktif (situs publik & panel Filament).
+ * Komponen Alpine denah interaktif "papan informasi gedung" (situs publik & panel Filament).
  *
- * SVG dirender server dari floors.plan_json; komponen ini hanya mengatur lantai aktif, waktu
- * (tanggal + slider 30 menit), status ruang dari /api/floors/{id}/status, panel detail + jadwal,
- * filter ruang, tooltip, dan zoom/geser (termasuk pinch di HP).
+ * SVG dirender server dari floors.plan_json. Komponen ini mengatur lantai, waktu (strip 30 menit),
+ * status ruang dari /api/floors/{id}/status, kepadatan gedung per slot (dihitung dari jadwal tiap
+ * ruang via /api/rooms/{code}/timeline), daftar ruang, filter, detail + jadwal, dan zoom/geser.
  */
 const OPEN_MIN = 7 * 60;
 const CLOSE_MIN = 21 * 60;
 const STEP = 30;
+const SLOTS = (CLOSE_MIN - OPEN_MIN) / STEP;
 const LIVE_REFRESH_MS = 60_000;
 
 const STATUS_LABELS = {
-    tersedia: 'Tersedia',
+    tersedia: 'Kosong',
     kuliah: 'Sedang kuliah',
     dipinjam: 'Dipinjam',
     menunggu: 'Menunggu persetujuan',
@@ -28,9 +29,26 @@ const STATUS_SHORT = {
     tidak_bisa: '',
 };
 
-const pad = (n) => String(n).padStart(2, '0');
+const TYPE_EN = {
+    kelas: 'Classroom',
+    lab: 'Laboratory',
+    seminar: 'Seminar Room',
+    kantor: 'Office',
+    perpustakaan: 'Library',
+    toilet: 'Restroom',
+    teknis: 'Technical Room',
+    lainnya: 'Open Area',
+};
 
-/** Tanggal & menit saat ini dalam WIB, dibulatkan ke bawah per 30 menit. */
+const pad = (n) => String(n).padStart(2, '0');
+const toTime = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+const dot = (time) => (time ?? '').replace(':', '.');
+const toMinutes = (time) => {
+    const [h, m] = time.split(':').map(Number);
+    return h * 60 + m;
+};
+
+/** Tanggal & menit saat ini dalam WIB. */
 const wibNow = () => {
     const parts = Object.fromEntries(
         new Intl.DateTimeFormat('en-CA', {
@@ -41,7 +59,6 @@ const wibNow = () => {
 };
 
 const clampMinutes = (m) => Math.min(CLOSE_MIN - STEP, Math.max(OPEN_MIN, Math.floor(m / STEP) * STEP));
-const toTime = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 
 export default function denah(config) {
     const now = wibNow();
@@ -49,32 +66,31 @@ export default function denah(config) {
     return {
         floors: config.floors,
         rooms: config.rooms,
+        facilities: config.facilities ?? [],
         statusUrl: config.urls.status,
         timelineUrl: config.urls.timeline,
-        availableUrl: config.urls.available,
         bookUrl: config.urls.book ?? null,
         activeFloor: config.initialFloor ?? config.floors[0]?.number ?? 1,
         date: now.date,
         minutes: clampMinutes(now.minutes),
         live: true,
-        isOpen: true,
+        isOpen: now.minutes >= OPEN_MIN && now.minutes < CLOSE_MIN,
         loading: false,
         statuses: {},
+        days: {},
         hovered: null,
         tooltip: { x: 0, y: 0 },
         isTouch: false,
         selected: null,
-        timeline: [],
-        timelineLoading: false,
-        filtersOpen: false,
-        filters: { capacity: '', type: '', from: '', to: '', facilities: [] },
-        matches: null,
-        filterError: '',
+        sheet: null,
+        filters: { capacity: '', type: '', facilities: [] },
+        statusFilter: [],
         view: { scale: 1, x: 0, y: 0 },
-        slots: Array.from({ length: (CLOSE_MIN - OPEN_MIN) / STEP + 1 }, (_, i) => toTime(OPEN_MIN + i * STEP)),
+        hours: Array.from({ length: 15 }, (_, i) => 7 + i),
         _timer: null,
         _liveTimer: null,
         _abort: null,
+        _dayAbort: null,
         _pointers: new Map(),
         _pan: null,
 
@@ -84,31 +100,60 @@ export default function denah(config) {
             if (params.get('lantai') && this.floors.some((f) => String(f.number) === params.get('lantai'))) {
                 this.activeFloor = Number(params.get('lantai'));
             }
-            if (!now.minutes || now.minutes < OPEN_MIN || now.minutes >= CLOSE_MIN) this.isOpen = false;
+            if (/^\d{4}-\d{2}-\d{2}$/.test(params.get('tanggal') ?? '')) {
+                this.date = params.get('tanggal');
+                this.live = false;
+            }
+            if (/^\d{2}:\d{2}$/.test(params.get('jam') ?? '')) {
+                this.minutes = clampMinutes(toMinutes(params.get('jam')));
+                this.live = false;
+            }
             this.refresh();
+            this.loadDay();
+            if (params.get('ruang') && this.rooms[params.get('ruang')]) this.open(params.get('ruang'));
             this._liveTimer = setInterval(() => this.live && this.setNow(), LIVE_REFRESH_MS);
         },
 
         destroy() {
             clearInterval(this._liveTimer);
             this._abort?.abort();
+            this._dayAbort?.abort();
         },
 
+        // ---- Turunan ---------------------------------------------------------
         get floor() {
             return this.floors.find((f) => f.number === this.activeFloor);
         },
 
         get floorName() {
-            return this.floor ? `${this.floor.name}` : '';
+            return this.floor?.name ?? '';
+        },
+
+        get floorRooms() {
+            return Object.values(this.rooms)
+                .filter((room) => room.floor === this.activeFloor)
+                .sort((a, b) => Number(b.is_bookable) - Number(a.is_bookable) || a.name.localeCompare(b.name, 'id', { numeric: true }));
         },
 
         get timeLabel() {
-            return `${toTime(this.minutes).replace(':', '.')} WIB`;
+            return `${dot(toTime(this.minutes))}`;
         },
 
         get dateLabel() {
             const [y, m, d] = this.date.split('-').map(Number);
             return new Date(y, m - 1, d).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
+        },
+
+        get isToday() {
+            return this.date === wibNow().date;
+        },
+
+        get nowSlot() {
+            return Math.floor((wibNow().minutes - OPEN_MIN) / STEP);
+        },
+
+        get slotIndex() {
+            return (this.minutes - OPEN_MIN) / STEP;
         },
 
         get atIso() {
@@ -123,26 +168,70 @@ export default function denah(config) {
             return `left:${this.tooltip.x}px;top:${this.tooltip.y}px`;
         },
 
+        get hasFilters() {
+            const { capacity, type, facilities } = this.filters;
+            return Boolean(capacity || type || facilities.length || this.statusFilter.length);
+        },
+
+        get bookableRooms() {
+            return Object.values(this.rooms).filter((room) => room.is_bookable);
+        },
+
+        /** Kepadatan gedung per slot 30 menit: porsi ruang bisa-dipinjam yang terpakai (0–1). */
+        get density() {
+            const rooms = this.bookableRooms;
+            return Array.from({ length: SLOTS }, (_, index) => {
+                if (!rooms.length) return 0;
+                const start = OPEN_MIN + index * STEP;
+                const used = rooms.filter((room) => this.busyAt(room.code, start)).length;
+                return used / rooms.length;
+            });
+        },
+
+        // ---- Waktu & data ----------------------------------------------------
         selectFloor(number) {
             if (this.activeFloor === number) return;
             this.activeFloor = number;
             this.hovered = null;
+            if (this.selected && this.rooms[this.selected]?.floor !== number) this.selected = null;
             this.resetView();
             this.refresh();
         },
 
         setNow() {
             const current = wibNow();
+            const dateChanged = current.date !== this.date;
             this.date = current.date;
             this.minutes = clampMinutes(current.minutes);
             this.live = true;
             this.refresh();
+            if (dateChanged) this.loadDay();
+        },
+
+        dateChanged() {
+            this.live = false;
+            this.refresh();
+            this.loadDay();
+        },
+
+        setSlot(index) {
+            const minutes = OPEN_MIN + Math.min(SLOTS - 1, Math.max(0, index)) * STEP;
+            if (minutes === this.minutes) return;
+            this.minutes = minutes;
+            this.refreshSoon();
+        },
+
+        stripPointer(event) {
+            if (event.type === 'pointerdown') event.currentTarget.setPointerCapture?.(event.pointerId);
+            else if (!event.currentTarget.hasPointerCapture?.(event.pointerId)) return;
+            const box = event.currentTarget.getBoundingClientRect();
+            this.setSlot(Math.floor(((event.clientX - box.left) / box.width) * SLOTS));
         },
 
         refreshSoon() {
             this.live = false;
             clearTimeout(this._timer);
-            this._timer = setTimeout(() => this.refresh(), 150);
+            this._timer = setTimeout(() => this.refresh(), 120);
         },
 
         async refresh() {
@@ -158,9 +247,8 @@ export default function denah(config) {
                 const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: abort.signal });
                 if (!response.ok) throw new Error(response.status);
                 const data = await response.json();
-                this.statuses = { ...this.statuses, ...data.rooms };
+                this.statuses = data.rooms;
                 this.isOpen = data.is_open;
-                if (this.selected) this.loadTimeline();
             } catch (error) {
                 if (error.name !== 'AbortError') console.error('Gagal memuat status denah', error);
             } finally {
@@ -168,43 +256,125 @@ export default function denah(config) {
             }
         },
 
+        /** Jadwal sehari semua ruang bisa-dipinjam (untuk kepadatan, hitungan per lantai, dan panel detail). */
+        async loadDay() {
+            this._dayAbort?.abort();
+            const abort = new AbortController();
+            this._dayAbort = abort;
+            const date = this.date;
+            const codes = [...new Set([...this.bookableRooms.map((room) => room.code), ...(this.selected ? [this.selected] : [])])];
+            const days = {};
+
+            await Promise.all(codes.map(async (code) => {
+                try {
+                    const url = `${this.timelineUrl.replace('__ROOM__', encodeURIComponent(code))}?date=${date}`;
+                    const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: abort.signal });
+                    days[code] = response.ok ? (await response.json()).items : [];
+                } catch (error) {
+                    if (error.name !== 'AbortError') days[code] = [];
+                }
+            }));
+
+            if (this._dayAbort === abort && this.date === date) this.days = days;
+        },
+
+        busyAt(code, start) {
+            return (this.days[code] ?? []).some((item) => toMinutes(item.starts) < start + STEP && toMinutes(item.ends) > start);
+        },
+
+        // ---- Status & teks ---------------------------------------------------
         statusOf(code) {
             if (!code || !this.rooms[code]) return 'tidak_bisa';
-            return this.statuses[code]?.status ?? (this.rooms[code].is_bookable ? 'tersedia' : 'tidak_bisa');
+            if (!this.rooms[code].is_bookable) return 'tidak_bisa';
+            if (this.statuses[code]) return this.statuses[code].status;
+            const item = (this.days[code] ?? []).find((i) => toMinutes(i.starts) <= this.minutes && toMinutes(i.ends) > this.minutes);
+            return item ? this.timelineStatus(item) : 'tersedia';
+        },
+
+        typeEn(code) {
+            return TYPE_EN[this.rooms[code]?.type] ?? '';
         },
 
         statusLabel(status) {
             return STATUS_LABELS[status] ?? status;
         },
 
-        statusShort(code) {
-            return STATUS_SHORT[this.statusOf(code)] ?? '';
+        /** Teks status lengkap, mis. "Kosong sampai 13.00" atau "Kuliah: Basis Data – s/d 10.40". */
+        statusText(code) {
+            if (!code || !this.rooms[code]) return '';
+            const status = this.statusOf(code);
+            const info = this.statuses[code] ?? {};
+            if (status === 'tidak_bisa') return 'Tidak dipinjamkan';
+            if (!this.isOpen) return 'Di luar jam operasional';
+            if (status === 'tersedia') {
+                return info.next_at ? `Kosong sampai ${dot(info.next_at)}` : 'Kosong sampai 21.00';
+            }
+            const prefix = { kuliah: 'Kuliah', dipinjam: 'Dipinjam', menunggu: 'Menunggu persetujuan', perawatan: 'Perawatan' }[status];
+            return `${prefix}${info.label ? `: ${info.label}` : ''}${info.until ? ` – s/d ${dot(info.until)}` : ''}`;
         },
 
-        detailLine(code) {
-            const status = this.statuses[code];
-            if (!status) return '';
-            if (status.label) return `${status.label}${status.until ? ` · sampai ${status.until.replace(':', '.')}` : ''}`;
-            if (status.next_at && this.statusOf(code) === 'tersedia') return `Kosong sampai ${status.next_at.replace(':', '.')} (${status.next_label})`;
-            return '';
+        /** Status singkat di dalam kotak ruang (menyesuaikan lebar kotak). */
+        statusShort(code, width = 200) {
+            const status = this.statusOf(code);
+            const short = STATUS_SHORT[status] ?? '';
+            if (!short || width < 120) return short;
+            const info = this.statuses[code] ?? {};
+            if (status === 'tersedia') return `Kosong s/d ${dot(info.next_at ?? '21:00')}`;
+            return info.until ? `${short} s/d ${dot(info.until)}` : short;
         },
 
         ariaLabel(code) {
             const room = this.rooms[code];
             if (!room) return code;
-            const detail = this.detailLine(code);
-            return `${room.name}, ${this.statusLabel(this.statusOf(code))}${detail ? `, ${detail}` : ''}${room.capacity ? `, kapasitas ${room.capacity}` : ''}`;
+            return `${room.name}, ${this.statusText(code)}${room.capacity ? `, kapasitas ${room.capacity}` : ''}`;
+        },
+
+        statusCount(status) {
+            return this.floorRooms.filter((room) => this.statusOf(room.code) === status).length;
+        },
+
+        /** Jumlah ruang kosong pada jam terpilih di satu lantai (dari jadwal sehari). */
+        freeCount(number) {
+            const rooms = this.bookableRooms.filter((room) => room.floor === number);
+            if (!Object.keys(this.days).length) return '';
+            const free = rooms.filter((room) => !this.busyAt(room.code, this.minutes)).length;
+            return `${free}/${rooms.length} kosong`;
+        },
+
+        matches(code) {
+            const room = this.rooms[code];
+            if (!room) return false;
+            const { capacity, type, facilities } = this.filters;
+            const attributeFilter = Boolean(capacity || type || facilities.length);
+            if (attributeFilter) {
+                if (!room.is_bookable) return false;
+                if (capacity && (room.capacity ?? 0) < Number(capacity)) return false;
+                if (type && room.type !== type) return false;
+                if (!facilities.every((f) => room.facilities.some((x) => x.code === f))) return false;
+            }
+            return !this.statusFilter.length || this.statusFilter.includes(this.statusOf(code));
+        },
+
+        toggleStatus(status) {
+            this.statusFilter = this.statusFilter.includes(status)
+                ? this.statusFilter.filter((s) => s !== status)
+                : [...this.statusFilter, status];
+        },
+
+        clearFilters() {
+            this.filters = { capacity: '', type: '', facilities: [] };
+            this.statusFilter = [];
         },
 
         roomClasses(code) {
             return {
                 [`is-${this.statusOf(code)}`]: true,
                 'is-selected': this.selected === code,
-                'is-dim': this.matches !== null && !this.matches.has(code),
-                'is-match': this.matches !== null && this.matches.has(code),
+                'is-dim': this.hasFilters && !this.matches(code),
             };
         },
 
+        // ---- Interaksi -------------------------------------------------------
         hover(code, event) {
             this.hovered = code;
             if (!code || !event || !this.$refs.canvas) return;
@@ -215,30 +385,46 @@ export default function denah(config) {
                       const r = event.target.getBoundingClientRect();
                       return { x: r.left + r.width / 2, y: r.top };
                   })();
-            this.tooltip = { x: Math.min(point.x - box.left + 14, box.width - 220), y: point.y - box.top + 14 };
+            this.tooltip = { x: Math.max(8, Math.min(point.x - box.left + 14, box.width - 260)), y: Math.min(point.y - box.top + 16, box.height - 70) };
         },
 
         open(code) {
             if (this._pan?.moved) return;
+            if (this.rooms[code] && this.rooms[code].floor !== this.activeFloor) this.selectFloor(this.rooms[code].floor);
             this.selected = code;
-            this.loadTimeline();
+            this.hovered = null;
+            if (!this.days[code]) this.loadRoomDay(code);
+            this.$nextTick(() => {
+                const shape = this.$root.querySelector(`.dn-svg:not([style*="display: none"]) [data-code="${CSS.escape(code)}"]`);
+                const stage = shape?.closest('.dn-stage');
+                if (shape && stage && (stage.scrollWidth > stage.clientWidth || stage.scrollHeight > stage.clientHeight)) {
+                    const box = shape.getBoundingClientRect();
+                    const frame = stage.getBoundingClientRect();
+                    stage.scrollBy({
+                        left: box.left + box.width / 2 - (frame.left + frame.width / 2),
+                        top: box.top + box.height / 2 - (frame.top + frame.height / 2),
+                        behavior: 'smooth',
+                    });
+                }
+            });
         },
 
         close() {
             this.selected = null;
         },
 
-        async loadTimeline() {
-            const room = this.rooms[this.selected];
-            if (!room) return;
-            this.timelineLoading = true;
-            try {
-                const url = `${this.timelineUrl.replace('__ROOM__', encodeURIComponent(room.code))}?date=${this.date}`;
-                const response = await fetch(url, { headers: { Accept: 'application/json' } });
-                this.timeline = response.ok ? (await response.json()).items : [];
-            } finally {
-                this.timelineLoading = false;
-            }
+        async loadRoomDay(code) {
+            const url = `${this.timelineUrl.replace('__ROOM__', encodeURIComponent(code))}?date=${this.date}`;
+            const response = await fetch(url, { headers: { Accept: 'application/json' } });
+            this.days = { ...this.days, [code]: response.ok ? (await response.json()).items : [] };
+        },
+
+        get timeline() {
+            return this.days[this.selected] ?? [];
+        },
+
+        get timelineLoading() {
+            return Boolean(this.selected) && !this.days[this.selected];
         },
 
         timelineStatus(item) {
@@ -247,49 +433,17 @@ export default function denah(config) {
             return item.state === 'menunggu' ? 'menunggu' : 'dipinjam';
         },
 
+        blockStyle(item) {
+            const start = Math.max(OPEN_MIN, toMinutes(item.starts));
+            const end = Math.min(CLOSE_MIN, toMinutes(item.ends));
+            return `top:${((start - OPEN_MIN) / (CLOSE_MIN - OPEN_MIN)) * 100}%;height:${((end - start) / (CLOSE_MIN - OPEN_MIN)) * 100}%`;
+        },
+
         bookingLink(code) {
             const start = this.minutes;
             const end = Math.min(CLOSE_MIN, start + 120);
             const params = new URLSearchParams({ ruang: code, tanggal: this.date, mulai: toTime(start), selesai: toTime(end) });
             return `${this.bookUrl}?${params}`;
-        },
-
-        matchCount(floorNumber) {
-            if (!this.matches) return '';
-            return [...this.matches].filter((code) => this.rooms[code]?.floor === floorNumber).length;
-        },
-
-        async applyFilters() {
-            this.filterError = '';
-            const { capacity, type, from, to, facilities } = this.filters;
-            let candidates = Object.values(this.rooms).filter(
-                (room) =>
-                    room.is_bookable &&
-                    (!capacity || (room.capacity ?? 0) >= Number(capacity)) &&
-                    (!type || room.type === type) &&
-                    facilities.every((code) => room.facilities.some((f) => f.code === code)),
-            );
-
-            if (from || to) {
-                if (!from || !to || to <= from) {
-                    this.filterError = 'Isi jam mulai dan selesai dengan benar.';
-                    return;
-                }
-                const params = new URLSearchParams({ date: this.date, from, to });
-                const response = await fetch(`${this.availableUrl}?${params}`, { headers: { Accept: 'application/json' } });
-                const free = new Set(response.ok ? (await response.json()).codes : []);
-                candidates = candidates.filter((room) => free.has(room.code));
-            }
-
-            this.matches = new Set(candidates.map((room) => room.code));
-            const floors = new Set(candidates.map((room) => room.floor));
-            if (candidates.length && !floors.has(this.activeFloor)) this.selectFloor(candidates[0].floor);
-        },
-
-        clearFilters() {
-            this.filters = { capacity: '', type: '', from: '', to: '', facilities: [] };
-            this.matches = null;
-            this.filterError = '';
         },
 
         // ---- Zoom & geser ----------------------------------------------------
@@ -314,6 +468,7 @@ export default function denah(config) {
 
         wheel(event) {
             if (!event.ctrlKey && !event.metaKey && this.view.scale === 1) return;
+            event.preventDefault();
             this.zoomBy(event.deltaY < 0 ? 1.15 : 0.87, this.svgPoint(event));
         },
 

@@ -5,24 +5,25 @@ Sistem Peminjaman Ruang & Aset Fakultas Ilmu Komputer UPN "Veteran" Jawa Timur. 
 - Situs peminjam: `/` (denah), `/masuk`, `/pengajuan`
 - Panel pengelola: `/admin`
 
-> Tangkapan layar tiap langkah dapat ditambahkan saat menyusun berkas HKI (lihat bagian "Tangkapan layar" di akhir).
+> Contoh tampilan beranda ada di `docs/screenshots/` (desktop 1440px & HP 390px).
 
 ## 1. Semua pengguna — membaca denah
 
-1. Buka beranda, gulir ke **Denah Gedung Giri Santika II**.
-2. Pilih lantai dengan tombol bergaya lift (**3 / 2 / 1**).
-3. Atur **tanggal** dan geser **jam** (07.00–21.00, per 30 menit). Tombol **Sekarang** kembali ke waktu saat ini dan memperbarui otomatis tiap menit.
-4. Warna + pola + teks status ruang:
-   - Hijau "KOSONG" = tersedia
-   - Biru berarsir "KULIAH" = sedang kuliah
-   - Ungu berarsir "DIPINJAM" = peminjaman disetujui/berjalan
-   - Kuning bertitik "MENUNGGU" = pengajuan menunggu persetujuan
-   - Oranye bersilang = perawatan
-   - Abu-abu = tidak bisa dipinjam (kantor, toilet, perpustakaan)
-   - Titik oranye di pojok = data ruang belum diverifikasi lapangan
-5. Arahkan kursor ke ruang untuk ringkasan; **klik** (atau Tab lalu Enter) untuk panel detail: kapasitas, pengelola, fasilitas, alat di ruang, dan **jadwal hari itu**. Di HP panel tampil dari bawah layar.
-6. **Cari ruang**: isi kapasitas minimal, jenis, fasilitas, dan/atau "kosong dari–sampai" lalu **Terapkan**. Ruang yang cocok disorot, sisanya diredupkan; angka di tombol lantai = jumlah ruang cocok per lantai.
-7. Perbesar/perkecil dengan tombol **+ / −**, geser dengan seret, atau cubit di HP.
+Beranda adalah papan informasi gedung: kepala tipis dengan jam saat ini, panel kiri, denah di tengah, dan strip waktu di bawah denah. Panduan singkat juga ada di `/panduan`; pengenalan 3 langkah tampil sekali saat pertama membuka beranda.
+
+1. **Lantai**: pilih di panel kiri (tombol bergaya lift, lantai 3 di atas). Angka "x/y kosong" = ruang bisa-dipinjam yang kosong pada jam terpilih. Di HP: tombol **Lt. 1 / Lt. 2 / Lt. 3** di atas denah.
+2. **Waktu**: geser penanda merah di **strip waktu** (07.00–21.00, per 30 menit) atau klik batangnya; tinggi batang = kepadatan gedung pada slot itu. Ganti tanggal di kiri strip; **Sekarang** kembali ke waktu saat ini dan memperbarui tiap menit.
+3. **Warna status** (juga legenda di panel kiri; klik untuk memfilter):
+   - Putih berbingkai hijau tebal + titik hijau = kosong
+   - Biru bergaris miring = sedang kuliah
+   - Merah = dipinjam
+   - Kuning berbingkai putus-putus = menunggu persetujuan
+   - Abu gelap bersilang = perawatan
+   - Abu muda = tidak bisa dipinjam (kantor, toilet, perpustakaan)
+4. **Daftar ruang** di panel kiri menuliskan status lengkap, mis. "Kosong sampai 13.00" atau "Kuliah: Basis Data – s/d 12.00". Di HP buka lewat tombol **Daftar ruang**.
+5. **Klik ruang** (atau Tab lalu Enter) untuk panel detail di kanan: kapasitas, pengelola, alur persetujuan, fasilitas, alat, jadwal hari itu sebagai blok 07.00–21.00, dan tombol **Ajukan peminjaman**. Di HP panel tampil dari bawah layar. Data yang belum diverifikasi lapangan diberi catatan di panel ini.
+6. **Filter ruang**: kapasitas minimal, jenis, dan fasilitas; ruang yang tidak cocok diredupkan.
+7. Perbesar/perkecil dengan tombol **+ / −** di pojok denah, geser dengan seret (atau gulir samping di HP), atau cubit di HP.
 
 ## 2. Peminjam (mahasiswa, ormawa, dosen)
 
@@ -40,7 +41,7 @@ Sistem Peminjaman Ruang & Aset Fakultas Ilmu Komputer UPN "Veteran" Jawa Timur. 
 6. Keputusan akhir tetap oleh database; bila slot diambil orang lain sesaat sebelum dikirim, form menampilkan alasannya.
 
 ### Memantau pengajuan
-Menu **Pengajuan saya**: status, riwayat persetujuan, serah-terima, poin sanksi, dan status akun. Pengajuan yang belum dipinjam bisa **dibatalkan**. Daftar tunggu naik otomatis bila slot dilepas.
+Menu **Pengajuan saya**: status sebagai tahapan (diajukan → pengelola → Wakil Dekan II bila perlu → disetujui → dipinjam → selesai), riwayat persetujuan, serah-terima, poin sanksi, dan status akun. Pengajuan yang belum dipinjam bisa **dibatalkan**. Daftar tunggu naik otomatis bila slot dilepas.
 
 ### Sanksi
 Terlambat mengembalikan (> 15 menit) **+3 poin**, kerusakan **+5 poin**. Total **10 poin dalam 90 hari** = akun diblokir 30 hari (pengajuan baru ditolak).

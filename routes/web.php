@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::view('panduan', 'guide')->name('guide');
 
 // Data denah interaktif (JSON)
 Route::prefix('api')->name('api.')->middleware('throttle:180,1')->group(function () {

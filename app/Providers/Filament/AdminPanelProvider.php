@@ -31,12 +31,13 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             ->brandName('SIPinjam FIK')
             ->databaseNotifications()
-            ->brandLogo(asset('images/logo.svg'))
-            ->brandLogoHeight('2rem')
+            ->brandLogo(fn () => view('filament.brand'))
+            ->brandLogoHeight('2.25rem')
+            ->font('Plus Jakarta Sans')
             ->favicon(asset('images/logo.svg'))
             ->colors([
-                'primary' => Color::Red,
-                'gray' => Color::Slate,
+                'primary' => Color::hex('#c8102e'),
+                'gray' => Color::Neutral,
             ])
             ->navigationGroups([
                 'Peminjaman',
