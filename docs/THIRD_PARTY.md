@@ -1,6 +1,6 @@
 # Pernyataan Penggunaan Perangkat Lunak Pihak Ketiga (Third-Party Software Statement)
 
-Dokumen ini disusun sebagai kelengkapan berkas pendaftaran **Hak Kekayaan Intelektual (HKI)** atas Ciptaan Program Komputer: **Sistem Rental Kendaraan "Rendara"**.
+Dokumen ini disusun sebagai kelengkapan berkas pendaftaran **Hak Kekayaan Intelektual (HKI)** atas Ciptaan Program Komputer: **SIPinjam FIK — Sistem Peminjaman Ruang & Aset Fakultas Ilmu Komputer UPN "Veteran" Jawa Timur**.
 
 Seluruh komponen pihak ketiga, pustaka (*libraries*), kerangka kerja (*frameworks*), dan aset grafis/tipografi yang digunakan dalam pengembangan sistem ini berstatus sumber terbuka (*open source*) dengan lisensi permisif yang mengizinkan penggunaan, modifikasi, dan integrasi komersial/akademik.
 
@@ -26,19 +26,11 @@ Seluruh komponen pihak ketiga, pustaka (*libraries*), kerangka kerja (*framework
 | **Tailwind CSS (v4.x)** | MIT License | Tailwind Labs Inc. | [tailwindcss.com](https://tailwindcss.com) / [github.com/tailwindlabs/tailwindcss](https://github.com/tailwindlabs/tailwindcss) | Utility-first CSS framework untuk styling responsif situs publik (token desain via `@theme`). |
 | **Alpine.js (v3.x)** | MIT License | Caleb Porzio | [alpinejs.dev](https://alpinejs.dev) / [github.com/alpinejs/alpine](https://github.com/alpinejs/alpine) | Framework JavaScript reaktif ringan: peta mitra, dropdown pencarian, form booking, unggah berkas. |
 | **Vite (v8.x) & laravel-vite-plugin** | MIT License | Evan You & Vite Contributors; Laravel LLC | [vitejs.dev](https://vitejs.dev) | Frontend build tool dan asset bundler (termasuk *code splitting* modul peta). |
-| **OpenLayers (v10.7.0)** | BSD 2-Clause License | OpenLayers Contributors | [openlayers.org](https://openlayers.org) / [github.com/openlayers/openlayers](https://github.com/openlayers/openlayers) | Pustaka peta interaktif: layer tile, marker vektor, animasi kamera. |
 | **Lucide Icons (v0.553)** | ISC License | Lucide Contributors | [lucide.dev](https://lucide.dev) / [github.com/lucide-icons/lucide](https://github.com/lucide-icons/lucide) | Path ikon SVG antarmuka dan glyph pin peta (dibangkitkan ke komponen `<x-lucide>`). |
 | **Montserrat (Variable)** | SIL Open Font License 1.1 (OFL) | Julieta Ulanovsky & The Montserrat Project Authors | [github.com/JulietaUla/Montserrat](https://github.com/JulietaUla/Montserrat) | Tipografi utama situs publik. |
 | **Fontsource (`@fontsource-variable/montserrat`)** | MIT License (paket); font OFL 1.1 | Fontsource Contributors | [fontsource.org](https://fontsource.org) | Distribusi berkas font woff2 untuk *self-hosting* (tanpa permintaan ke Google Fonts). |
 | **jsPDF (v4.2)** | MIT License | James Hall, yWorks GmbH & Contributors | [github.com/parallax/jsPDF](https://github.com/parallax/jsPDF) | Membuat PDF laporan di browser (pratinjau & unduhan), dimuat hanya di halaman Laporan. |
 | **jsPDF-AutoTable (v5.0)** | MIT License | Simon Bengtsson & Contributors | [github.com/simonbengtsson/jsPDF-AutoTable](https://github.com/simonbengtsson/jsPDF-AutoTable) | Tabel bertingkat halaman untuk PDF laporan. |
-
-### 2.1 Layanan & Data Peta
-
-| Layanan / Data | Ketentuan | Pemilik | Tautan | Keterangan |
-|---|---|---|---|---|
-| **Thunderforest Atlas (tile raster)** | Syarat layanan Thunderforest; wajib atribusi "Maps © Thunderforest" | Gravitystorm Limited | [thunderforest.com](https://www.thunderforest.com) / [terms](https://www.thunderforest.com/terms/) | Gaya peta utama. Kunci API dibaca dari `.env` (`THUNDERFOREST_API_KEY`); paket *Hobby Project* gratis, penggunaan komersial memerlukan paket berbayar. |
-| **OpenStreetMap (data & tile standar)** | ODbL 1.0 (data); tile tunduk Tile Usage Policy | OpenStreetMap Foundation & Contributors | [openstreetmap.org/copyright](https://www.openstreetmap.org/copyright) | Sumber data di balik tile Thunderforest dan tile cadangan bila kunci tidak diisi. Atribusi "© OpenStreetMap contributors" ditampilkan di peta. |
 
 ---
 
@@ -49,6 +41,7 @@ Seluruh komponen pihak ketiga, pustaka (*libraries*), kerangka kerja (*framework
 | **Pest PHP (v4.x)** | MIT License | Nuno Maduro | [pestphp.com](https://pestphp.com) / [github.com/pestphp/pest](https://github.com/pestphp/pest) | Testing framework berbasis BDD/TDD untuk pengujian fitur end-to-end. |
 | **PHPUnit (v12.x)** | BSD 3-Clause | Sebastian Bergmann | [phpunit.de](https://phpunit.de) | Unit testing engine pondasi. |
 | **Laravel Pint (v1.x)** | MIT License | Taylor Otwell & Laravel LLC | [github.com/laravel/pint](https://github.com/laravel/pint) | Linter dan code formatter berbasis standar PSR-12. |
+| **Mermaid (v11, CDN, hanya pembuatan dokumen ERD)** | MIT License | Knut Sveidqvist & Contributors | [mermaid.js.org](https://mermaid.js.org) | Merender `docs/erd.mmd` menjadi gambar ERD saat dokumentasi dibuat; tidak ikut aplikasi. |
 | **Laravel Boost (v2.x)** *(dev)* | MIT License | Laravel LLC | [github.com/laravel/boost](https://github.com/laravel/boost) | Pedoman & alat bantu pengembangan berbantuan AI (hanya lingkungan pengembangan, tidak ikut produksi). |
 
 ---
@@ -67,21 +60,18 @@ Seluruh komponen pihak ketiga, pustaka (*libraries*), kerangka kerja (*framework
 ## 5. Pernyataan Orisinalitas Kode Ciptaan (Statement of Originality)
 
 Pihak pengembang menyatakan bahwa seluruh logika bisnis spesifik pada direktori:
-- `app/Actions/` (Logika reservasi, pembayaran, denda, dan verifikasi)
-- `app/Enums/` (Status domain kendaraan, rental, dan pembayaran)
-- `app/Models/` (Relasi dan lingkup kueri ketersediaan)
-- `app/Policies/` (Kontrol otorisasi multi-peran Admin dan Staff)
-- `app/Http/Controllers/` & `app/Http/Requests/` (Alur situs publik dan validasi transaksi)
-- `app/Filament/` (Konfigurasi panel admin, relation managers, dan analitik)
-- `database/migrations/` (Definisi DDL, exclusion constraint `btree_gist`, stored functions, triggers otomatis, dan view pelaporan)
-- `resources/views/` (Komponen antarmuka Blade kustom)
-- `resources/js/` (Logika peta, dropdown pencarian, splash, animasi)
-- `resources/css/app.css` (Token desain & animasi)
+- `database/migrations/` — skema, exclusion constraint `occupancies`, function & trigger mesin peminjaman (jadwal berulang, stok, daftar tunggu, sanksi, persetujuan bertingkat, audit), Row Level Security, materialized view, dan function laporan
+- `database/seeders/` — data Gedung Giri Santika II dari papan denah lapangan, termasuk koordinat denah 3 lantai yang digambar ulang
+- `database/sql-demo/` — skrip demonstrasi basis data lanjut
+- `app/Actions/`, `app/Casts/`, `app/Enums/`, `app/Models/`, `app/Http/` — alur pengajuan, penerjemahan error database, konteks RLS per transaksi
+- `app/Filament/` — panel pengelola, antrean persetujuan, importer, laporan PDF/Excel
+- `resources/views/components/denah/`, `resources/js/denah/`, `resources/css/denah.css` — renderer denah interaktif berbasis data
+- `resources/views/`, `resources/js/`, `resources/css/` — antarmuka situs publik
 
-adalah **KARYA ASLI (ORISINAL)** yang dirancang dan diimplementasikan secara mandiri oleh tim pengembang Rendara, bebas dari plagiasi kode proprietary pihak ketiga.
+adalah **KARYA ASLI (ORISINAL)** tim pengembang SIPinjam FIK, bebas dari plagiasi kode proprietary pihak ketiga.
 
-### 5.1 Catatan Asal Desain Antarmuka
+### 5.1 Catatan asal data & desain
 
-- Tata letak dan perilaku halaman peta serta landing diadaptasi dari proyek **`wia-umkm` milik pengembang yang sama** (bukan pihak ketiga), lalu ditulis ulang dari React/Next.js ke Blade + Alpine.js. Spesifikasi acuan tercatat di `docs/fidelity/SPEC.md`; penyesuaian dicatat di `docs/DECISIONS.md` (DEC-016 s.d. DEC-025).
-- Tidak ada data, foto, nama, maupun logo UMKM dari proyek acuan yang disalin ke Rendara.
-- Ilustrasi landing (`public/images/landing/*.svg`), logo/mark Rendara, placeholder, dan pin peta (`resources/images/pins/*.svg`, bentuk tetes diadaptasi dari proyek acuan dengan glyph Lucide) dibuat khusus untuk Rendara.
+- Nama dan tata letak ruang Gedung Giri Santika II diambil dari papan daftar ruang dan denah evakuasi yang terpasang di gedung (informasi publik di lokasi); denah digambar ulang sebagai koordinat SVG, bukan menyalin gambar.
+- Kapasitas, fasilitas, jadwal kuliah, dan inventaris masih placeholder dan ditandai "belum diverifikasi" (lihat `docs/data-belum-terverifikasi.md`).
+- Kerangka komponen UI (dropdown, unggah berkas, menu Laporan) berasal dari proyek sebelumnya milik tim yang sama (Rendara), arsip dokumennya di `docs/archive/rendara/`.

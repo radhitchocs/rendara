@@ -1,13 +1,13 @@
-# Deploy Rendara ke Vercel + Supabase (Gratis)
+# Deploy SIPinjam FIK ke Vercel + Supabase (Gratis)
 
-Panduan ini memasang Rendara tanpa kartu kredit:
+Panduan ini memasang SIPinjam FIK tanpa kartu kredit:
 
 | Bagian | Layanan | Paket |
 |---|---|---|
 | Aplikasi Laravel + Filament | Vercel Function, runtime komunitas [`vercel-php`](https://github.com/vercel-community/php) (PHP 8.4), region Singapura `sin1` | Hobby |
 | PostgreSQL (constraint, function, trigger, view) | Supabase Database | Free |
-| Bukti transfer (privat) & foto armada/mitra (publik) | Supabase Storage (S3 compatible) | Free |
-| Pembatalan booking kedaluwarsa | Vercel Cron (1×/hari) + [cron-job.org](https://cron-job.org) (opsional, lebih sering) | Free |
+| Surat permohonan & foto serah-terima (privat), foto ruang (publik) | Supabase Storage (S3 compatible) | Free |
+| Kedaluwarsa pengajuan, tandai terlambat, refresh laporan | Vercel Cron (1×/hari) + [cron-job.org](https://cron-job.org) (opsional, lebih sering) | Free |
 
 > Paket Vercel Hobby hanya untuk penggunaan non-komersial. Untuk tugas kuliah aman.
 
@@ -45,24 +45,18 @@ DB_SSLMODE=require \
 php artisan migrate --force --seed
 ```
 
-Migrasi membuat ekstensi `btree_gist`, exclusion constraint, function, trigger, dan view. `--seed` mengisi 9 mitra Surabaya, armada, sopir, dan akun demo.
+Migrasi membuat ekstensi `btree_gist`, role `sipinjam_app` (RLS), exclusion constraint, function, trigger, policy, dan materialized view. `--seed` mengisi Gedung Giri Santika II, jadwal contoh, aset contoh, akun demo, dan skenario peminjaman.
 
-> **Penting — keamanan:** seeder membuat akun demo (`admin@rendara.id`, `staff@rendara.id`, `partner1@rendara.id`, `partner2@rendara.id`) dengan kata sandi `password`. Di URL publik siapa pun bisa masuk ke `/admin`. **Ganti kata sandi semua akun itu segera** setelah deploy (Filament → Users), atau jalankan migrasi tanpa `--seed` lalu buat akun sendiri.
+> **Penting — keamanan:** seeder membuat 9 akun demo `@sipinjam.test` dengan kata sandi `password`. Di URL publik siapa pun bisa masuk ke `/admin`. **Ganti kata sandi semua akun itu segera** setelah deploy (Filament → Users), atau jalankan migrasi tanpa `--seed` lalu buat akun sendiri.
 
-Opsional, data 20.000 rental untuk demo benchmark index:
-
-```bash
-# variabel DB_* sama seperti di atas
-php artisan db:seed --class=LargeRentalSeeder --force
-```
 
 ### 1.4 Storage
 **Storage → New bucket**, buat dua bucket:
 
 | Bucket | Akses | Isi |
 |---|---|---|
-| `rendara-proofs` | **Private** | Bukti transfer (dibuka admin lewat signed URL 15 menit) |
-| `rendara-media` | **Public** | Foto kendaraan, logo & sampul mitra |
+| `rendara-proofs` (atau nama lain) | **Private** | Surat permohonan & foto serah-terima (signed URL 15 menit) |
+| `rendara-media` (atau nama lain) | **Public** | Foto ruang |
 
 Lalu **Storage → Settings → S3 Connection**:
 - Catat **Endpoint** (`https://<project-ref>.supabase.co/storage/v1/s3`) dan **Region**.
@@ -100,8 +94,9 @@ URL publik bucket media: `https://<project-ref>.supabase.co/storage/v1/object/pu
 | `SUPABASE_MEDIA_URL` | URL publik bucket media (lihat 1.4) |
 | `CRON_SECRET` | string acak panjang, mis. hasil `openssl rand -hex 32` |
 | `COMPOSER_NO_DEV` | `1` (paket dev tidak ikut, bundle lebih kecil) |
-| `THUNDERFOREST_API_KEY` | opsional; kosong = peta OpenStreetMap |
-| `RENDARA_ADMIN_WHATSAPP`, `RENDARA_WHATSAPP`, `RENDARA_PHONE`, `RENDARA_EMAIL`, `RENDARA_ADDRESS` | kontak bisnis |
+| `APP_NAME` | `SIPinjam FIK` |
+| `SIPINJAM_EMAIL`, `SIPINJAM_WHATSAPP` | kontak TU (opsional) |
+| `SIPINJAM_SHOW_DEMO_ACCOUNTS` | `true` saat demo, `false` bila akun asli dipakai |
 
 Nilai serverless lain sudah otomatis di `api/index.php` (bisa ditimpa di dashboard): `APP_ENV=production`, `APP_DEBUG=false`, storage & cache di `/tmp`, `LOG_CHANNEL=stderr`, session & cache di database, `TRUSTED_PROXIES=*`, `FILESYSTEM_DISK=s3`, `MEDIA_DISK=media`, `DB_SSLMODE=require`, `DB_DISABLE_PREPARES=true` (wajib untuk transaction pooler). **Jangan** mengisi `DB_EMULATE_PREPARES` di dashboard.
 
@@ -110,11 +105,11 @@ Klik **Deploy**. Di log build harus terlihat composer memasang dependensi lalu m
 
 ---
 
-## 3. Cron kedaluwarsa booking
+## 3. Cron (kedaluwarsa, terlambat, refresh laporan)
 
-- **Vercel Cron** (otomatis dari `vercel.json`): `GET /cron/expire-pending` setiap hari pukul 00.00 WIB dengan header `Authorization: Bearer <CRON_SECRET>`. Paket Hobby hanya mengizinkan 1×/hari.
+- **Vercel Cron** (otomatis dari `vercel.json`): `GET /cron/run` setiap hari pukul 00.00 WIB dengan header `Authorization: Bearer <CRON_SECRET>`. Paket Hobby hanya mengizinkan 1×/hari.
 - **Lebih sering (disarankan)**: di [cron-job.org](https://cron-job.org) buat job tiap 15 menit:
-  - URL: `https://<nama-project>.vercel.app/cron/expire-pending`
+  - URL: `https://<nama-project>.vercel.app/cron/run`
   - Header: `Authorization: Bearer <CRON_SECRET>`
 
 Tanpa token yang cocok endpoint selalu membalas `401`.
@@ -124,10 +119,10 @@ Tanpa token yang cocok endpoint selalu membalas `401`.
 ## 4. Cek setelah deploy
 
 1. `https://<app>/up` → 200.
-2. `/`, `/peta`, `/armada` tampil dengan gaya lengkap (bukan HTML polos).
+2. `/` menampilkan denah; slider jam mengubah warna ruang.
 3. Login `/admin`, **ganti kata sandi akun demo**.
-4. Unggah foto kendaraan di admin → tampil di `/armada`.
-5. Buat booking → unggah bukti transfer → buka dari admin (signed URL).
+4. Masuk sebagai mahasiswa → ajukan ruang pada jam kuliah → ditolak dengan pesan bentrok.
+5. Masuk sebagai TU → setujui dari antrean; buka menu Laporan.
 
 ---
 

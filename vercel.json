@@ -16,6 +16,6 @@
         { "source": "/(.*)", "destination": "/api/index.php" }
     ],
     "crons": [
-        { "path": "/cron/expire-pending", "schedule": "0 17 * * *" }
+        { "path": "/cron/run", "schedule": "0 17 * * *" }
     ]
 }
