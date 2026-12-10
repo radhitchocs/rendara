@@ -5,38 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>@yield('title', 'Rendara - Sewa Mobil & Motor dari Mitra Rental Terdekat')</title>
-    <meta name="description" content="@yield('meta_description', 'Cari, jelajahi, dan temukan mitra rental mobil dan motor terdekat lewat peta interaktif. Harga transparan, booking online mudah.')">
+    <title>@yield('title', 'SIPinjam FIK — Peminjaman Ruang & Aset Fakultas Ilmu Komputer')</title>
+    <meta name="description" content="@yield('meta_description', 'Cek ruang kosong lewat denah interaktif Gedung Giri Santika II dan ajukan peminjaman ruang serta alat FIK UPN Veteran Jawa Timur tanpa bentrok jadwal.')">
 
-    <meta property="og:title" content="@yield('title', 'Rendara - Sewa Mobil & Motor dari Mitra Rental Terdekat')">
-    <meta property="og:description" content="@yield('meta_description', 'Cari, jelajahi, dan temukan mitra rental mobil dan motor terdekat lewat peta interaktif.')">
+    <meta property="og:title" content="@yield('title', 'SIPinjam FIK — Peminjaman Ruang & Aset Fakultas Ilmu Komputer')">
+    <meta property="og:description" content="@yield('meta_description', 'Denah interaktif dan peminjaman ruang & alat FIK tanpa bentrok jadwal.')">
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:image" content="{{ asset('images/logo.svg') }}">
 
-    @hasSection('splash')
-        {{-- Putuskan splash sebelum render pertama (sekali per sesi; dilewati bila "kurangi gerakan") --}}
-        <script>
-            (function () {
-                try {
-                    var d = document.documentElement;
-                    if (sessionStorage.getItem('rd-splash') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-                    d.classList.add('rd-splash-on');
-                    setTimeout(function () { d.classList.remove('rd-splash-on'); }, 6000);
-                } catch (e) {}
-            })();
-        </script>
-    @endif
 
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="antialiased bg-white text-black min-h-screen flex flex-col">
-    @hasSection('splash')
-        <x-site.splash />
-    @endif
+<body class="antialiased bg-white text-ink min-h-screen flex flex-col">
 
     @unless (View::hasSection('bare'))
         <x-site.nav />
@@ -50,7 +34,7 @@
              role="alert">
             <div @class([
                 'flex items-center justify-between gap-3 rounded-full px-6 py-3 text-sm shadow-lg',
-                'bg-gray-900 text-white' => session('success'),
+                'bg-ink text-white' => session('success'),
                 'bg-red-600 text-white' => session('error'),
             ])>
                 <span>{{ session('success') ?? session('error') }}</span>

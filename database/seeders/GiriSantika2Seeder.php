@@ -26,6 +26,12 @@ class GiriSantika2Seeder extends Seeder
         'seminar' => ['proyektor' => 2, 'sound-system' => 1, 'mikrofon' => 4, 'ac' => 4, 'wifi' => 1, 'stopkontak' => 10],
     ];
 
+    /** Label pendek untuk ruang sempit di denah. */
+    private const SHORT_LABELS = [
+        'GS2-WC1A' => 'WC', 'GS2-WC1B' => 'WC', 'GS2-WC2A' => 'WC', 'GS2-WC2B' => 'WC', 'GS2-WC3A' => 'WC', 'GS2-WC3B' => 'WC',
+        'GS2-TEKNISI' => 'Tek.', 'GS2-KOORPRODI-MTI' => 'Koor. MTI', 'GS2-MTI' => 'Kelas MTI',
+    ];
+
     public function run(): void
     {
         $building = Building::create([
@@ -49,9 +55,9 @@ class GiriSantika2Seeder extends Seeder
                 'plan_json' => [
                     'viewBox' => '0 0 1000 440',
                     'outline' => ['x' => 40, 'y' => 40, 'w' => 920, 'h' => 360],
-                    'rooms' => array_map(fn (array $room) => [
-                        'code' => $room['code'], ...$room['shape'], 'door' => $room['door'],
-                    ], $floor['rooms']),
+                    'rooms' => array_map(fn (array $room) => array_filter([
+                        'code' => $room['code'], ...$room['shape'], 'door' => $room['door'], 'label' => self::SHORT_LABELS[$room['code']] ?? null,
+                    ], fn ($value) => $value !== null), $floor['rooms']),
                     'decor' => $floor['decor'],
                     'compass' => ['x' => 975, 'y' => 410, 'up' => 'S'],
                 ],

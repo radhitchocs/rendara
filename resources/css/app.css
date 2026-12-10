@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/montserrat/wght.css';
 @import '@fontsource-variable/montserrat/wght-italic.css';
+@import './denah.css';
 
 @source '../views/**/*.blade.php';
 @source '../js/**/*.js';
@@ -8,9 +9,8 @@
 
 /*
 |--------------------------------------------------------------------------
-| Design tokens — satu sumber, nilai diambil 1:1 dari wia-umkm/globals.css
+| Design tokens SIPinjam FIK — netral + aksen merah institusi (papan denah kampus)
 |--------------------------------------------------------------------------
-| Ubah warna/radius/font Rendara cukup di blok :root di bawah.
 */
 :root {
     --radius: 0.625rem;
@@ -20,8 +20,11 @@
     --card-foreground: oklch(0.145 0 0);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
+    --primary: #c8102e;
+    --primary-foreground: #ffffff;
+    --brand: #c8102e;
+    --brand-strong: #a00d25;
+    --ink: oklch(0.205 0 0);
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
     --muted: oklch(0.97 0 0);
@@ -31,20 +34,8 @@
     --destructive: oklch(0.577 0.245 27.325);
     --border: oklch(0.922 0 0);
     --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
+    --ring: #c8102e;
 
-    /* Peta & warna tipe kendaraan (sistem warna kategori wia-umkm) */
-    --map-canvas: #e9e9ec;
-    --map-popover: #faf4f2;
-    --map-popover-badge: #babfd2;
-    --type-car: #ff6b35;
-    --type-motorcycle: #0ea5e9;
-    --type-both: #6366f1;
-    --cat-1: #ff6b35;
-    --cat-2: #0ea5e9;
-    --cat-3: #3b82f6;
-    --cat-4: #10b981;
-    --cat-5: #6366f1;
 }
 
 @theme inline {
@@ -67,17 +58,9 @@
     --color-border: var(--border);
     --color-input: var(--input);
     --color-ring: var(--ring);
-    --color-map-canvas: var(--map-canvas);
-    --color-map-popover: var(--map-popover);
-    --color-map-popover-badge: var(--map-popover-badge);
-    --color-type-car: var(--type-car);
-    --color-type-motorcycle: var(--type-motorcycle);
-    --color-type-both: var(--type-both);
-    --color-cat-1: var(--cat-1);
-    --color-cat-2: var(--cat-2);
-    --color-cat-3: var(--cat-3);
-    --color-cat-4: var(--cat-4);
-    --color-cat-5: var(--cat-5);
+    --color-brand: var(--brand);
+    --color-brand-strong: var(--brand-strong);
+    --color-ink: var(--ink);
     --radius-sm: calc(var(--radius) - 4px);
     --radius-md: calc(var(--radius) - 2px);
     --radius-lg: var(--radius);
@@ -240,11 +223,6 @@
     background-clip: padding-box;
 }
 
-/* Atribusi OpenLayers: tetap tampil, gaya netral agar tidak bertabrakan dengan kontrol */
-#map .ol-attribution {
-    font-family: var(--font-sans);
-}
-
 /* Animasi masuk hero (variants HeroSection.tsx) — fill backwards agar hover tetap bekerja */
 @keyframes rd-hero-item {
     from {
@@ -287,7 +265,7 @@
 
 /*
 |--------------------------------------------------------------------------
-| Komponen halaman turunan (armada, mitra, booking) — kosakata wia-umkm
+| Komponen halaman (denah, pengajuan, status)
 |--------------------------------------------------------------------------
 */
 @layer components {
@@ -316,7 +294,7 @@
     }
 
     .rd-input {
-        @apply w-full rounded-xl border border-input bg-white px-4 py-3 text-sm text-gray-900 outline-none transition-[color,box-shadow,border-color] placeholder:text-gray-500 focus:border-gray-900 focus:ring-[3px] focus:ring-ring/50;
+        @apply w-full rounded-xl border border-input bg-white px-4 py-3 text-sm text-gray-900 outline-none transition-[color,box-shadow,border-color] placeholder:text-gray-500 focus:border-brand focus:ring-[3px] focus:ring-ring/30;
     }
 
     .rd-btn {
@@ -324,7 +302,7 @@
     }
 
     .rd-btn-primary {
-        @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium whitespace-nowrap transition-all duration-300 active:scale-95 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 bg-black text-white shadow-lg hover:bg-gray-700 hover:shadow-xl;
+        @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium whitespace-nowrap transition-all duration-300 active:scale-95 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 bg-brand text-white shadow-sm hover:bg-brand-strong hover:shadow-md;
     }
 
     .rd-btn-secondary {
@@ -332,7 +310,7 @@
     }
 
     .rd-btn-outline {
-        @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium whitespace-nowrap transition-all duration-300 active:scale-95 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 border-2 border-black bg-white text-black hover:bg-gray-200;
+        @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium whitespace-nowrap transition-all duration-300 active:scale-95 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 border border-gray-300 bg-white text-ink hover:bg-gray-100;
     }
 
     .rd-btn-whatsapp {
@@ -384,174 +362,3 @@
 }
 
 /*
-|--------------------------------------------------------------------------
-| Splash pembuka — intro CSS (jalan sejak frame pertama), keluar via splash.js
-|--------------------------------------------------------------------------
-*/
-.rd-splash {
-    display: none;
-}
-
-.rd-splash-on body {
-    overflow: hidden;
-}
-
-/* Tahan animasi masuk hero sampai splash selesai agar urutannya terlihat */
-.rd-splash-on .rd-anim {
-    animation-play-state: paused;
-}
-
-/* Target serah-terima disembunyikan tanpa transform agar posisi FLIP akurat */
-.rd-splash-on [data-splash-target] {
-    animation: none !important;
-    visibility: hidden;
-}
-
-/* Serah-terima: wordmark & logo hero langsung tampil di posisi akhir (splash mendarat di sana) */
-.rd-splash-handoff [data-splash-target],
-.rd-splash-handoff [data-splash-target].rd-anim {
-    animation: none !important;
-}
-
-.rd-splash-on .rd-splash {
-    position: fixed;
-    inset: 0;
-    z-index: 300;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.rd-splash__bg {
-    position: absolute;
-    inset: 0;
-    background: var(--background);
-}
-
-.rd-splash__stage {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: clamp(0.75rem, 3vh, 1.5rem);
-    padding: 1rem;
-}
-
-.rd-splash__brand {
-    display: flex;
-    align-items: center;
-    gap: 0.28em;
-    font-size: clamp(2.5rem, 11vw, 5rem);
-    font-weight: 700;
-    line-height: 1;
-}
-
-.rd-splash__word {
-    display: inline-flex;
-    overflow: hidden;
-    padding-block: 0.06em;
-    transform-origin: center;
-    letter-spacing: -0.01em;
-}
-
-.rd-splash__letter {
-    display: inline-block;
-    animation: rd-sp-letter 0.55s cubic-bezier(0.22, 1, 0.36, 1) calc(0.42s + var(--i) * 0.05s) both;
-}
-
-.rd-splash__mark {
-    width: 0.9em;
-    height: 0.9em;
-    flex-shrink: 0;
-    overflow: visible;
-}
-
-.rd-splash__square {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: rd-sp-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.08s both;
-}
-
-.rd-splash__car {
-    animation: rd-sp-drive 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
-}
-
-.rd-splash__route {
-    width: clamp(10rem, 52vw, 15rem);
-    height: auto;
-    overflow: visible;
-}
-
-.rd-splash__path-mask {
-    animation: rd-sp-route 0.7s ease-in-out 0.5s both;
-}
-
-.rd-splash__pin {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
-    animation: rd-sp-pin 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 1.05s both;
-}
-
-.rd-splash__tagline {
-    font-size: clamp(1rem, 4.2vw, 1.375rem);
-    font-weight: 300;
-    color: var(--color-gray-600, #4b5563);
-    animation: rd-sp-fade 0.6s ease-out 0.95s both;
-}
-
-@keyframes rd-sp-letter {
-    from {
-        opacity: 0;
-        transform: translateY(105%);
-    }
-}
-
-@keyframes rd-sp-pop {
-    from {
-        opacity: 0;
-        transform: scale(0.2) rotate(-25deg);
-    }
-}
-
-@keyframes rd-sp-drive {
-    0% {
-        transform: translateX(-30px);
-    }
-    100% {
-        transform: translateX(0);
-    }
-}
-
-@keyframes rd-sp-route {
-    from {
-        stroke-dashoffset: 100;
-    }
-    to {
-        stroke-dashoffset: 0;
-    }
-}
-
-@keyframes rd-sp-pin {
-    0% {
-        opacity: 0;
-        transform: translateY(-18px) scale(0.6);
-    }
-    60% {
-        opacity: 1;
-    }
-}
-
-@keyframes rd-sp-fade {
-    from {
-        opacity: 0;
-        transform: translateY(8px);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .rd-splash-on .rd-splash {
-        display: none;
-    }
-}
