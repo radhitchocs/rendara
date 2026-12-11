@@ -103,7 +103,10 @@ if (
 */
 // vercel-php menjalankan berkas ini sebagai /api/index.php; tanpa ini Symfony menganggap "/api"
 // sebagai base path dan route /api/... (data denah, cek ketersediaan) tidak pernah cocok.
+// Ketiga nilai disamakan agar perhitungan base URL Symfony selalu menghasilkan "" apa pun isian launcher.
+$_SERVER['SCRIPT_FILENAME'] = $publicPath.'/index.php';
 $_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'] = '/index.php';
+unset($_SERVER['ORIG_SCRIPT_NAME'], $_SERVER['PATH_INFO'], $_SERVER['ORIG_PATH_INFO']);
 
 define('LARAVEL_START', microtime(true));
 
