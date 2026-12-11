@@ -5,7 +5,7 @@
 @section('app')
 <div class="flex h-dvh flex-col">
     {{-- Kepala tipis: identitas, jam besar, akun --}}
-    <header class="flex h-16 flex-none items-center gap-4 border-b border-gray-300 bg-white px-4 sm:px-5">
+    <header class="relative z-[70] flex h-16 flex-none items-center gap-4 border-b border-gray-300 bg-white px-4 sm:px-5">
         <a href="{{ route('home') }}" class="flex min-w-0 items-center gap-3" aria-label="SIPinjam FIK">
             <img src="{{ asset('images/logo.svg') }}" alt="" class="h-9 w-9 flex-none">
             <span class="min-w-0 leading-tight">
@@ -19,8 +19,8 @@
             <span class="text-[15px] font-semibold text-gray-700" x-text="date"></span>
         </div>
 
-        <nav class="ml-auto flex flex-none items-center gap-1 text-[15px] font-semibold md:ml-6" aria-label="Navigasi utama">
-            <a href="{{ route('guide') }}" class="hidden rounded-md px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-ink sm:inline-block">Panduan</a>
+        <nav class="ml-auto hidden flex-none items-center gap-1 text-[15px] font-semibold sm:flex md:ml-6" aria-label="Navigasi utama">
+            <a href="{{ route('guide') }}" class="rounded-md px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-ink">Panduan</a>
             @auth
                 <a href="{{ route('bookings.index') }}" class="rounded-md px-3 py-2 text-gray-700 hover:bg-gray-100 hover:text-ink">Pengajuan saya</a>
                 @unless (auth()->user()->role->isBorrower())
@@ -34,6 +34,7 @@
                 <a href="{{ route('login') }}" class="rounded-md bg-brand px-4 py-2 font-bold text-white hover:bg-brand-strong">Masuk</a>
             @endauth
         </nav>
+        <div class="ml-auto sm:hidden"><x-site.mobile-menu /></div>
     </header>
 
     <main class="min-h-0 flex-1">

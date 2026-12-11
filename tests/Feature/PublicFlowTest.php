@@ -37,6 +37,12 @@ test('beranda menampilkan denah tiga lantai Giri Santika II', function () {
         ->assertSee('Lab. Rekayasa dan Bisnis Digital');
 });
 
+test('navigasi HP punya tombol Menu berisi semua tautan utama', function () {
+    $this->get(route('guide'))->assertOk()
+        ->assertSee('aria-controls="mobile-menu"', false)
+        ->assertSeeInOrder(['id="mobile-menu"', 'Denah', 'Ajukan peminjaman', 'Panduan', 'Masuk'], false);
+});
+
 test('halaman panduan terbuka tanpa masuk', function () {
     $this->get(route('guide'))->assertOk()->assertSee('Panduan meminjam')->assertSee('Arti warna di denah');
 });
