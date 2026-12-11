@@ -118,3 +118,9 @@ test('warna status berasal dari satu palet untuk situs, denah, dan panel', funct
     $this->actingAs(demoUser('tu'))->get('/admin')->assertSee($loan, false);
     expect(FilamentColor::getColors())->toHaveKey(BookingStatus::Dipinjam->color());
 });
+
+test('panel selalu mode terang agar sama dengan situs publik', function () {
+    $this->actingAs(demoUser('tu'))->get('/admin')->assertOk()
+        ->assertDontSee("localStorage.getItem('theme')", false);
+    expect(filament()->getPanel('admin')->hasDarkMode())->toBeFalse();
+});
