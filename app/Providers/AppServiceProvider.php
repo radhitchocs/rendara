@@ -5,6 +5,9 @@ namespace App\Providers;
 use Filament\Forms\Components\Field;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Filters\BaseFilter;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
@@ -23,6 +26,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Login dibatasi per akun + IP: mahasiswa di belakang satu Wi-Fi kampus (satu IP publik)
+        // tidak saling memblokir; batas per IP yang longgar tetap menahan tebak kata sandi massal.
+        RateLimiter::for('login', fn (Request $request) => [
+            Limit::perMinute(10)->by(mb_strtolower((string) $request->input('email')).'|'.$request->ip()),
+            Limit::perMinute(120)->by('login-ip|'.$request->ip()),
+        ]);
+
         // Label otomatis Filament (dari nama kolom) diterjemahkan lewat lang/id.json
         Field::configureUsing(fn (Field $field) => $field->translateLabel());
         Column::configureUsing(fn (Column $column) => $column->translateLabel());

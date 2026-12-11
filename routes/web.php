@@ -13,16 +13,17 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::view('panduan', 'guide')->name('guide');
 
 // Data denah interaktif (JSON)
-Route::prefix('api')->name('api.')->middleware('throttle:180,1')->group(function () {
+Route::prefix('api')->name('api.')->middleware('throttle:600,1')->group(function () {
     Route::get('floors/{floor}/status', [FloorPlanController::class, 'status'])->name('floors.status');
     Route::get('rooms/available', [FloorPlanController::class, 'available'])->name('rooms.available');
     Route::get('rooms/{room:code}/timeline', [FloorPlanController::class, 'timeline'])->name('rooms.timeline');
+    Route::get('buildings/{building:code}/day', [FloorPlanController::class, 'day'])->name('buildings.day');
 });
 
 // Masuk / keluar (situs publik)
 Route::middleware('guest')->group(function () {
     Route::get('masuk', [LoginController::class, 'create'])->name('login');
-    Route::post('masuk', [LoginController::class, 'store'])->middleware('throttle:10,1');
+    Route::post('masuk', [LoginController::class, 'store'])->middleware('throttle:login');
 });
 Route::post('keluar', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 

@@ -45,6 +45,7 @@ class HomeController extends Controller
                 'status' => route('api.floors.status', ['floor' => '__FLOOR__']),
                 'timeline' => route('api.rooms.timeline', ['room' => '__ROOM__']),
                 'available' => route('api.rooms.available', ['building' => $building->code]),
+                'day' => route('api.buildings.day', ['building' => $building->code]),
                 'book' => $bookUrl ?? (\Route::has('bookings.create') ? route('bookings.create') : null),
             ],
         ];

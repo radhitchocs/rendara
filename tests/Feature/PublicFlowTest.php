@@ -6,6 +6,7 @@ use App\Models\CourseSchedule;
 use App\Models\Floor;
 use App\Models\Room;
 use App\Models\Semester;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -60,6 +61,27 @@ test('status lantai pada jam kuliah menandai ruang sebagai sedang kuliah', funct
 
     $this->getJson(route('api.floors.status', ['floor' => $floor, 'at' => '2030-01-07T10:00:00+07:00']))
         ->assertJsonPath('rooms.GS2-101.status', 'tersedia');
+});
+
+test('jadwal sehari gedung memuat semua pemakaian ruang dalam satu permintaan', function () {
+    $this->getJson(route('api.buildings.day', ['building' => 'GS2', 'date' => '2030-01-07']))
+        ->assertOk()
+        ->assertJsonPath('date', '2030-01-07')
+        ->assertJsonPath('rooms.GS2-101.0.source_type', 'kuliah')
+        ->assertJsonPath('rooms.GS2-101.0.label', 'Basis Data Lanjut')
+        ->assertJsonPath('rooms.GS2-101.0.starts', '07:00')
+        ->assertJsonPath('rooms.GS2-101.0.ends', '09:30')
+        ->assertJsonMissingPath('rooms.GS2-102');
+});
+
+test('batas login dihitung per akun sehingga pengguna lain dari IP yang sama tetap bisa masuk', function () {
+    foreach (range(1, 10) as $attempt) {
+        $this->post(route('login'), ['email' => 'mahasiswa@sipinjam.test', 'password' => 'salah']);
+    }
+
+    $this->post(route('login'), ['email' => 'mahasiswa@sipinjam.test', 'password' => 'salah'])->assertTooManyRequests();
+    $this->post(route('login'), ['email' => 'dosen@sipinjam.test', 'password' => 'password'])->assertRedirect();
+    $this->assertAuthenticatedAs(User::where('email', 'dosen@sipinjam.test')->first());
 });
 
 test('pencarian ruang kosong mengecualikan ruang yang terpakai', function () {

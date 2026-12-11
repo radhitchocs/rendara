@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Building;
 use App\Models\Floor;
 use App\Models\Room;
 use Carbon\CarbonImmutable;
@@ -43,6 +44,40 @@ class FloorPlanController extends Controller
             SQL, ['key' => $room->resourceKey(), 'date' => $date->toDateString()]);
 
         return response()->json(['date' => $date->toDateString(), 'items' => $items]);
+    }
+
+    /**
+     * Jadwal sehari semua ruang satu gedung dalam satu permintaan (denah menghitung status,
+     * kepadatan, dan jadwal ruang dari sini tanpa bertanya ulang ke server saat jam digeser).
+     */
+    public function day(Request $request, Building $building): JsonResponse
+    {
+        $date = $request->date('date', 'Y-m-d', 'Asia/Jakarta') ?? CarbonImmutable::now('Asia/Jakarta');
+
+        $items = DB::select(<<<'SQL'
+            SELECT r.code AS room, o.source_type, o.state, o.label,
+                   to_char(lower(o.period) AT TIME ZONE 'Asia/Jakarta', 'HH24:MI') AS starts,
+                   to_char(upper(o.period) AT TIME ZONE 'Asia/Jakarta', 'HH24:MI') AS ends
+            FROM occupancies o
+            JOIN rooms r ON r.id = o.room_id
+            JOIN floors f ON f.id = r.floor_id
+            WHERE f.building_id = :building
+              AND o.period && fn_wib_range(CAST(:date AS date), '00:00', '23:59')
+            ORDER BY r.code, lower(o.period)
+            SQL, ['building' => $building->id, 'date' => $date->toDateString()]);
+
+        $rooms = [];
+        foreach ($items as $item) {
+            $rooms[$item->room][] = [
+                'source_type' => $item->source_type,
+                'state' => $item->state,
+                'label' => $item->label,
+                'starts' => $item->starts,
+                'ends' => $item->ends,
+            ];
+        }
+
+        return response()->json(['date' => $date->toDateString(), 'rooms' => (object) $rooms]);
     }
 
     public function available(Request $request): JsonResponse

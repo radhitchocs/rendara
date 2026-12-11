@@ -2,14 +2,18 @@
  * Komponen Alpine denah interaktif "papan informasi gedung" (situs publik & panel Filament).
  *
  * SVG dirender server dari floors.plan_json. Komponen ini mengatur lantai, waktu (strip 30 menit),
- * status ruang dari /api/floors/{id}/status, kepadatan gedung per slot (dihitung dari jadwal tiap
- * ruang via /api/rooms/{code}/timeline), daftar ruang, filter, detail + jadwal, dan zoom/geser.
+ * daftar ruang, filter, detail + jadwal, dan zoom/geser. Datanya satu permintaan per tanggal:
+ * /api/buildings/{code}/day (jadwal sehari semua ruang). Status ruang, kepadatan per slot, dan
+ * jadwal ruang dihitung di browser, jadi menggeser jam tidak memanggil server.
  */
 const OPEN_MIN = 7 * 60;
 const CLOSE_MIN = 21 * 60;
 const STEP = 30;
 const SLOTS = (CLOSE_MIN - OPEN_MIN) / STEP;
 const LIVE_REFRESH_MS = 60_000;
+
+/** Urutan prioritas bila beberapa pemakaian beririsan (sama dengan Floor::roomStatusesAt). */
+const PRIORITY = { perawatan: 0, kuliah: 1, dipinjam: 2, menunggu: 3 };
 
 const STATUS_LABELS = {
     tersedia: 'Kosong',
@@ -67,16 +71,14 @@ export default function denah(config) {
         floors: config.floors,
         rooms: config.rooms,
         facilities: config.facilities ?? [],
-        statusUrl: config.urls.status,
-        timelineUrl: config.urls.timeline,
+        dayUrl: config.urls.day,
         bookUrl: config.urls.book ?? null,
         activeFloor: config.initialFloor ?? config.floors[0]?.number ?? 1,
         date: now.date,
         minutes: clampMinutes(now.minutes),
         live: true,
-        isOpen: now.minutes >= OPEN_MIN && now.minutes < CLOSE_MIN,
         loading: false,
-        statuses: {},
+        dayLoaded: false,
         days: {},
         hovered: null,
         tooltip: { x: 0, y: 0 },
@@ -87,9 +89,7 @@ export default function denah(config) {
         statusFilter: [],
         view: { scale: 1, x: 0, y: 0 },
         hours: Array.from({ length: 15 }, (_, i) => 7 + i),
-        _timer: null,
         _liveTimer: null,
-        _abort: null,
         _dayAbort: null,
         _pointers: new Map(),
         _pan: null,
@@ -108,7 +108,6 @@ export default function denah(config) {
                 this.minutes = clampMinutes(toMinutes(params.get('jam')));
                 this.live = false;
             }
-            this.refresh();
             this.loadDay();
             if (params.get('ruang') && this.rooms[params.get('ruang')]) this.open(params.get('ruang'));
             this._liveTimer = setInterval(() => this.live && this.setNow(), LIVE_REFRESH_MS);
@@ -116,7 +115,6 @@ export default function denah(config) {
 
         destroy() {
             clearInterval(this._liveTimer);
-            this._abort?.abort();
             this._dayAbort?.abort();
         },
 
@@ -156,8 +154,11 @@ export default function denah(config) {
             return (this.minutes - OPEN_MIN) / STEP;
         },
 
-        get atIso() {
-            return `${this.date}T${toTime(this.minutes)}:00+07:00`;
+        /** Saat mode "Sekarang" di luar 07.00–21.00, denah menandai gedung tutup. */
+        get isOpen() {
+            if (!this.live) return true;
+            const current = wibNow().minutes;
+            return current >= OPEN_MIN && current < CLOSE_MIN;
         },
 
         get stageTransform() {
@@ -195,22 +196,18 @@ export default function denah(config) {
             this.hovered = null;
             if (this.selected && this.rooms[this.selected]?.floor !== number) this.selected = null;
             this.resetView();
-            this.refresh();
         },
 
         setNow() {
             const current = wibNow();
-            const dateChanged = current.date !== this.date;
             this.date = current.date;
             this.minutes = clampMinutes(current.minutes);
             this.live = true;
-            this.refresh();
-            if (dateChanged) this.loadDay();
+            this.loadDay();
         },
 
         dateChanged() {
             this.live = false;
-            this.refresh();
             this.loadDay();
         },
 
@@ -218,7 +215,7 @@ export default function denah(config) {
             const minutes = OPEN_MIN + Math.min(SLOTS - 1, Math.max(0, index)) * STEP;
             if (minutes === this.minutes) return;
             this.minutes = minutes;
-            this.refreshSoon();
+            this.live = false;
         },
 
         stripPointer(event) {
@@ -230,52 +227,41 @@ export default function denah(config) {
 
         refreshSoon() {
             this.live = false;
-            clearTimeout(this._timer);
-            this._timer = setTimeout(() => this.refresh(), 120);
         },
 
-        async refresh() {
-            const floor = this.floor;
-            if (!floor || !this.date) return;
-            this._abort?.abort();
-            const abort = new AbortController();
-            this._abort = abort;
-            this.loading = true;
-
-            try {
-                const url = `${this.statusUrl.replace('__FLOOR__', floor.id)}?at=${encodeURIComponent(this.atIso)}`;
-                const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: abort.signal });
-                if (!response.ok) throw new Error(response.status);
-                const data = await response.json();
-                this.statuses = data.rooms;
-                this.isOpen = data.is_open;
-            } catch (error) {
-                if (error.name !== 'AbortError') console.error('Gagal memuat status denah', error);
-            } finally {
-                if (this._abort === abort) this.loading = false;
-            }
-        },
-
-        /** Jadwal sehari semua ruang bisa-dipinjam (untuk kepadatan, hitungan per lantai, dan panel detail). */
+        /** Jadwal sehari semua ruang gedung dalam satu permintaan. */
         async loadDay() {
+            if (!this.date) return;
             this._dayAbort?.abort();
             const abort = new AbortController();
             this._dayAbort = abort;
             const date = this.date;
-            const codes = [...new Set([...this.bookableRooms.map((room) => room.code), ...(this.selected ? [this.selected] : [])])];
-            const days = {};
+            this.loading = true;
 
-            await Promise.all(codes.map(async (code) => {
-                try {
-                    const url = `${this.timelineUrl.replace('__ROOM__', encodeURIComponent(code))}?date=${date}`;
-                    const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: abort.signal });
-                    days[code] = response.ok ? (await response.json()).items : [];
-                } catch (error) {
-                    if (error.name !== 'AbortError') days[code] = [];
+            try {
+                const response = await fetch(`${this.dayUrl}?date=${date}`, { headers: { Accept: 'application/json' }, signal: abort.signal });
+                if (!response.ok) throw new Error(response.status);
+                const data = await response.json();
+                if (this.date === date) {
+                    this.days = data.rooms ?? {};
+                    this.dayLoaded = true;
                 }
-            }));
+            } catch (error) {
+                if (error.name !== 'AbortError') console.error('Gagal memuat jadwal gedung', error);
+            } finally {
+                if (this._dayAbort === abort) this.loading = false;
+            }
+        },
 
-            if (this._dayAbort === abort && this.date === date) this.days = days;
+        /** Pemakaian ruang pada menit terpilih (prioritas: perawatan > kuliah > dipinjam > menunggu) + pemakaian berikutnya. */
+        usage(code) {
+            const items = this.days[code] ?? [];
+            const current = items
+                .filter((item) => toMinutes(item.starts) <= this.minutes && toMinutes(item.ends) > this.minutes)
+                .sort((a, b) => PRIORITY[this.timelineStatus(a)] - PRIORITY[this.timelineStatus(b)])[0] ?? null;
+            const next = items.filter((item) => toMinutes(item.starts) > this.minutes)
+                .sort((a, b) => toMinutes(a.starts) - toMinutes(b.starts))[0] ?? null;
+            return { current, next };
         },
 
         busyAt(code, start) {
@@ -286,9 +272,9 @@ export default function denah(config) {
         statusOf(code) {
             if (!code || !this.rooms[code]) return 'tidak_bisa';
             if (!this.rooms[code].is_bookable) return 'tidak_bisa';
-            if (this.statuses[code]) return this.statuses[code].status;
-            const item = (this.days[code] ?? []).find((i) => toMinutes(i.starts) <= this.minutes && toMinutes(i.ends) > this.minutes);
-            return item ? this.timelineStatus(item) : 'tersedia';
+            if (!this.dayLoaded) return 'memuat';
+            const { current } = this.usage(code);
+            return current ? this.timelineStatus(current) : 'tersedia';
         },
 
         typeEn(code) {
@@ -303,14 +289,15 @@ export default function denah(config) {
         statusText(code) {
             if (!code || !this.rooms[code]) return '';
             const status = this.statusOf(code);
-            const info = this.statuses[code] ?? {};
             if (status === 'tidak_bisa') return 'Tidak dipinjamkan';
+            if (status === 'memuat') return 'Memuat jadwal…';
             if (!this.isOpen) return 'Di luar jam operasional';
+            const { current, next } = this.usage(code);
             if (status === 'tersedia') {
-                return info.next_at ? `Kosong sampai ${dot(info.next_at)}` : 'Kosong sampai 21.00';
+                return next ? `Kosong sampai ${dot(next.starts)}` : 'Kosong sampai 21.00';
             }
             const prefix = { kuliah: 'Kuliah', dipinjam: 'Dipinjam', menunggu: 'Menunggu persetujuan', perawatan: 'Perawatan' }[status];
-            return `${prefix}${info.label ? `: ${info.label}` : ''}${info.until ? ` – s/d ${dot(info.until)}` : ''}`;
+            return `${prefix}${current.label ? `: ${current.label}` : ''} – s/d ${dot(current.ends)}`;
         },
 
         /** Status singkat di dalam kotak ruang (menyesuaikan lebar kotak). */
@@ -318,9 +305,9 @@ export default function denah(config) {
             const status = this.statusOf(code);
             const short = STATUS_SHORT[status] ?? '';
             if (!short || width < 120) return short;
-            const info = this.statuses[code] ?? {};
-            if (status === 'tersedia') return `Kosong s/d ${dot(info.next_at ?? '21:00')}`;
-            return info.until ? `${short} s/d ${dot(info.until)}` : short;
+            const { current, next } = this.usage(code);
+            if (status === 'tersedia') return `Kosong s/d ${dot(next?.starts ?? '21:00')}`;
+            return current ? `${short} s/d ${dot(current.ends)}` : short;
         },
 
         ariaLabel(code) {
@@ -336,7 +323,7 @@ export default function denah(config) {
         /** Jumlah ruang kosong pada jam terpilih di satu lantai (dari jadwal sehari). */
         freeCount(number) {
             const rooms = this.bookableRooms.filter((room) => room.floor === number);
-            if (!Object.keys(this.days).length) return '';
+            if (!this.dayLoaded) return '';
             const free = rooms.filter((room) => !this.busyAt(room.code, this.minutes)).length;
             return `${free}/${rooms.length} kosong`;
         },
@@ -393,7 +380,6 @@ export default function denah(config) {
             if (this.rooms[code] && this.rooms[code].floor !== this.activeFloor) this.selectFloor(this.rooms[code].floor);
             this.selected = code;
             this.hovered = null;
-            if (!this.days[code]) this.loadRoomDay(code);
             this.$nextTick(() => {
                 const shape = this.$root.querySelector(`.dn-svg:not([style*="display: none"]) [data-code="${CSS.escape(code)}"]`);
                 const stage = shape?.closest('.dn-stage');
@@ -413,18 +399,12 @@ export default function denah(config) {
             this.selected = null;
         },
 
-        async loadRoomDay(code) {
-            const url = `${this.timelineUrl.replace('__ROOM__', encodeURIComponent(code))}?date=${this.date}`;
-            const response = await fetch(url, { headers: { Accept: 'application/json' } });
-            this.days = { ...this.days, [code]: response.ok ? (await response.json()).items : [] };
-        },
-
         get timeline() {
             return this.days[this.selected] ?? [];
         },
 
         get timelineLoading() {
-            return Boolean(this.selected) && !this.days[this.selected];
+            return Boolean(this.selected) && !this.dayLoaded;
         },
 
         timelineStatus(item) {
