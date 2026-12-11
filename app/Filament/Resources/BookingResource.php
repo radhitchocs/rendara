@@ -83,11 +83,12 @@ class BookingResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('code')->label('Kode')->searchable()->fontFamily('mono')->size('sm'),
+                // Layar < md (HP): kegiatan, waktu, dan status; kode & ruang/alat muncul di tablet/desktop.
+                Tables\Columns\TextColumn::make('code')->label('Kode')->searchable()->fontFamily('mono')->size('sm')->visibleFrom('md'),
                 Tables\Columns\TextColumn::make('purpose')->label('Kegiatan')->searchable()->wrap()
                     ->description(fn (Booking $record) => $record->user->name.($record->organization ? ' · '.$record->organization : '')),
                 Tables\Columns\TextColumn::make('period')->label('Waktu')->formatStateUsing(fn (Booking $record) => $record->periodLabel())->wrap(),
-                Tables\Columns\TextColumn::make('items_summary')->label('Ruang / alat')->state(fn (Booking $record) => $record->itemsSummary())->wrap(),
+                Tables\Columns\TextColumn::make('items_summary')->label('Ruang / alat')->state(fn (Booking $record) => $record->itemsSummary())->wrap()->visibleFrom('md'),
                 Tables\Columns\TextColumn::make('unit.name')->label('Unit')->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('status')->label('Status')->badge()
                     ->formatStateUsing(fn (BookingStatus $state) => $state->label())->color(fn (BookingStatus $state) => $state->color()),

@@ -91,16 +91,18 @@ class ApprovalResource extends Resource
 
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('booking.code')->label('Kode')->fontFamily('mono')->size('sm')
+                // Layar < md (HP): kegiatan, waktu, dan tombol keputusan; kolom lain muncul di tablet/desktop.
+                Tables\Columns\TextColumn::make('booking.code')->label('Kode')->fontFamily('mono')->size('sm')->visibleFrom('md')
                     ->url(fn (Approval $record) => BookingResource::getUrl('view', ['record' => $record->booking])),
                 Tables\Columns\TextColumn::make('booking.purpose')->label('Kegiatan')->wrap()
-                    ->description(fn (Approval $record) => $record->booking->user->name),
+                    ->description(fn (Approval $record) => $record->booking->user->name.' · Tingkat '.$record->level),
                 Tables\Columns\TextColumn::make('booking.period')->label('Waktu')->formatStateUsing(fn (Approval $record) => $record->booking->periodLabel())->wrap(),
-                Tables\Columns\TextColumn::make('items')->label('Ruang / alat')->state(fn (Approval $record) => $record->booking->itemsSummary())->wrap(),
-                Tables\Columns\TextColumn::make('level')->label('Tingkat')->badge()->formatStateUsing(fn ($state) => $state === 1 ? '1 · Pengelola' : '2 · Pimpinan'),
-                Tables\Columns\TextColumn::make('created_at')->label('Menunggu sejak')->since('Asia/Jakarta'),
+                Tables\Columns\TextColumn::make('items')->label('Ruang / alat')->state(fn (Approval $record) => $record->booking->itemsSummary())->wrap()->visibleFrom('md'),
+                Tables\Columns\TextColumn::make('level')->label('Tingkat')->badge()->formatStateUsing(fn ($state) => $state === 1 ? '1 · Pengelola' : '2 · Pimpinan')->visibleFrom('md'),
+                Tables\Columns\TextColumn::make('created_at')->label('Menunggu sejak')->since('Asia/Jakarta')->visibleFrom('lg'),
             ])
             ->defaultSort('created_at')
+            ->recordUrl(fn (Approval $record) => BookingResource::getUrl('view', ['record' => $record->booking]))
             ->headerActions([
                 Tables\Actions\Action::make('next')->label('Proses berikutnya')->icon('heroicon-m-forward')->color('primary')
                     ->modalDescription('Mengambil pengajuan terlama yang belum dikunci approver lain (FOR UPDATE SKIP LOCKED), lalu memutuskannya.')
