@@ -292,6 +292,8 @@
                 </div>
             </div>
 
+            <button type="button" class="dn-list-toggle" x-on:click="sheet = 'list'">Daftar ruang</button>
+
             <div class="dn-zoom" role="group" aria-label="Perbesar denah">
                 <button type="button" x-on:click="zoomBy(1.25)" aria-label="Perbesar">+</button>
                 <button type="button" x-on:click="zoomBy(0.8)" aria-label="Perkecil">&minus;</button>
@@ -302,15 +304,21 @@
         {{-- Strip waktu: kepadatan gedung per 30 menit + penanda jam yang bisa digeser --}}
         <div class="dn-strip">
             <div class="dn-strip-head">
-                <label class="dn-date">
-                    <span class="sr-only">Tanggal</span>
-                    <input type="date" x-model="date" x-on:change="dateChanged()" class="dn-input">
-                </label>
+                <div class="dn-day-nav" role="group" aria-label="Pilih tanggal">
+                    <button type="button" class="dn-day-step" x-on:click="shiftDate(-1)" aria-label="Hari sebelumnya">&lsaquo;</button>
+                    <label class="dn-date">
+                        <span class="dn-date-label" aria-hidden="true">
+                            <span class="dn-date-long" x-text="dateLabelLong"></span>
+                            <span class="dn-date-short" x-text="dateLabelShort"></span>
+                        </span>
+                        <input type="date" x-model="date" x-on:change="dateChanged()" x-on:click="openPicker($el)" class="dn-date-input" x-bind:aria-label="`Tanggal: ${dateLabelLong}`">
+                    </label>
+                    <button type="button" class="dn-day-step" x-on:click="shiftDate(1)" aria-label="Hari berikutnya">&rsaquo;</button>
+                </div>
                 <button type="button" class="dn-now" x-on:click="setNow()" x-bind:aria-pressed="live.toString()">
                     <span class="dn-live-dot" aria-hidden="true"></span> Sekarang
                 </button>
                 <p class="dn-strip-legend">Kepadatan gedung per 30 menit</p>
-                <button type="button" class="dn-list-toggle" x-on:click="sheet = 'list'">Daftar ruang</button>
             </div>
 
             <div class="dn-track" x-on:pointerdown="stripPointer($event)" x-on:pointermove="stripPointer($event)">

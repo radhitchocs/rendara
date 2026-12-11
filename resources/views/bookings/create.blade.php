@@ -60,6 +60,7 @@
                     <div>
                         <label for="date" class="rd-label">Tanggal</label>
                         <input id="date" name="date" type="date" x-model="date" min="{{ now('Asia/Jakarta')->toDateString() }}" required class="rd-input">
+                        <p class="mt-1 text-sm font-semibold text-ink" x-show="date" x-text="new Date(`${date}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })"></p>
                         @error('date') <p class="rd-error">{{ $message }}</p> @enderror
                     </div>
                     <div>

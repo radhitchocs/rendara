@@ -884,11 +884,71 @@
     margin-bottom: 8px;
 }
 
-.dn-date .dn-input {
-    width: auto;
+.dn-day-nav {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid var(--dn-line-strong);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.dn-day-step {
+    width: 36px;
     min-height: 36px;
-    padding: 5px 8px;
+    border: 0;
+    background: var(--dn-surface);
+    font-size: 22px !important;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.dn-day-step:hover {
+    background: var(--dn-subtle);
+}
+
+.dn-date {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    border-left: 1px solid var(--dn-line);
+    border-right: 1px solid var(--dn-line);
     font-size: 14px;
+    font-weight: 700;
+    color: var(--dn-ink);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.dn-date:hover {
+    background: var(--dn-subtle);
+}
+
+.dn-date:focus-within {
+    outline: 3px solid var(--dn-brand);
+    outline-offset: -3px;
+}
+
+.dn-date-short {
+    display: none;
+}
+
+/* Input tanggal native menutupi label: tap/klik membuka pemilih tanggal bawaan perangkat. */
+.dn-date-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.dn-date-input::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
 }
 
 .dn-now {
@@ -1351,12 +1411,27 @@
         display: none;
     }
 
+    .dn-strip-head {
+        justify-content: space-between;
+    }
+
+    .dn-date-long {
+        display: none;
+    }
+
+    .dn-date-short {
+        display: inline;
+    }
+
     .dn-list-toggle {
+        position: absolute;
+        left: 16px;
+        bottom: 8px;
+        z-index: 5;
         display: inline-flex;
         align-items: center;
-        margin-left: auto;
-        min-height: 36px;
-        padding: 0 12px;
+        min-height: 40px;
+        padding: 0 14px;
         border: 0;
         border-radius: 6px;
         background: var(--dn-ink);

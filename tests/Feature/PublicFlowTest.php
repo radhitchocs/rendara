@@ -34,7 +34,8 @@ test('beranda menampilkan denah tiga lantai Giri Santika II', function () {
         ->assertSee('Denah Gedung Giri Santika II')
         ->assertSee('Fasilkom Lab (R. 107)')
         ->assertSee('R. Seminar')
-        ->assertSee('Lab. Rekayasa dan Bisnis Digital');
+        ->assertSee('Lab. Rekayasa dan Bisnis Digital')
+        ->assertSeeInOrder(['aria-label="Hari sebelumnya"', 'dn-date-input', 'aria-label="Hari berikutnya"'], false);
 });
 
 test('navigasi HP punya tombol Menu berisi semua tautan utama', function () {

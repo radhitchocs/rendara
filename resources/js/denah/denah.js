@@ -142,6 +142,20 @@ export default function denah(config) {
             return new Date(y, m - 1, d).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
         },
 
+        /** "Jumat, 11 Des 2026" (layar lebar) dan "Jum, 11 Des" (HP). */
+        get dateLabelLong() {
+            return this.localDate().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+        },
+
+        get dateLabelShort() {
+            return this.localDate().toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
+        },
+
+        localDate() {
+            const [y, m, d] = this.date.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        },
+
         get isToday() {
             return this.date === wibNow().date;
         },
@@ -204,6 +218,23 @@ export default function denah(config) {
             this.minutes = clampMinutes(current.minutes);
             this.live = true;
             this.loadDay();
+        },
+
+        /** Buka pemilih tanggal bawaan (browser yang belum mendukung showPicker tetap memakai klik biasa). */
+        openPicker(input) {
+            try {
+                input.showPicker?.();
+            } catch {
+                // Diabaikan: input tetap bisa diisi lewat keyboard.
+            }
+        },
+
+        /** Pindah ke hari sebelumnya/berikutnya dari strip waktu. */
+        shiftDate(days) {
+            const next = this.localDate();
+            next.setDate(next.getDate() + days);
+            this.date = `${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())}`;
+            this.dateChanged();
         },
 
         dateChanged() {
