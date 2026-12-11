@@ -12,6 +12,7 @@ use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -35,6 +36,9 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogoHeight('2.25rem')
             ->font('Plus Jakarta Sans')
             ->favicon('/favicon.svg')
+            // Sidebar Filament diingat terbuka (default) sehingga menutupi halaman saat panel dibuka di HP.
+            // Sebelum Alpine berjalan, tandai tertutup untuk layar < 1024px; desktop tidak terpengaruh.
+            ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => '<script>try{if(window.innerWidth<1024){localStorage.setItem("isOpen","false")}}catch(e){}</script>')
             ->colors([
                 'primary' => Color::hex('#c8102e'),
                 'gray' => Color::Neutral,

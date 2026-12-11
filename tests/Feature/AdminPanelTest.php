@@ -100,3 +100,8 @@ test('file Excel laporan berisi baris yang sama dengan pratinjau', function () {
 test('panel memakai favicon relatif agar tetap https di production', function () {
     $this->get('/admin/login')->assertOk()->assertSee('<link rel="icon" href="/favicon.svg" />', false);
 });
+
+test('panel menutup sidebar di layar kecil sebelum Alpine berjalan', function () {
+    $this->actingAs(demoUser('tu'))->get('/admin')->assertOk()
+        ->assertSee('if(window.innerWidth<1024){localStorage.setItem("isOpen","false")}', false);
+});
