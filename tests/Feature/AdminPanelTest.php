@@ -124,3 +124,9 @@ test('panel selalu mode terang agar sama dengan situs publik', function () {
         ->assertDontSee("localStorage.getItem('theme')", false);
     expect(filament()->getPanel('admin')->hasDarkMode())->toBeFalse();
 });
+
+test('tombol penyegaran laporan memakai bahasa pengguna', function () {
+    $this->actingAs(demoUser('tu'))->get(Reports::getUrl())->assertOk()
+        ->assertSee('Perbarui data')
+        ->assertDontSee('refresh materialized view');
+});

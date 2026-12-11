@@ -73,8 +73,8 @@
                     <x-filament::button color="success" icon="heroicon-m-table-cells" x-on:click="setView('excel')" x-bind:disabled="status === 'loading'">
                         Lihat Excel
                     </x-filament::button>
-                    <x-filament::button color="gray" size="sm" icon="heroicon-m-arrow-path" x-on:click="refreshData()" x-bind:disabled="status === 'loading'">
-                        Perbarui data (refresh materialized view)
+                    <x-filament::button color="gray" size="sm" icon="heroicon-m-arrow-path" tooltip="Menghitung ulang ringkasan laporan dari data terbaru" x-on:click="refreshData()" x-bind:disabled="status === 'loading'">
+                        Perbarui data
                     </x-filament::button>
                 </div>
 
