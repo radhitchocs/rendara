@@ -34,7 +34,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogo(fn () => view('filament.brand'))
             ->brandLogoHeight('2.25rem')
             ->font('Plus Jakarta Sans')
-            ->favicon(asset('images/logo.svg'))
+            ->favicon('/favicon.svg')
             ->colors([
                 'primary' => Color::hex('#c8102e'),
                 'gray' => Color::Neutral,

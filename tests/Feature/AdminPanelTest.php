@@ -96,3 +96,7 @@ test('file Excel laporan berisi baris yang sama dengan pratinjau', function () {
             ->toEqual(array_map(fn ($cell) => $cell['v'] === null ? '' : (is_numeric($cell['v']) ? (float) $cell['v'] : $cell['v']), $line['cells']));
     }
 });
+
+test('panel memakai favicon relatif agar tetap https di production', function () {
+    $this->get('/admin/login')->assertOk()->assertSee('<link rel="icon" href="/favicon.svg" />', false);
+});
