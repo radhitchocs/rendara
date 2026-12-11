@@ -43,6 +43,15 @@ test('navigasi HP punya tombol Menu berisi semua tautan utama', function () {
         ->assertSeeInOrder(['id="mobile-menu"', 'Denah', 'Ajukan peminjaman', 'Panduan', 'Masuk'], false);
 });
 
+test('pembatalan pengajuan memakai dialog konfirmasi, bukan confirm() browser', function () {
+    $booking = Booking::where('status', 'diajukan')->whereHas('user', fn ($q) => $q->where('email', 'mahasiswa@sipinjam.test'))->firstOrFail();
+
+    $this->actingAs($booking->user)->get(route('bookings.show', $booking))->assertOk()
+        ->assertSee('<dialog', false)
+        ->assertSeeInOrder(['Batalkan pengajuan ini?', 'Tidak jadi', 'Ya, batalkan'])
+        ->assertDontSee('confirm(', false);
+});
+
 test('halaman panduan terbuka tanpa masuk', function () {
     $this->get(route('guide'))->assertOk()->assertSee('Panduan meminjam')->assertSee('Arti warna di denah');
 });

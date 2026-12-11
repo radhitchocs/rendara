@@ -58,11 +58,11 @@
             @endif
 
             @if ($booking->status->isCancellable())
-                <form method="POST" action="{{ route('bookings.cancel', $booking) }}" x-data
-                      x-on:submit="if (! confirm('Batalkan pengajuan ini? Slot akan dilepas untuk antrean berikutnya.')) $event.preventDefault()">
-                    @csrf
-                    <button type="submit" class="rd-btn-outline w-full border-red-700 text-red-800 hover:bg-red-50">Batalkan pengajuan</button>
-                </form>
+                <x-ui.confirm :action="route('bookings.cancel', $booking)" title="Batalkan pengajuan ini?"
+                              trigger-label="Batalkan pengajuan" trigger-class="rd-btn-outline w-full border-red-700 text-red-800 hover:bg-red-50"
+                              confirm-label="Ya, batalkan" cancel-label="Tidak jadi" danger>
+                    Slot {{ $booking->periodLabel() }} akan dilepas dan diberikan ke antrean berikutnya. Tindakan ini tidak bisa diurungkan.
+                </x-ui.confirm>
             @endif
         </div>
     </div>
