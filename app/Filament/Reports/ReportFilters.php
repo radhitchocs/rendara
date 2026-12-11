@@ -2,16 +2,16 @@
 
 namespace App\Filament\Reports;
 
-use App\Models\Partner;
+use App\Models\Unit;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Filter laporan yang sudah divalidasi. Akun mitra selalu dikunci ke mitranya sendiri —
- * nilai partner_id dari request diabaikan — dan nilai ini diteruskan ke function PostgreSQL,
- * sehingga pembatasan data terjadi di query, bukan hanya di tampilan.
+ * Filter laporan yang sudah divalidasi. Laboran/TU selalu dikunci ke unitnya sendiri — nilai
+ * unit_id dari request diabaikan — dan nilai ini diteruskan ke function PostgreSQL, sehingga
+ * pembatasan data terjadi di query, bukan hanya di tampilan.
  */
 final readonly class ReportFilters
 {
@@ -20,8 +20,8 @@ final readonly class ReportFilters
     public function __construct(
         public CarbonImmutable $start,
         public CarbonImmutable $end,
-        public ?int $partnerId,
-        public ?string $partnerName,
+        public ?int $unitId,
+        public ?string $unitName,
     ) {}
 
     public static function fromRequest(Request $request, User $user): self
@@ -29,7 +29,7 @@ final readonly class ReportFilters
         $data = $request->validate([
             'start' => ['required', 'date_format:Y-m-d'],
             'end' => ['required', 'date_format:Y-m-d', 'after_or_equal:start'],
-            'partner_id' => ['nullable', 'integer', 'exists:partners,id'],
+            'unit_id' => ['nullable', 'integer', 'exists:units,id'],
         ], [
             'start.required' => 'Tanggal awal wajib diisi.',
             'end.required' => 'Tanggal akhir wajib diisi.',
@@ -43,11 +43,11 @@ final readonly class ReportFilters
             throw ValidationException::withMessages(['end' => 'Periode laporan maksimal '.self::MAX_DAYS.' hari.']);
         }
 
-        $partnerId = $user->isPartner()
-            ? $user->partner_id
-            : (isset($data['partner_id']) ? (int) $data['partner_id'] : null);
+        $unitId = $user->role->isUnitManager()
+            ? ($user->managedUnitIds()[0] ?? 0)
+            : (isset($data['unit_id']) ? (int) $data['unit_id'] : null);
 
-        return new self($start, $end, $partnerId, $partnerId ? Partner::whereKey($partnerId)->value('name') : null);
+        return new self($start, $end, $unitId, $unitId ? Unit::whereKey($unitId)->value('name') : null);
     }
 
     public function periodLabel(): string
@@ -55,8 +55,8 @@ final readonly class ReportFilters
         return $this->start->locale('id')->translatedFormat('j M Y').' – '.$this->end->locale('id')->translatedFormat('j M Y');
     }
 
-    public function partnerLabel(): string
+    public function unitLabel(): string
     {
-        return $this->partnerName ?? 'Semua mitra';
+        return $this->unitName ?? 'Semua unit';
     }
 }

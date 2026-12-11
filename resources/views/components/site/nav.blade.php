@@ -1,35 +1,43 @@
-{{-- Padanan nav halaman detail wia-umkm (src/app/[slug]/umkm-detail-client.tsx) --}}
-<nav class="sticky top-0 z-50 border-b bg-white/95 backdrop-blur-sm">
-    <div class="container mx-auto flex items-center justify-between gap-4 px-6 py-4">
-        <a href="{{ route('home') }}" class="-my-2.5 flex items-center gap-2 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:text-gray-900">
-            <x-lucide name="arrow-left" class="h-4 w-4" />
-            Kembali
+@php
+    $links = [
+        ['home', 'Denah', ['home']],
+        ['bookings.create', 'Ajukan', ['bookings.create']],
+        ['guide', 'Panduan', ['guide']],
+    ];
+@endphp
+<header class="border-b border-gray-300 bg-white">
+    <div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <a href="{{ route('home') }}" class="flex items-center gap-2.5" aria-label="SIPinjam FIK — denah">
+            <img src="{{ asset('images/logo.svg') }}" alt="" class="h-7 w-7">
+            <span class="text-[17px] font-extrabold tracking-tight text-ink">SIPinjam FIK</span>
         </a>
 
-        <a href="{{ route('home') }}" class="hidden sm:flex items-center gap-2" aria-label="Beranda Rendara">
-            <img src="{{ asset('images/rendara-mark.svg') }}" alt="" class="h-6 w-6">
-            <span class="text-base font-bold tracking-tight">RENDARA</span>
-        </a>
-
-        <div class="flex items-center gap-1 sm:gap-2">
-            <a href="{{ route('map.index') }}" @class([
-                'hidden md:inline-flex rounded-full px-4 py-2 text-sm font-medium transition-all',
-                'bg-gray-900 text-white' => request()->routeIs('map.*'),
-                'text-gray-700 hover:bg-gray-100' => ! request()->routeIs('map.*'),
-            ])>Peta</a>
-            <a href="{{ route('vehicles.index') }}" @class([
-                'hidden md:inline-flex rounded-full px-4 py-2 text-sm font-medium transition-all',
-                'bg-gray-900 text-white' => request()->routeIs('vehicles.*'),
-                'text-gray-700 hover:bg-gray-100' => ! request()->routeIs('vehicles.*'),
-            ])>Armada</a>
-            <a href="{{ route('booking.status') }}" @class([
-                'flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all',
-                'bg-gray-900 text-white' => request()->routeIs('booking.status*'),
-                'bg-gray-100 text-gray-700 hover:bg-gray-200' => ! request()->routeIs('booking.status*'),
-            ])>
-                <x-lucide name="receipt" class="h-4 w-4" />
-                Cek Booking
-            </a>
-        </div>
+        <nav class="flex items-center gap-1 text-[15px] font-semibold" aria-label="Navigasi utama">
+            @foreach ($links as [$route, $label, $active])
+                @if (Route::has($route))
+                    <a href="{{ route($route) }}" @class([
+                        'hidden px-3 py-4 sm:inline-block border-b-[3px]',
+                        'border-brand text-ink' => request()->routeIs(...$active),
+                        'border-transparent text-gray-700 hover:text-ink' => ! request()->routeIs(...$active),
+                    ]) @if (request()->routeIs(...$active)) aria-current="page" @endif>{{ $label }}</a>
+                @endif
+            @endforeach
+            @auth
+                <a href="{{ route('bookings.index') }}" @class([
+                    'px-3 py-4 border-b-[3px]',
+                    'border-brand text-ink' => request()->routeIs('bookings.index', 'bookings.show'),
+                    'border-transparent text-gray-700 hover:text-ink' => ! request()->routeIs('bookings.index', 'bookings.show'),
+                ])>Pengajuan saya</a>
+                @unless (auth()->user()->role->isBorrower())
+                    <a href="/admin" class="hidden px-3 py-4 text-gray-700 hover:text-ink sm:inline-block">Panel</a>
+                @endunless
+                <form method="POST" action="{{ route('logout') }}" class="ml-1">
+                    @csrf
+                    <button type="submit" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-100" title="Keluar ({{ auth()->user()->name }})">Keluar</button>
+                </form>
+            @else
+                <a href="{{ route('login') }}" class="ml-2 rounded-md bg-ink px-4 py-2 text-sm font-bold text-white hover:bg-black">Masuk</a>
+            @endauth
+        </nav>
     </div>
-</nav>
+</header>

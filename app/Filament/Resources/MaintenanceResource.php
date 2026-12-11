@@ -2,151 +2,85 @@
 
 namespace App\Filament\Resources;
 
-use App\Filament\Forms\Components\ThousandsInput;
+use App\Enums\MaintenanceStatus;
+use App\Filament\Concerns\RoleAccess;
+use App\Filament\Concerns\ScopesToManagedUnit;
 use App\Filament\Resources\MaintenanceResource\Pages;
 use App\Models\Maintenance;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Section;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
+use Filament\Forms;
 use Filament\Forms\Form;
-use Filament\Notifications\Notification;
+use Filament\Forms\Get;
 use Filament\Resources\Resource;
 use Filament\Tables;
-use Filament\Tables\Actions\Action;
-use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
 
+/** Perawatan ruang/aset; selama terjadwal/berjalan mengunci jadwal (occupancies) lewat trigger. */
 class MaintenanceResource extends Resource
 {
+    use RoleAccess;
+    use ScopesToManagedUnit;
+
     protected static ?string $model = Maintenance::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-wrench-screwdriver';
 
-    protected static ?string $navigationGroup = 'Armada & Driver';
-
-    protected static ?string $navigationLabel = 'Perawatan Armada';
+    protected static ?string $navigationGroup = 'Peminjaman';
 
     protected static ?string $modelLabel = 'Perawatan';
 
-    protected static ?string $pluralModelLabel = 'Perawatan Armada';
+    protected static ?string $pluralModelLabel = 'Perawatan';
 
     protected static ?int $navigationSort = 4;
 
-    public static function getEloquentQuery(): Builder
-    {
-        $query = parent::getEloquentQuery();
-        $user = auth()->user();
+    /** @var array<int, string> */
+    protected static array $viewRoles = ['superadmin', 'pimpinan', 'tu', 'laboran'];
 
-        if ($user && $user->isPartner()) {
-            $query->whereHas('vehicle', fn (Builder $q) => $q->where('partner_id', $user->partner_id));
-        }
-
-        return $query;
-    }
+    /** @var array<int, string> */
+    protected static array $manageRoles = ['superadmin', 'tu', 'laboran'];
 
     public static function form(Form $form): Form
     {
-        return $form
-            ->schema([
-                Section::make('Rincian Perawatan Kendaraan')
-                    ->schema([
-                        Select::make('vehicle_id')
-                            ->label('Kendaraan')
-                            ->relationship(
-                                'vehicle',
-                                'plate_number',
-                                modifyQueryUsing: fn (Builder $query) => auth()->user()?->isPartner()
-                                    ? $query->where('partner_id', auth()->user()->partner_id)
-                                    : $query
-                            )
-                            ->searchable()
-                            ->required(),
-
-                        ThousandsInput::rupiah('cost')
-                            ->label('Estimasi / Biaya Riil')
-                            ->required(),
-
-                        DatePicker::make('started_at')
-                            ->label('Tanggal Masuk Bengkel')
-                            ->default(now())
-                            ->required(),
-
-                        DatePicker::make('finished_at')
-                            ->label('Tanggal Selesai (Kosongkan bila masih berjalan)')
-                            ->nullable(),
-
-                        Textarea::make('description')
-                            ->label('Uraian Perbaikan / Servis')
-                            ->placeholder('Contoh: Ganti oli mesin, servis rem, ganti ban depan kanan')
-                            ->required()
-                            ->columnSpanFull(),
-                    ])->columns(2),
-            ]);
+        return $form->schema([
+            Forms\Components\Section::make()->columns(2)->schema([
+                Forms\Components\TextInput::make('title')->label('Pekerjaan')->required()->maxLength(255)->columnSpanFull(),
+                Forms\Components\Select::make('unit_id')->label('Unit pengelola')->relationship('unit', 'name')->required()
+                    ->default(fn () => auth()->user()?->unit_id),
+                Forms\Components\ToggleButtons::make('target')->label('Objek')->options(['room' => 'Ruang', 'asset' => 'Aset'])->inline()
+                    ->default('room')->live()->dehydrated(false)
+                    ->afterStateHydrated(fn ($component, $record) => $component->state($record?->asset_id ? 'asset' : 'room')),
+                Forms\Components\Select::make('room_id')->label('Ruang')->relationship('room', 'name')->searchable()->preload()
+                    ->visible(fn (Get $get) => $get('target') !== 'asset')->required(fn (Get $get) => $get('target') !== 'asset'),
+                Forms\Components\Select::make('asset_id')->label('Aset')->relationship('asset', 'name')->searchable()->preload()
+                    ->visible(fn (Get $get) => $get('target') === 'asset')->required(fn (Get $get) => $get('target') === 'asset'),
+                Forms\Components\DateTimePicker::make('period.start')->label('Mulai')->seconds(false)->required()->timezone('Asia/Jakarta'),
+                Forms\Components\DateTimePicker::make('period.end')->label('Selesai')->seconds(false)->required()->after('period.start')->timezone('Asia/Jakarta'),
+                Forms\Components\Select::make('status')->label('Status')
+                    ->options(collect(MaintenanceStatus::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()]))->default('terjadwal')->required(),
+                Forms\Components\TextInput::make('cost')->label('Biaya')->numeric()->prefix('Rp')->default(0),
+                Forms\Components\Textarea::make('description')->label('Rincian')->columnSpanFull(),
+            ]),
+        ]);
     }
 
     public static function table(Table $table): Table
     {
         return $table
             ->columns([
-                TextColumn::make('vehicle.plate_number')
-                    ->label('Kendaraan')
-                    ->description(fn ($record) => "{$record->vehicle?->brand} {$record->vehicle?->model}")
-                    ->searchable()
-                    ->sortable()
-                    ->weight('bold'),
-
-                TextColumn::make('vehicle.partner.name')
-                    ->label('Mitra')
-                    ->searchable()
-                    ->sortable()
-                    ->visible(fn () => ! auth()->user()?->isPartner()),
-
-                TextColumn::make('description')
-                    ->label('Uraian Servis')
-                    ->wrap()
-                    ->searchable(),
-
-                TextColumn::make('cost')
-                    ->label('Biaya')
-                    ->money('IDR', locale: 'id')
-                    ->sortable(),
-
-                TextColumn::make('started_at')
-                    ->label('Mulai')
-                    ->date('d M Y')
-                    ->sortable(),
-
-                TextColumn::make('finished_at')
-                    ->label('Selesai')
-                    ->date('d M Y')
-                    ->placeholder('Masih di bengkel')
-                    ->sortable(),
-
-                TextColumn::make('status')
-                    ->label('Status')
-                    ->badge()
-                    ->state(fn (Maintenance $record) => $record->finished_at ? 'Selesai' : 'Sedang Berjalan')
-                    ->color(fn (Maintenance $record) => $record->finished_at ? 'success' : 'danger'),
+                Tables\Columns\TextColumn::make('title')->label('Pekerjaan')->searchable(),
+                Tables\Columns\TextColumn::make('room.name')->label('Objek')->formatStateUsing(fn ($state, $record) => $record->room?->name ?? $record->asset?->name)
+                    ->default(fn ($record) => $record->asset?->name),
+                Tables\Columns\TextColumn::make('period')->label('Waktu')
+                    ->formatStateUsing(fn ($state) => $state ? $state['start']->translatedFormat('j M H.i').' – '.$state['end']->translatedFormat('j M H.i') : '-'),
+                Tables\Columns\TextColumn::make('status')->label('Status')->badge()
+                    ->formatStateUsing(fn (MaintenanceStatus $state) => $state->label())->color(fn (MaintenanceStatus $state) => $state->color()),
+                Tables\Columns\TextColumn::make('cost')->label('Biaya')->money('IDR', locale: 'id'),
+                Tables\Columns\TextColumn::make('unit.name')->label('Unit')->toggleable(isToggledHiddenByDefault: true),
             ])
-            ->actions([
-                Action::make('finish')
-                    ->label('Tandai Selesai')
-                    ->icon('heroicon-o-check')
-                    ->color('success')
-                    ->visible(fn (Maintenance $record) => is_null($record->finished_at))
-                    ->requiresConfirmation()
-                    ->modalHeading('Selesaikan Perawatan')
-                    ->modalDescription('Tandai perawatan ini selesai? Status kendaraan akan otomatis dikembalikan menjadi Tersedia oleh database trigger.')
-                    ->action(function (Maintenance $record) {
-                        $record->update(['finished_at' => now()->toDateString()]);
-                        Notification::make()->title('Perawatan selesai! Status kendaraan kembali tersedia.')->success()->send();
-                    }),
-
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
-            ]);
+            ->defaultSort('id', 'desc')
+            ->filters([
+                Tables\Filters\SelectFilter::make('status')->options(collect(MaintenanceStatus::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()])),
+            ])
+            ->actions([Tables\Actions\EditAction::make()]);
     }
 
     public static function getPages(): array

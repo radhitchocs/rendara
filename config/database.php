@@ -96,6 +96,8 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
+            // Kolom created_at/updated_at (timestamp tanpa zona) diisi now() oleh trigger: sesi harus UTC seperti aplikasi
+            'timezone' => env('DB_TIMEZONE', 'UTC'),
             'sslmode' => env('DB_SSLMODE', 'prefer'),
             // Pooler mode transaksi (Supabase Supavisor/PgBouncer) tidak mendukung named prepared
             // statement. DB_DISABLE_PREPARES mengirim query berparameter tanpa named statement

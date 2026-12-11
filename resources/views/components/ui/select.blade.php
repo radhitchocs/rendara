@@ -1,5 +1,5 @@
 {{--
-    Dropdown / dropdown pencarian Rendara (logika: resources/js/ui/select.js).
+    Dropdown / dropdown pencarian SIPinjam FIK (logika: resources/js/ui/select.js).
 
     Props:
       name              nama hidden input untuk form biasa (opsional)
@@ -13,7 +13,7 @@
       id                id tombol pemicu (untuk <label for>)
       error             tampilkan state error
 
-    Contoh: <x-ui.select name="partner" :items="$opsi" searchable clearable placeholder="Semua mitra" />
+    Contoh: <x-ui.select name="unit" :items="$opsi" searchable clearable placeholder="Semua unit" />
 --}}
 @props([
     'name' => null,

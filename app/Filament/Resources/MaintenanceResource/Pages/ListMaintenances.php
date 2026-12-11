@@ -13,7 +13,7 @@ class ListMaintenances extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Actions\CreateAction::make()->label('Catat Perawatan'),
+            Actions\CreateAction::make(),
         ];
     }
 }

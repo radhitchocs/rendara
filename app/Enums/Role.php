@@ -2,40 +2,43 @@
 
 namespace App\Enums;
 
-use Filament\Support\Contracts\HasColor;
-use Filament\Support\Contracts\HasLabel;
-
-enum Role: string implements HasColor, HasLabel
+enum Role: string
 {
-    case Admin = 'admin';
-    case Staff = 'staff';
-    case Partner = 'partner';
-
-    public function getLabel(): ?string
-    {
-        return $this->label();
-    }
+    case Mahasiswa = 'mahasiswa';
+    case Ormawa = 'ormawa';
+    case Dosen = 'dosen';
+    case Laboran = 'laboran';
+    case Tu = 'tu';
+    case Pimpinan = 'pimpinan';
+    case Superadmin = 'superadmin';
 
     public function label(): string
     {
         return match ($this) {
-            self::Admin => 'Admin',
-            self::Staff => 'Staff',
-            self::Partner => 'Mitra Rental',
+            self::Mahasiswa => 'Mahasiswa',
+            self::Ormawa => 'Ormawa / Himpunan',
+            self::Dosen => 'Dosen',
+            self::Laboran => 'Laboran',
+            self::Tu => 'Tata Usaha',
+            self::Pimpinan => 'Pimpinan (Wakil Dekan II)',
+            self::Superadmin => 'Superadmin',
         };
     }
 
-    public function getColor(): string|array|null
+    /** Peminjam memakai situs publik; pengelola memakai panel admin. */
+    public function isBorrower(): bool
     {
-        return $this->color();
+        return in_array($this, [self::Mahasiswa, self::Ormawa, self::Dosen], true);
     }
 
-    public function color(): string
+    /** Pengelola unit (persetujuan tingkat 1, serah-terima, perawatan). */
+    public function isUnitManager(): bool
     {
-        return match ($this) {
-            self::Admin => 'danger',
-            self::Staff => 'info',
-            self::Partner => 'warning',
-        };
+        return in_array($this, [self::Laboran, self::Tu], true);
+    }
+
+    public function seesAllUnits(): bool
+    {
+        return in_array($this, [self::Pimpinan, self::Superadmin], true);
     }
 }

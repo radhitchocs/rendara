@@ -1,19 +1,10 @@
-{{-- Padanan src/components/layout/Footer.tsx --}}
-<footer class="bg-black text-white py-12 px-6">
-    <div class="max-w-7xl mx-auto text-center">
-        <p class="text-3xl font-bold mb-4">RENDARA</p>
-        <p class="text-white/80 mb-6">
-            Platform pemetaan mitra rental mobil &amp; motor di sekitarmu
-        </p>
-        <nav class="mb-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-white/80" aria-label="Tautan footer">
-            <a href="{{ route('map.index') }}" class="hover:text-white transition-colors">Peta Mitra</a>
-            <a href="{{ route('vehicles.index') }}" class="hover:text-white transition-colors">Armada</a>
-            <a href="{{ route('booking.status') }}" class="hover:text-white transition-colors">Cek Booking</a>
-            <a href="https://wa.me/{{ config('rendara.contact.whatsapp') }}" target="_blank" rel="noopener noreferrer" class="hover:text-white transition-colors">WhatsApp</a>
-            <a href="/admin" class="hover:text-white transition-colors">Portal Mitra</a>
+<footer class="border-t border-gray-300 bg-white">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-5 text-sm text-gray-700 sm:px-6">
+        <p><strong class="text-ink">SIPinjam FIK</strong> · {{ config('sipinjam.institution.name') }} {{ config('sipinjam.institution.university') }}</p>
+        <nav class="flex flex-wrap gap-x-5 gap-y-1 font-semibold" aria-label="Tautan bawah">
+            <a href="{{ route('guide') }}" class="hover:text-brand">Panduan</a>
+            <a href="mailto:{{ config('sipinjam.contact.email') }}" class="hover:text-brand">{{ config('sipinjam.contact.unit') }}</a>
+            <a href="/admin" class="hover:text-brand">Panel pengelola</a>
         </nav>
-        <p class="text-white/60 text-sm">
-            &copy; {{ date('Y') }} Rendara. All rights reserved.
-        </p>
     </div>
 </footer>

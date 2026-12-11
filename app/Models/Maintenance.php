@@ -2,33 +2,33 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Casts\TimeRange;
+use App\Enums\MaintenanceStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** Perawatan ruang/aset; selama terjadwal/berjalan ikut mengunci jadwal (occupancies). */
 class Maintenance extends Model
 {
-    use HasFactory;
-
-    protected $fillable = [
-        'vehicle_id',
-        'description',
-        'cost',
-        'started_at',
-        'finished_at',
-    ];
+    protected $fillable = ['unit_id', 'room_id', 'asset_id', 'title', 'description', 'period', 'cost', 'status', 'created_by'];
 
     protected function casts(): array
     {
-        return [
-            'cost' => 'decimal:2',
-            'started_at' => 'date',
-            'finished_at' => 'date',
-        ];
+        return ['period' => TimeRange::class, 'cost' => 'decimal:2', 'status' => MaintenanceStatus::class];
     }
 
-    public function vehicle(): BelongsTo
+    public function unit(): BelongsTo
     {
-        return $this->belongsTo(Vehicle::class);
+        return $this->belongsTo(Unit::class);
+    }
+
+    public function room(): BelongsTo
+    {
+        return $this->belongsTo(Room::class);
+    }
+
+    public function asset(): BelongsTo
+    {
+        return $this->belongsTo(Asset::class);
     }
 }

@@ -1,4 +1,4 @@
-{{-- Pagination bergaya token Rendara (kapsul, hitam untuk halaman aktif); aman hingga lebar 320 px. --}}
+{{-- Pagination bergaya token SIPinjam FIK (kapsul); aman hingga lebar 320 px. --}}
 @if ($paginator->hasPages())
     <nav role="navigation" aria-label="Navigasi halaman" class="flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
         <p class="text-sm text-gray-600">

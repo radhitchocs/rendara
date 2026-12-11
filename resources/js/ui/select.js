@@ -1,5 +1,5 @@
 /**
- * `rdSelect` — dropdown & dropdown pencarian (combobox) Rendara.
+ * `rdSelect` — dropdown & dropdown pencarian (combobox) SIPinjam FIK.
  *
  * Satu komponen untuk dua mode:
  *   - searchable: false → listbox biasa (ketik huruf untuk lompat ke opsi)

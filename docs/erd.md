@@ -1,285 +1,336 @@
-# Entity-Relationship Diagram (ERD) - Sistem Rental Kendaraan Rendara
+# ERD — SIPinjam FIK
 
-Dokumen ini memuat diagram relasi entitas basis data serta penjelasan integritas referensial dan kendala lanjutan (*advanced constraints*) yang diterapkan pada sistem **Rendara** sebagai platform agregator / marketplace rental kendaraan multi-mitra (Mobil & Motor).
+Gambar siap tempel: [`erd.png`](erd.png) · vektor [`erd.svg`](erd.svg). Detail tiap kolom, constraint, index, function, trigger, dan policy RLS ada di [`kamus-data.md`](kamus-data.md).
 
-- Gambar siap tempel ke laporan:
-  - **Bahasa Indonesia** (untuk pembaca umum): [`erd-id.png`](erd-id.png) / [`erd-id.svg`](erd-id.svg) — nama tabel & kolom diterjemahkan, tipe data disederhanakan, ada daftar relasi dalam kalimat.
-  - **Nama asli database**: [`erd.png`](erd.png) / [`erd.svg`](erd.svg) (vektor).
-  - Keduanya dibuat dengan `python3 scripts/erd/build-erd.py` (tanpa dependensi); bila skema berubah, perbarui data di script itu lalu jalankan ulang.
-- Detail tiap kolom, constraint, dan index: [`kamus-data.md`](kamus-data.md).
+Dihasilkan dari skema database hasil migrasi:
 
----
+```bash
+python3 scripts/erd/build-erd.py        # skema → docs/erd.mmd (Mermaid)
+node scripts/erd/render.mjs             # docs/erd.mmd → docs/erd.svg & docs/erd.png (Chrome)
+python3 scripts/erd/build-kamus-data.py # skema → docs/kamus-data.md
+```
 
-## 1. Diagram ERD (Mermaid)
+## Kelompok entitas
+
+| Kelompok | Tabel |
+|---|---|
+| Lokasi & pengelola | `units`, `buildings`, `floors` (denah `plan_json`), `rooms`, `facilities`, `room_facility` |
+| Aset | `assets` (nomor seri), `asset_stocks` (berjumlah) |
+| Akademik | `semesters`, `academic_calendar_exceptions`, `course_schedules` |
+| Peminjaman | `bookings`, `booking_items`, `approvals`, `handovers`, `waitlists`, `penalty_points` |
+| Perawatan | `maintenances` |
+| Pengunci jadwal | `occupancies` — satu-satunya tabel dengan `EXCLUDE USING gist (resource_key WITH =, period WITH &&)`; diisi trigger dari jadwal kuliah, item peminjaman (ruang/aset), dan perawatan |
+| Pendukung | `users`, `audit_logs`, `rule_settings` |
+
+Kardinalitas: `||--o{` = tepat satu induk, nol atau banyak anak; `|o--o{` = FK boleh NULL (nol atau satu induk).
 
 ```mermaid
 erDiagram
-    PARTNERS {
+    UNITS {
         bigint id PK
+        varchar code UK
         varchar name
-        varchar slug UK
-        text description
-        text address
-        numeric(9_6) latitude "CHECK -90..90"
-        numeric(9_6) longitude "CHECK -180..180"
-        varchar phone
-        varchar whatsapp
-        varchar instagram
-        varchar logo_path
-        varchar cover_path
-        jsonb opening_hours
-        varchar bank_name
-        varchar bank_account_no
-        varchar bank_account_holder
-        boolean is_active
+        varchar type
+        bigint parent_id FK
         timestamp created_at
         timestamp updated_at
     }
-
     USERS {
         bigint id PK
-        bigint partner_id FK "nullable, RESTRICT"
         varchar name
         varchar email UK
-        varchar password
-        varchar role "admin, staff, partner (CHECK)"
         timestamp email_verified_at
+        varchar password
+        varchar role
+        varchar identity_number
+        varchar phone
+        timestamptz blocked_until
         varchar remember_token
         timestamp created_at
         timestamp updated_at
+        bigint unit_id FK
     }
-
-    CUSTOMERS {
+    BUILDINGS {
         bigint id PK
+        varchar code UK
         varchar name
-        varchar phone
-        varchar email
-        char(16) nik UK
-        varchar driver_license_no
+        varchar short_name
         text address
+        time opens_at
+        time closes_at
+        boolean is_verified
         timestamp created_at
         timestamp updated_at
     }
-
-    VEHICLE_CATEGORIES {
+    FLOORS {
         bigint id PK
+        bigint building_id FK,UK
+        smallint number UK
         varchar name
-        varchar slug
-        varchar type "car, motorcycle (CHECK, UNIQUE type, slug)"
+        jsonb plan_json
         timestamp created_at
         timestamp updated_at
     }
-
-    VEHICLES {
+    ROOMS {
         bigint id PK
-        bigint partner_id FK "RESTRICT"
-        bigint category_id FK
-        varchar plate_number UK
-        varchar brand
-        varchar model
-        smallint year
-        varchar transmission "manual, automatic (CHECK)"
-        smallint seats "2 untuk motor"
-        varchar fuel_type
-        numeric(12_2) daily_rate
-        varchar status "available, rented, maintenance (CHECK)"
-        varchar photo_path
+        bigint floor_id FK
+        bigint unit_id FK
+        varchar code UK
+        varchar name
+        varchar room_type
+        integer capacity
+        boolean is_bookable
+        smallint approval_levels
         text description
+        varchar photo_path
+        boolean is_verified
         timestamp created_at
         timestamp updated_at
     }
-
-    DRIVERS {
+    FACILITIES {
         bigint id PK
-        bigint partner_id FK "RESTRICT"
+        varchar code UK
         varchar name
-        varchar phone
-        numeric(12_2) daily_fee
+        varchar icon
+        timestamp created_at
+        timestamp updated_at
+    }
+    ROOM_FACILITY {
+        bigint room_id PK,FK
+        bigint facility_id PK,FK
+        smallint quantity
+    }
+    ASSETS {
+        bigint id PK
+        bigint unit_id FK
+        bigint room_id FK
+        varchar code UK
+        varchar name
+        varchar category
+        varchar brand
+        varchar serial_number
+        varchar status
+        smallint approval_levels
+        numeric estimated_value
+        boolean is_bookable
+        boolean is_verified
+        text notes
+        timestamp created_at
+        timestamp updated_at
+    }
+    ASSET_STOCKS {
+        bigint id PK
+        bigint unit_id FK
+        bigint room_id FK
+        varchar code UK
+        varchar name
+        varchar category
+        integer quantity
+        varchar unit_label
+        smallint approval_levels
+        boolean is_verified
+        timestamp created_at
+        timestamp updated_at
+    }
+    SEMESTERS {
+        bigint id PK
+        varchar name
+        date starts_on
+        date ends_on
         boolean is_active
         timestamp created_at
         timestamp updated_at
     }
-
-    RENTALS {
+    ACADEMIC_CALENDAR_EXCEPTIONS {
         bigint id PK
-        varchar booking_code UK
-        bigint customer_id FK
-        bigint vehicle_id FK
-        bigint driver_id FK "nullable"
-        date start_date
-        date end_date
-        timestamptz returned_at
-        varchar status "pending_payment, awaiting_verification, confirmed, active, completed, cancelled (CHECK)"
-        numeric(12_2) daily_rate_snapshot
-        numeric(12_2) driver_fee_snapshot
-        numeric(12_2) total_amount
-        integer odometer_start
-        integer odometer_end
-        text notes
+        bigint semester_id FK
+        varchar name
+        varchar kind
+        date starts_on
+        date ends_on
+        boolean blocks_courses
+        timestamp created_at
+        timestamp updated_at
+    }
+    COURSE_SCHEDULES {
+        bigint id PK
+        bigint semester_id FK
+        bigint room_id FK
+        varchar course_code
+        varchar course_name
+        varchar class_name
+        varchar lecturer
+        varchar study_program
+        smallint day_of_week
+        time starts_at
+        time ends_at
+        boolean is_verified
+        timestamp created_at
+        timestamp updated_at
+    }
+    BOOKINGS {
+        bigint id PK
+        varchar code UK
+        bigint user_id FK
+        bigint unit_id FK
+        varchar purpose
+        text description
+        varchar organization
+        integer participants
+        varchar status
+        smallint required_levels
+        varchar letter_path
+        timestamptz submitted_at
+        timestamptz approved_at
+        timestamptz cancelled_at
+        text cancel_reason
         timestamptz expires_at
         timestamp created_at
         timestamp updated_at
+        tstzrange period
     }
-
-    PAYMENTS {
+    BOOKING_ITEMS {
         bigint id PK
-        bigint rental_id FK
-        varchar type "dp, full, penalty (CHECK)"
-        numeric(12_2) amount
-        varchar method "transfer (CHECK)"
-        varchar sender_name
-        varchar proof_path
-        varchar status "pending, verified, rejected (CHECK)"
-        bigint verified_by FK
-        timestamptz verified_at
-        text rejection_note
+        bigint booking_id FK
+        varchar item_type
+        bigint room_id FK
+        bigint asset_id FK
+        bigint asset_stock_id FK
+        integer quantity
         timestamp created_at
         timestamp updated_at
     }
-
-    PENALTIES {
+    APPROVALS {
         bigint id PK
-        bigint rental_id FK
-        varchar type "late, damage, fuel, other (CHECK)"
-        numeric(12_2) amount
-        text notes
+        bigint booking_id FK,UK
+        smallint level UK
+        varchar approver_role
+        bigint approver_id FK
+        varchar decision
+        text note
+        timestamptz decided_at
         timestamp created_at
         timestamp updated_at
     }
-
+    HANDOVERS {
+        bigint id PK
+        bigint booking_id FK,UK
+        timestamptz checked_out_at
+        bigint checked_out_by FK
+        jsonb condition_out
+        text notes_out
+        varchar photo_out_path
+        timestamptz checked_in_at
+        bigint checked_in_by FK
+        jsonb condition_in
+        text notes_in
+        varchar photo_in_path
+        boolean is_damaged
+        text damage_note
+        integer late_minutes
+        timestamp created_at
+        timestamp updated_at
+    }
+    WAITLISTS {
+        bigint id PK
+        bigint booking_id FK,UK
+        varchar status
+        timestamptz promoted_at
+        timestamp created_at
+        timestamp updated_at
+    }
+    PENALTY_POINTS {
+        bigint id PK
+        bigint user_id FK
+        bigint booking_id FK
+        varchar reason
+        smallint points
+        text note
+        bigint created_by FK
+        timestamptz created_at
+    }
     MAINTENANCES {
         bigint id PK
-        bigint vehicle_id FK
+        bigint unit_id FK
+        bigint room_id FK
+        bigint asset_id FK
+        varchar title
         text description
-        numeric(12_2) cost
-        date started_at
-        date finished_at
+        numeric cost
+        varchar status
+        bigint created_by FK
         timestamp created_at
         timestamp updated_at
+        tstzrange period
     }
-
-    PARTNERS |o--o{ USERS : "punya akun (peran mitra)"
-    PARTNERS ||--o{ VEHICLES : "memiliki"
-    PARTNERS ||--o{ DRIVERS : "mempekerjakan"
-    VEHICLE_CATEGORIES ||--o{ VEHICLES : "mengelompokkan"
-    CUSTOMERS ||--o{ RENTALS : "memesan"
-    VEHICLES ||--o{ RENTALS : "disewa dalam"
-    VEHICLES ||--o{ MAINTENANCES : "menjalani perawatan"
-    DRIVERS |o--o{ RENTALS : "ditugaskan di"
-    RENTALS ||--o{ PAYMENTS : "dibayar lewat"
-    RENTALS ||--o{ PENALTIES : "dikenai"
-    USERS |o--o{ PAYMENTS : "memverifikasi"
+    OCCUPANCIES {
+        bigint id PK
+        varchar resource_key
+        bigint room_id FK
+        bigint asset_id FK
+        varchar source_type
+        bigint course_schedule_id FK
+        bigint booking_item_id FK
+        bigint booking_id FK
+        bigint maintenance_id FK
+        varchar state
+        varchar label
+        timestamptz created_at
+        tstzrange period
+    }
+    AUDIT_LOGS {
+        bigint id PK
+        varchar table_name
+        bigint record_id
+        varchar action
+        varchar old_status
+        varchar new_status
+        jsonb changes
+        bigint actor_id
+        timestamptz created_at
+    }
+    RULE_SETTINGS {
+        varchar key PK
+        integer value
+        varchar description
+    }
+    SEMESTERS |o--o{ ACADEMIC_CALENDAR_EXCEPTIONS : "semester_id"
+    USERS |o--o{ APPROVALS : "approver_id"
+    BOOKINGS ||--o{ APPROVALS : "booking_id"
+    ROOMS |o--o{ ASSET_STOCKS : "room_id"
+    UNITS ||--o{ ASSET_STOCKS : "unit_id"
+    ROOMS |o--o{ ASSETS : "room_id"
+    UNITS ||--o{ ASSETS : "unit_id"
+    ASSETS |o--o{ BOOKING_ITEMS : "asset_id"
+    ASSET_STOCKS |o--o{ BOOKING_ITEMS : "asset_stock_id"
+    BOOKINGS ||--o{ BOOKING_ITEMS : "booking_id"
+    ROOMS |o--o{ BOOKING_ITEMS : "room_id"
+    UNITS ||--o{ BOOKINGS : "unit_id"
+    USERS ||--o{ BOOKINGS : "user_id"
+    ROOMS ||--o{ COURSE_SCHEDULES : "room_id"
+    SEMESTERS ||--o{ COURSE_SCHEDULES : "semester_id"
+    BUILDINGS ||--o{ FLOORS : "building_id"
+    BOOKINGS ||--o{ HANDOVERS : "booking_id"
+    USERS |o--o{ HANDOVERS : "checked_in_by"
+    USERS |o--o{ HANDOVERS : "checked_out_by"
+    ASSETS |o--o{ MAINTENANCES : "asset_id"
+    USERS |o--o{ MAINTENANCES : "created_by"
+    ROOMS |o--o{ MAINTENANCES : "room_id"
+    UNITS ||--o{ MAINTENANCES : "unit_id"
+    ASSETS |o--o{ OCCUPANCIES : "asset_id"
+    BOOKINGS |o--o{ OCCUPANCIES : "booking_id"
+    BOOKING_ITEMS |o--o{ OCCUPANCIES : "booking_item_id"
+    COURSE_SCHEDULES |o--o{ OCCUPANCIES : "course_schedule_id"
+    MAINTENANCES |o--o{ OCCUPANCIES : "maintenance_id"
+    ROOMS |o--o{ OCCUPANCIES : "room_id"
+    BOOKINGS |o--o{ PENALTY_POINTS : "booking_id"
+    USERS |o--o{ PENALTY_POINTS : "created_by"
+    USERS ||--o{ PENALTY_POINTS : "user_id"
+    FACILITIES ||--o{ ROOM_FACILITY : "facility_id"
+    ROOMS ||--o{ ROOM_FACILITY : "room_id"
+    FLOORS ||--o{ ROOMS : "floor_id"
+    UNITS |o--o{ ROOMS : "unit_id"
+    UNITS |o--o{ UNITS : "parent_id"
+    UNITS |o--o{ USERS : "unit_id"
+    BOOKINGS ||--o{ WAITLISTS : "booking_id"
 ```
-
----
-
-## 2. Skema Relasi
-
-Notasi: **garis bawah** = primary key, `#` = foreign key.
-
-| Relasi | Atribut |
-|---|---|
-| PARTNERS | (<u>id</u>, name, slug, description, address, latitude, longitude, phone, whatsapp, instagram, logo_path, cover_path, opening_hours, bank_name, bank_account_no, bank_account_holder, is_active, created_at, updated_at) |
-| USERS | (<u>id</u>, name, email, email_verified_at, password, role, #partner_id, remember_token, created_at, updated_at) |
-| CUSTOMERS | (<u>id</u>, name, phone, email, nik, driver_license_no, address, created_at, updated_at) |
-| VEHICLE_CATEGORIES | (<u>id</u>, type, name, slug, created_at, updated_at) |
-| VEHICLES | (<u>id</u>, #partner_id, #category_id, plate_number, brand, model, year, transmission, seats, fuel_type, daily_rate, status, photo_path, description, created_at, updated_at) |
-| DRIVERS | (<u>id</u>, #partner_id, name, phone, daily_fee, is_active, created_at, updated_at) |
-| RENTALS | (<u>id</u>, booking_code, #customer_id, #vehicle_id, #driver_id, start_date, end_date, returned_at, status, daily_rate_snapshot, driver_fee_snapshot, total_amount, odometer_start, odometer_end, notes, expires_at, created_at, updated_at) |
-| PAYMENTS | (<u>id</u>, #rental_id, type, amount, method, sender_name, proof_path, status, #verified_by, verified_at, rejection_note, created_at, updated_at) |
-| PENALTIES | (<u>id</u>, #rental_id, type, amount, notes, created_at, updated_at) |
-| MAINTENANCES | (<u>id</u>, #vehicle_id, description, cost, started_at, finished_at, created_at, updated_at) |
-
-Kunci kandidat (UNIQUE): `partners.slug`, `users.email`, `customers.nik`, `vehicle_categories(type, slug)`, `vehicles.plate_number`, `rentals.booking_code`.
-
----
-
-## 3. Views dan Agregasi PostgreSQL
-
-Selain tabel fisik di atas, skema basis data menyertakan 3 view teroptimasi:
-
-### 3.1 View `v_partner_map`
-Mengagregasikan profil mitra, koordinat geospasial, jumlah mobil dan motor aktif (tidak dalam masa perawatan), serta batas tarif mulai harian:
-```sql
-CREATE OR REPLACE VIEW v_partner_map AS
-SELECT
-    p.id,
-    p.slug,
-    p.name,
-    p.address,
-    p.phone,
-    p.whatsapp,
-    p.instagram,
-    p.opening_hours,
-    p.latitude,
-    p.longitude,
-    p.logo_path,
-    p.cover_path,
-    COALESCE(c.cars_count, 0)::integer AS cars_count,
-    COALESCE(m.motorcycles_count, 0)::integer AS motorcycles_count,
-    c.min_daily_rate_car,
-    m.min_daily_rate_motorcycle,
-    LEAST(c.min_daily_rate_car, m.min_daily_rate_motorcycle) AS starting_price
-FROM partners p
-LEFT JOIN (...) c ON c.partner_id = p.id
-LEFT JOIN (...) m ON m.partner_id = p.id
-WHERE p.is_active = true;
-```
-
-### 3.2 View `v_monthly_revenue`
-Menyajikan pendapatan bulanan yang telah diverifikasi (`payments.status = 'verified'`):
-```sql
-CREATE OR REPLACE VIEW v_monthly_revenue AS
-SELECT
-    TO_CHAR(COALESCE(verified_at, created_at), 'YYYY-MM') AS month,
-    COUNT(*) AS total_transactions,
-    COALESCE(SUM(amount), 0)::numeric(12,2) AS total_revenue
-FROM payments
-WHERE status = 'verified'
-GROUP BY TO_CHAR(COALESCE(verified_at, created_at), 'YYYY-MM')
-ORDER BY month DESC;
-```
-
-### 3.3 View `v_rental_balance`
-Menyajikan neraca keuangan per pemesanan secara real-time (tagihan pokok + denda - pembayaran terverifikasi).
-
----
-
-## 4. Fitur PostgreSQL Tingkat Lanjut
-
-### 4.1 Geospasial Haversine Murni
-1. `fn_distance_km(lat1, lng1, lat2, lng2) RETURNS numeric`:
-   Menghitung jarak geodesic lingkaran besar (Great-circle distance) berbasis radius bumi 6.371 km tanpa memerlukan ekstensi PostGIS berbayar/berat.
-2. `fn_partners_nearby(p_lat, p_lng, p_radius_km) RETURNS TABLE (partner_id bigint, distance_km numeric)`:
-   Mencari mitra aktif dalam radius `p_radius_km`, diurutkan secara efisien dari jarak terdekat.
-
-### 4.2 Exclusion Constraint Menggunakan `btree_gist`
-Menolak tumpang tindih jadwal rental mobil, motor, dan sopir secara concurrency-safe di level kernel basis data:
-```sql
--- Anti double-booking armada kendaraan
-ALTER TABLE rentals ADD CONSTRAINT rentals_no_vehicle_overlap
-EXCLUDE USING gist (
-    vehicle_id WITH =,
-    daterange(start_date, end_date, '[]') WITH &&
-)
-WHERE (status IN ('pending_payment', 'awaiting_verification', 'confirmed', 'active'));
-
--- Anti double-booking sopir
-ALTER TABLE rentals ADD CONSTRAINT rentals_no_driver_overlap
-EXCLUDE USING gist (
-    driver_id WITH =,
-    daterange(start_date, end_date, '[]') WITH &&
-)
-WHERE (driver_id IS NOT NULL AND status IN ('pending_payment', 'awaiting_verification', 'confirmed', 'active'));
-```
-
-### 4.3 Validasi Integritas Multi-Mitra (Triggers)
-1. `trg_rentals_validate_partner_and_type`:
-   - Menolak penugasan sopir untuk kendaraan berjenis motor (`type = 'motorcycle'`).
-   - Memastikan sopir yang dipilih berasal dari mitra yang sama dengan pemilik armada kendaraan (`driver.partner_id = vehicle.partner_id`).
-2. `trg_rentals_sync_vehicle_status`:
-   - Mengubah status kendaraan ke `rented` saat rental aktif, dan kembali ke `available` saat selesai atau dibatalkan.
-3. `trg_rentals_late_penalty`:
-   - Menghitung denda otomatis (150% dari tarif harian sewa per hari keterlambatan) saat tanggal pengembalian `returned_at` melebihi `end_date`.
-4. `trg_maintenances_sync_vehicle_status`:
-   - Mengunci status kendaraan ke `maintenance` selama proses perawatan belum selesai.

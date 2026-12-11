@@ -1,6 +1,10 @@
 <?php
 
+use App\Http\Middleware\ApplyDatabaseContext;
+use App\Models\Room;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /*
@@ -44,7 +48,36 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * Jalankan $callback sebagai pengguna aplikasi: role database sipinjam_app + konteks RLS,
+ * persis seperti middleware ApplyDatabaseContext.
+ */
+function asDatabaseUser(?User $user, callable $callback): mixed
 {
-    // ..
+    return DB::transaction(function () use ($user, $callback) {
+        DB::statement('SET LOCAL ROLE sipinjam_app');
+        DB::select(
+            "select set_config('app.role', ?, true), set_config('app.user_id', ?, true), set_config('app.unit_ids', ?, true)",
+            [$user?->role->value ?? 'publik', (string) ($user?->id ?? ''), implode(',', $user?->managedUnitIds() ?? [])],
+        );
+
+        try {
+            return $callback();
+        } finally {
+            ApplyDatabaseContext::reset();
+        }
+    });
+}
+
+function demoUser(string $local): User
+{
+    return User::where('email', "{$local}@sipinjam.test")->firstOrFail();
+}
+
+/**
+ * @return array{type: string, id: int}
+ */
+function roomItem(string $code): array
+{
+    return ['type' => 'ruang', 'id' => Room::where('code', $code)->value('id')];
 }

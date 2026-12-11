@@ -2,7 +2,6 @@
 
 namespace App\Filament\Reports;
 
-use App\Enums\RentalStatus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -19,7 +18,7 @@ abstract class Report
 
     abstract public function description(): string;
 
-    /** Nama function PostgreSQL dengan parameter (p_start date, p_end date, p_partner_id bigint). */
+    /** Nama function PostgreSQL dengan parameter (p_start date, p_end date, p_unit_id bigint). */
     abstract protected function functionName(): string;
 
     /**
@@ -41,7 +40,7 @@ abstract class Report
      *     title: string,
      *     description: string,
      *     filename: string,
-     *     meta: array{period: string, partner: string, generated_at: string},
+     *     meta: array{period: string, unit: string, generated_at: string},
      *     columns: array<int, array{key: string, label: string, type: string, width: int}>,
      *     rows: array<int, array<string, mixed>>,
      *     summary: array<int, array{label: string, value: int|float|string|null, type: string}>,
@@ -55,7 +54,7 @@ abstract class Report
         $summary = $this->summary($rows);
         $meta = [
             'period' => $filters->periodLabel(),
-            'partner' => $filters->partnerLabel(),
+            'unit' => $filters->unitLabel(),
             'generated_at' => now('Asia/Jakarta')->locale('id')->translatedFormat('j M Y H:i').' WIB',
         ];
 
@@ -83,7 +82,7 @@ abstract class Report
     protected function widths(array $summary): array
     {
         $widths = array_map(fn (ReportColumn $column): int => $column->width, $this->columns());
-        $labels = [...array_column($summary, 'label'), 'Periode', 'Mitra', 'Dibuat'];
+        $labels = [...array_column($summary, 'label'), 'Periode', 'Unit', 'Dibuat'];
         $numbers = array_filter($summary, fn (array $item): bool => $item['type'] !== 'text');
 
         $widths[0] = max($widths[0], ...array_map(fn (string $label): int => mb_strlen($label) + 2, $labels));
@@ -102,7 +101,7 @@ abstract class Report
     {
         $records = DB::select(
             "select * from {$this->functionName()}(?::date, ?::date, ?::bigint)",
-            [$filters->start->toDateString(), $filters->end->toDateString(), $filters->partnerId],
+            [$filters->start->toDateString(), $filters->end->toDateString(), $filters->unitId],
         );
 
         return array_map(fn (object $record): array => $this->mapRow((array) $record), $records);
@@ -112,7 +111,7 @@ abstract class Report
      * Susunan lembar Excel: judul, keterangan, ringkasan, header, lalu data. Dipakai apa adanya
      * oleh pratinjau Excel dan penulis .xlsx.
      *
-     * @param  array{period: string, partner: string, generated_at: string}  $meta
+     * @param  array{period: string, unit: string, generated_at: string}  $meta
      * @param  array<int, array{label: string, value: int|float|string|null, type: string}>  $summary
      * @param  array<int, array<string, mixed>>  $rows
      * @return array<int, array{kind: string, cells: array<int, array{v: mixed, t: string}>}>
@@ -122,9 +121,9 @@ abstract class Report
         $text = fn (mixed $value): array => ['v' => $value, 't' => 'text'];
 
         $sheet = [
-            ['kind' => 'title', 'cells' => [$text('Rendara — Laporan '.$this->title())]],
+            ['kind' => 'title', 'cells' => [$text('SIPinjam FIK — Laporan '.$this->title())]],
             ['kind' => 'meta', 'cells' => [$text('Periode'), $text($meta['period'])]],
-            ['kind' => 'meta', 'cells' => [$text('Mitra'), $text($meta['partner'])]],
+            ['kind' => 'meta', 'cells' => [$text('Unit'), $text($meta['unit'])]],
             ['kind' => 'meta', 'cells' => [$text('Dibuat'), $text($meta['generated_at'])]],
             ['kind' => 'blank', 'cells' => []],
         ];
@@ -175,9 +174,7 @@ abstract class Report
             'money', 'percent', 'decimal' => round((float) $value, 2),
             'int' => (int) $value,
             'bool' => in_array($value, [true, 't', 'true', 1, '1'], true),
-            default => $column->key === 'rental_status'
-                ? (RentalStatus::tryFrom((string) $value)?->label() ?? (string) $value)
-                : (string) $value,
+            default => (string) $value,
         };
     }
 

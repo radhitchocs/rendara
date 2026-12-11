@@ -2,72 +2,87 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Vehicle;
+use App\Enums\Role;
+use App\Models\Room;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class StoreBookingRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return (bool) $this->user()?->role->isBorrower();
     }
 
     /**
-     * NIK & nomor HP sering diketik berspasi atau bertanda hubung ("3578 0101 ...", "0812-3456-7890").
+     * @return array<string, mixed>
      */
-    protected function prepareForValidation(): void
-    {
-        $this->merge(array_filter([
-            'nik' => is_string($this->input('nik')) ? preg_replace('/[\s.\-]+/', '', $this->input('nik')) : null,
-            'phone' => is_string($this->input('phone')) ? preg_replace('/[\s.\-()]+/', '', $this->input('phone')) : null,
-        ], fn ($value) => $value !== null));
-    }
-
     public function rules(): array
     {
-        $vehicle = Vehicle::find($this->input('vehicle_id'));
-        $isMotorcycle = $vehicle && $vehicle->isMotorcycle();
+        $isOrmawa = $this->user()?->role === Role::Ormawa;
 
         return [
-            'vehicle_id' => ['required', 'exists:vehicles,id'],
-            'driver_id' => ['nullable', 'exists:drivers,id'],
-            'start_date' => ['required', 'date', 'after_or_equal:today'],
-            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
-
-            // Customer Details
-            'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'regex:/^\+?\d{9,15}$/'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'nik' => ['required', 'digits:16'],
-            'driver_license_no' => [
-                'nullable',
-                $isMotorcycle ? 'nullable' : 'required_without:driver_id',
-                'string',
-                'max:50',
-            ],
-            'address' => ['required', 'string', 'max:500'],
-            'notes' => ['nullable', 'string', 'max:1000'],
-
-            // Honeypot anti-bot field
-            'website_url_hp' => ['nullable'],
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'start' => ['required', 'date_format:H:i'],
+            'end' => ['required', 'date_format:H:i', 'after:start'],
+            'room' => ['nullable', 'string', 'exists:rooms,code'],
+            'assets' => ['nullable', 'array'],
+            'assets.*' => ['integer', 'exists:assets,id'],
+            'stocks' => ['nullable', 'array'],
+            'stocks.*' => ['nullable', 'integer', 'min:0', 'max:500'],
+            'participants' => ['required', 'integer', 'min:1', 'max:1000'],
+            'purpose' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'organization' => [$isOrmawa ? 'required' : 'nullable', 'string', 'max:120'],
+            'letter' => [$isOrmawa ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
+            'waitlist' => ['nullable', 'boolean'],
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [
-            'vehicle_id.required' => 'Silakan pilih kendaraan yang ingin disewa.',
-            'start_date.required' => 'Tanggal pengambilan kendaraan wajib diisi.',
-            'start_date.after_or_equal' => 'Tanggal pengambilan tidak boleh di masa lampau.',
-            'end_date.required' => 'Tanggal pengembalian kendaraan wajib diisi.',
-            'end_date.after_or_equal' => 'Tanggal pengembalian harus sama atau setelah tanggal pengambilan.',
-            'name.required' => 'Nama lengkap wajib diisi.',
-            'phone.required' => 'Nomor WhatsApp / HP aktif wajib diisi.',
-            'nik.required' => 'Nomor Induk Kependudukan (NIK) wajib diisi.',
-            'nik.digits' => 'NIK harus berupa 16 digit angka.',
-            'phone.regex' => 'Nomor WhatsApp / HP tidak valid. Contoh: 081234567890.',
-            'driver_license_no.required_without' => 'Nomor SIM A wajib diisi jika Anda memilih sewa tanpa sopir (lepas kunci).',
-            'address.required' => 'Alamat lengkap KTP atau domisili wajib diisi.',
+            'date.after_or_equal' => 'Tanggal tidak boleh di masa lalu.',
+            'end.after' => 'Jam selesai harus setelah jam mulai.',
+            'participants.required' => 'Jumlah peserta wajib diisi.',
+            'purpose.required' => 'Tujuan kegiatan wajib diisi.',
+            'organization.required' => 'Nama ormawa/himpunan wajib diisi.',
+            'letter.required' => 'Surat permohonan wajib diunggah untuk ormawa.',
+            'letter.mimes' => 'Surat permohonan harus PDF, JPG, atau PNG.',
+            'letter.max' => 'Ukuran surat maksimal 2 MB.',
         ];
+    }
+
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if (! $this->filled('room') && empty($this->input('assets')) && ! array_filter((array) $this->input('stocks'))) {
+                    $validator->errors()->add('room', 'Pilih minimal satu ruang atau alat.');
+                }
+            },
+        ];
+    }
+
+    /**
+     * @return array<int, array{type: string, id: int, quantity?: int}>
+     */
+    public function items(): array
+    {
+        $items = [];
+        if ($this->filled('room')) {
+            $items[] = ['type' => 'ruang', 'id' => (int) Room::where('code', $this->input('room'))->value('id')];
+        }
+        foreach ((array) $this->input('assets', []) as $id) {
+            $items[] = ['type' => 'aset', 'id' => (int) $id];
+        }
+        foreach (array_filter((array) $this->input('stocks', [])) as $id => $quantity) {
+            $items[] = ['type' => 'stok', 'id' => (int) $id, 'quantity' => (int) $quantity];
+        }
+
+        return $items;
     }
 }
