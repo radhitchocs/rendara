@@ -18,6 +18,7 @@
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
 
+    <style>{!! \App\Enums\StatusTone::cssVariables() !!}</style>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body @class(["antialiased bg-white text-ink", "min-h-screen flex flex-col" => ! View::hasSection("app"), "h-dvh overflow-hidden" => View::hasSection("app")])>

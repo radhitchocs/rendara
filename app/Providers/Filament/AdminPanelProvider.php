@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Enums\StatusTone;
 use App\Http\Controllers\ReportController;
 use App\Http\Middleware\ApplyDatabaseContext;
 use Filament\Http\Middleware\Authenticate;
@@ -38,10 +39,12 @@ class AdminPanelProvider extends PanelProvider
             ->favicon('/favicon.svg')
             // Sidebar Filament diingat terbuka (default) sehingga menutupi halaman saat panel dibuka di HP.
             // Sebelum Alpine berjalan, tandai tertutup untuk layar < 1024px; desktop tidak terpengaruh.
+            ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => '<style>'.StatusTone::cssVariables().'</style>')
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => '<script>try{if(window.innerWidth<1024){localStorage.setItem("isOpen","false")}}catch(e){}</script>')
             ->colors([
                 'primary' => Color::hex('#c8102e'),
                 'gray' => Color::Neutral,
+                ...StatusTone::filamentColors(),
             ])
             ->navigationGroups([
                 'Peminjaman',

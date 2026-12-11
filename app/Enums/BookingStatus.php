@@ -34,18 +34,23 @@ enum BookingStatus: string
         };
     }
 
-    /** Warna Filament badge. */
-    public function color(): string
+    /** Nada warna (palet bersama situs, denah, dan Filament). */
+    public function tone(): StatusTone
     {
         return match ($this) {
-            self::Draft => 'gray',
-            self::Diajukan, self::Disetujui1 => 'warning',
-            self::Disetujui => 'info',
-            self::Dipinjam => 'primary',
-            self::Selesai => 'success',
-            self::Ditolak, self::Terlambat => 'danger',
-            self::Dibatalkan, self::Kedaluwarsa => 'gray',
+            self::Diajukan, self::Disetujui1 => StatusTone::Menunggu,
+            self::Disetujui => StatusTone::Disetujui,
+            self::Dipinjam => StatusTone::Dipinjam,
+            self::Selesai => StatusTone::Selesai,
+            self::Ditolak, self::Terlambat => StatusTone::Ditolak,
+            self::Draft, self::Dibatalkan, self::Kedaluwarsa => StatusTone::TidakBisa,
         };
+    }
+
+    /** Warna Filament badge (didaftarkan dari StatusTone di panel). */
+    public function color(): string
+    {
+        return $this->tone()->filamentColor();
     }
 
     public function isActive(): bool

@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\BookingStatus;
+use App\Enums\StatusTone;
 use App\Filament\Pages\FloorPlan;
 use App\Filament\Pages\Reports;
 use App\Filament\Reports\Reports as ReportRegistry;
@@ -13,6 +14,7 @@ use App\Filament\Resources\UserResource;
 use App\Models\Approval;
 use App\Models\Booking;
 use App\Models\Unit;
+use Filament\Support\Facades\FilamentColor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use OpenSpout\Reader\XLSX\Options;
@@ -104,4 +106,15 @@ test('panel memakai favicon relatif agar tetap https di production', function ()
 test('panel menutup sidebar di layar kecil sebelum Alpine berjalan', function () {
     $this->actingAs(demoUser('tu'))->get('/admin')->assertOk()
         ->assertSee('if(window.innerWidth<1024){localStorage.setItem("isOpen","false")}', false);
+});
+
+test('warna status berasal dari satu palet untuk situs, denah, dan panel', function () {
+    foreach (BookingStatus::cases() as $status) {
+        expect(StatusTone::filamentColors())->toHaveKey($status->color());
+    }
+
+    $loan = '--tone-dipinjam-fill:'.StatusTone::Dipinjam->colors()['fill'];
+    $this->get('/')->assertSee($loan, false);
+    $this->actingAs(demoUser('tu'))->get('/admin')->assertSee($loan, false);
+    expect(FilamentColor::getColors())->toHaveKey(BookingStatus::Dipinjam->color());
 });

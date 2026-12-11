@@ -19,16 +19,17 @@
     --dn-floor: #fbfbfa;
     --dn-corridor: #efefec;
 
-    --st-free: #ffffff;
-    --st-free-edge: #15803d;
-    --st-free-dot: #16a34a;
-    --st-class: #2f67c9;
-    --st-loan: #c8102e;
-    --st-wait: #fbbf24;
-    --st-wait-edge: #78350f;
-    --st-maint: #4b5563;
-    --st-closed: #e7e7e4;
-    --st-closed-text: #52525b;
+    /* Warna status dari App\Enums\StatusTone (variabel --tone-* disuntikkan layout situs & panel). */
+    --st-free: var(--tone-tersedia-fill, #ffffff);
+    --st-free-edge: var(--tone-tersedia-edge, #15803d);
+    --st-free-dot: var(--tone-tersedia-edge, #15803d);
+    --st-class: var(--tone-kuliah-fill, #2f67c9);
+    --st-loan: var(--tone-dipinjam-fill, #c8102e);
+    --st-wait: var(--tone-menunggu-fill, #fbbf24);
+    --st-wait-edge: var(--tone-menunggu-edge, #78350f);
+    --st-maint: var(--tone-perawatan-fill, #4b5563);
+    --st-closed: var(--tone-tidak_bisa-fill, #e7e7e4);
+    --st-closed-text: var(--tone-tidak_bisa-text, #52525b);
 
     --dn-side: 280px;
     --dn-detail: 360px;
