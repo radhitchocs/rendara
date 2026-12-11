@@ -101,6 +101,10 @@ if (
 | Laravel
 |--------------------------------------------------------------------------
 */
+// vercel-php menjalankan berkas ini sebagai /api/index.php; tanpa ini Symfony menganggap "/api"
+// sebagai base path dan route /api/... (data denah, cek ketersediaan) tidak pernah cocok.
+$_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'] = '/index.php';
+
 define('LARAVEL_START', microtime(true));
 
 require __DIR__.'/../vendor/autoload.php';
