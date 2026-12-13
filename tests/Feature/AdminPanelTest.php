@@ -9,6 +9,7 @@ use App\Filament\Resources\ApprovalResource;
 use App\Filament\Resources\ApprovalResource\Pages\ListApprovals;
 use App\Filament\Resources\BookingResource;
 use App\Filament\Resources\CourseScheduleResource;
+use App\Filament\Resources\MaintenanceResource;
 use App\Filament\Resources\RoomResource;
 use App\Filament\Resources\UserResource;
 use App\Models\Approval;
@@ -32,8 +33,13 @@ test('halaman utama panel terbuka untuk superadmin', function (string $url) {
     'laporan' => fn () => Reports::getUrl(),
     'ruang' => fn () => RoomResource::getUrl(),
     'jadwal' => fn () => CourseScheduleResource::getUrl(),
+    'perawatan' => fn () => MaintenanceResource::getUrl(),
     'pengguna' => fn () => UserResource::getUrl(),
 ]);
+
+test('daftar perawatan menampilkan waktu perawatan untuk pengelola unit', function () {
+    $this->actingAs(demoUser('tu'))->get(MaintenanceResource::getUrl())->assertOk()->assertSee(' – ', false);
+});
 
 test('peminjam tidak bisa masuk panel dan laboran tidak bisa mengelola pengguna', function () {
     $this->actingAs(demoUser('mahasiswa'))->get('/admin')->assertForbidden();

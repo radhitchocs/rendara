@@ -69,8 +69,11 @@ class MaintenanceResource extends Resource
                 Tables\Columns\TextColumn::make('title')->label('Pekerjaan')->searchable(),
                 Tables\Columns\TextColumn::make('room.name')->label('Objek')->formatStateUsing(fn ($state, $record) => $record->room?->name ?? $record->asset?->name)
                     ->default(fn ($record) => $record->asset?->name),
+                // period adalah array [start, end]; dihitung per record agar Filament tidak memecahnya per elemen.
                 Tables\Columns\TextColumn::make('period')->label('Waktu')
-                    ->formatStateUsing(fn ($state) => $state ? $state['start']->translatedFormat('j M H.i').' – '.$state['end']->translatedFormat('j M H.i') : '-'),
+                    ->state(fn (Maintenance $record) => $record->period
+                        ? $record->period['start']->translatedFormat('j M H.i').' – '.$record->period['end']->translatedFormat('j M H.i')
+                        : '-'),
                 Tables\Columns\TextColumn::make('status')->label('Status')->badge()
                     ->formatStateUsing(fn (MaintenanceStatus $state) => $state->label())->color(fn (MaintenanceStatus $state) => $state->color()),
                 Tables\Columns\TextColumn::make('cost')->label('Biaya')->money('IDR', locale: 'id'),
