@@ -41,6 +41,6 @@ class LoginController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('home');
+        return $request->boolean('to_login') ? redirect()->route('login') : redirect()->route('home');
     }
 }

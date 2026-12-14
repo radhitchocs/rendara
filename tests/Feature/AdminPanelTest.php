@@ -46,6 +46,24 @@ test('peminjam tidak bisa masuk panel dan laboran tidak bisa mengelola pengguna'
     $this->actingAs(demoUser('laboran'))->get(UserResource::getUrl())->assertForbidden();
 });
 
+test('peminjam yang membuka panel diberi penjelasan dan tombol keluar menuju halaman masuk', function () {
+    $this->actingAs(demoUser('mahasiswa'))->get('/admin')
+        ->assertForbidden()
+        ->assertSee('Akun ini tidak punya akses panel pengelola')
+        ->assertSee('mahasiswa@sipinjam.test')
+        ->assertSee('name="to_login"', false);
+
+    $this->post(route('logout'), ['to_login' => 1])->assertRedirect(route('login'));
+    $this->assertGuest();
+});
+
+test('pengelola tanpa izin halaman tertentu mendapat pesan akses ditolak umum', function () {
+    $this->actingAs(demoUser('laboran'))->get(UserResource::getUrl())
+        ->assertForbidden()
+        ->assertSee('Anda tidak punya akses ke halaman ini')
+        ->assertDontSee('name="to_login"', false);
+});
+
 test('antrean persetujuan hanya berisi tingkat dan unit yang menjadi wewenang pengguna', function () {
     $queue = fn (string $user) => tap(demoUser($user), fn ($u) => $this->actingAs($u))
         ? ApprovalResource::actionableQuery(Approval::query())->pluck('booking_id')->all() : [];

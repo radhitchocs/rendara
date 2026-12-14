@@ -8,6 +8,8 @@ use App\Models\Room;
 use App\Models\Semester;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Session\TokenMismatchException;
+use Illuminate\Support\Facades\Route;
 
 uses(RefreshDatabase::class);
 
@@ -98,6 +100,20 @@ test('batas login dihitung per akun sehingga pengguna lain dari IP yang sama tet
     $this->post(route('login'), ['email' => 'mahasiswa@sipinjam.test', 'password' => 'salah'])->assertTooManyRequests();
     $this->post(route('login'), ['email' => 'dosen@sipinjam.test', 'password' => 'password'])->assertRedirect();
     $this->assertAuthenticatedAs(User::where('email', 'dosen@sipinjam.test')->first());
+});
+
+test('formulir basi (token CSRF habis) kembali ke formulir dengan pesan, tanpa menyimpan kata sandi', function () {
+    // Middleware CSRF dilewati saat pengujian, jadi kegagalannya disimulasikan lewat route web.
+    Route::post('uji-formulir-basi', fn () => throw new TokenMismatchException)->middleware('web');
+
+    $this->from(route('login'))
+        ->post('uji-formulir-basi', ['email' => 'mahasiswa@sipinjam.test', 'password' => 'password'])
+        ->assertRedirect(route('login'))
+        ->assertSessionHas('error')
+        ->assertSessionHasInput('email', 'mahasiswa@sipinjam.test')
+        ->assertSessionMissing('_old_input.password');
+
+    $this->postJson('uji-formulir-basi')->assertStatus(419);
 });
 
 test('pencarian ruang kosong mengecualikan ruang yang terpakai', function () {

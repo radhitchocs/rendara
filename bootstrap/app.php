@@ -5,6 +5,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -26,4 +27,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Formulir basi (token CSRF habis setelah 2 jam, atau berganti karena masuk/keluar di tab lain):
+        // kembali ke formulir dengan pesan, bukan halaman "419 Page Expired" polos.
+        $exceptions->render(function (HttpException $e, Request $request) {
+            if ($e->getStatusCode() !== 419 || $request->expectsJson() || $request->hasHeader('X-Livewire')) {
+                return null;
+            }
+
+            return back()
+                ->withInput($request->except(['password', 'password_confirmation', '_token']))
+                ->with('error', 'Halaman sudah terlalu lama dibuka atau Anda baru masuk/keluar di tab lain. Silakan coba lagi.');
+        });
     })->create();
