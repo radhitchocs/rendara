@@ -208,14 +208,6 @@
                                             <text class="dn-decor-label" x="{{ $decor['x'] + $decor['w'] / 2 }}" y="{{ $decor['y'] + $decor['h'] / 2 + 5 }}">{{ $decor['label'] }}</text>
                                         @endisset
                                         @break
-                                    @case('stairs')
-                                        <rect class="dn-stairs" x="{{ $decor['x'] }}" y="{{ $decor['y'] }}" width="{{ $decor['w'] }}" height="{{ $decor['h'] }}" />
-                                        @for ($step = $decor['y'] + 10; $step < $decor['y'] + $decor['h']; $step += 10)
-                                            <line class="dn-step" x1="{{ $decor['x'] }}" y1="{{ $step }}" x2="{{ $decor['x'] + $decor['w'] }}" y2="{{ $step }}" />
-                                        @endfor
-                                        <path class="dn-stairs-arrow" d="M{{ $decor['x'] + $decor['w'] / 2 }} {{ $decor['y'] + $decor['h'] - 8 }} V{{ $decor['y'] + 12 }} m-6 8 l6 -8 l6 8" />
-                                        <text class="dn-decor-label dn-decor-small" x="{{ $decor['x'] + $decor['w'] / 2 }}" y="{{ $decor['y'] + $decor['h'] + 16 }}">Tangga</text>
-                                        @break
                                     @case('entrance')
                                         <rect class="dn-entrance" x="{{ $decor['x'] }}" y="{{ $decor['y'] }}" width="{{ $decor['w'] }}" height="{{ $decor['h'] }}" />
                                         <text class="dn-decor-label dn-decor-small" x="{{ $decor['x'] + $decor['w'] / 2 }}" y="{{ $decor['y'] - 8 }}">{{ $decor['label'] ?? '' }}</text>
@@ -271,6 +263,21 @@
                                               font-size="{{ $shape['w'] >= 140 ? 16 : 15 }}" x-text="statusShort({{ $code }}, {{ $shape['w'] }})"></text>
                                     @endif
                                 </g>
+                            @endforeach
+
+                            {{-- Tangga digambar di atas ruang agar tidak tertutup area seperti selasar. --}}
+                            @foreach (collect($plan['decor'] ?? [])->where('type', 'stairs') as $decor)
+                                <rect class="dn-stairs" x="{{ $decor['x'] }}" y="{{ $decor['y'] }}" width="{{ $decor['w'] }}" height="{{ $decor['h'] }}" />
+                                @for ($step = $decor['y'] + 10; $step < $decor['y'] + $decor['h']; $step += 10)
+                                    <line class="dn-step" x1="{{ $decor['x'] }}" y1="{{ $step }}" x2="{{ $decor['x'] + $decor['w'] }}" y2="{{ $step }}" />
+                                @endfor
+                                {{-- Mengikuti papan evakuasi: lantai dasar naik, lantai atas turun (bisa ditimpa "direction" di plan_json). --}}
+                                @if (($decor['direction'] ?? ($floor['number'] > 1 ? 'down' : 'up')) === 'down')
+                                    <path class="dn-stairs-arrow" data-direction="down" d="M{{ $decor['x'] + $decor['w'] / 2 }} {{ $decor['y'] + 8 }} V{{ $decor['y'] + $decor['h'] - 12 }} m-6 -8 l6 8 l6 -8" />
+                                @else
+                                    <path class="dn-stairs-arrow" data-direction="up" d="M{{ $decor['x'] + $decor['w'] / 2 }} {{ $decor['y'] + $decor['h'] - 8 }} V{{ $decor['y'] + 12 }} m-6 8 l6 -8 l6 8" />
+                                @endif
+                                <text class="dn-decor-label dn-decor-small" x="{{ $decor['x'] + $decor['w'] / 2 }}" y="{{ $decor['y'] + $decor['h'] + 16 }}">Tangga</text>
                             @endforeach
 
                             @isset($plan['outline'])

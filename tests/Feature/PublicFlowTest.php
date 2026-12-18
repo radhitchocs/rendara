@@ -54,6 +54,17 @@ test('ruang kecil Lt. 2 dekat Lab Solusi adalah Musholla, termasuk pada data lam
     $this->get('/')->assertOk()->assertSee('Musholla')->assertDontSee('Ruang Teknisi');
 });
 
+test('tangga denah tidak tertutup ruang, naik di lantai dasar dan turun di lantai atas', function () {
+    $response = $this->get('/')->assertOk();
+    $html = $response->getContent();
+
+    // Lantai 3 digambar terakhir; tangganya harus setelah (di atas) area Selasar yang menutupi posisinya.
+    $response->assertSeeInOrder(['data-code="GS2-SELASAR3"', 'class="dn-stairs"'], false);
+
+    expect(substr_count($html, 'data-direction="up"'))->toBe(1)
+        ->and(substr_count($html, 'data-direction="down"'))->toBe(2);
+});
+
 test('navigasi HP punya tombol Menu berisi semua tautan utama', function () {
     $this->get(route('guide'))->assertOk()
         ->assertSee('aria-controls="mobile-menu"', false)
