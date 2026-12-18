@@ -96,7 +96,7 @@ URL publik bucket media: `https://<project-ref>.supabase.co/storage/v1/object/pu
 | `COMPOSER_NO_DEV` | `1` (paket dev tidak ikut, bundle lebih kecil) |
 | `APP_NAME` | `SIPinjam FIK` |
 | `SIPINJAM_EMAIL`, `SIPINJAM_WHATSAPP` | kontak TU (opsional) |
-| `SIPINJAM_SHOW_DEMO_ACCOUNTS` | `true` saat demo, `false` bila akun asli dipakai |
+| `SIPINJAM_SHOW_DEMO_ACCOUNTS` | `true` saat demo, `false` bila akun asli dipakai (redeploy setelah diubah; akun demo tetap aktif, ganti kata sandinya lewat menu Pengguna) |
 
 Nilai serverless lain sudah otomatis di `api/index.php` (bisa ditimpa di dashboard): `APP_ENV=production`, `APP_DEBUG=false`, storage & cache di `/tmp`, `LOG_CHANNEL=stderr`, session & cache di database, `TRUSTED_PROXIES=*`, `FILESYSTEM_DISK=s3`, `MEDIA_DISK=media`, `DB_SSLMODE=require`, `DB_DISABLE_PREPARES=true` (wajib untuk transaction pooler). **Jangan** mengisi `DB_EMULATE_PREPARES` di dashboard.
 

@@ -6,13 +6,13 @@ Proyek mata kuliah **Basis Data Lanjut** dan rencana pendaftaran **HKI** (hak ci
 
 ## Masalah yang diselesaikan
 
-Peminjaman ruang dan alat kampus masih lewat WhatsApp/kertas. Akibatnya jadwal bentrok (termasuk dengan jadwal kuliah), persetujuan tidak terlacak, alat telat kembali atau rusak tanpa penanggung jawab, dan fakultas tidak punya data pemakaian ruang.
+Sebelum meminjam ruang, peminjam perlu tahu ruang mana yang kosong, apakah jadwalnya bentrok dengan kuliah, peminjaman lain, atau perawatan, dan sampai mana pengajuannya diproses. Pengelola perlu satu tempat untuk persetujuan, serah-terima alat, dan data pemakaian ruang.
 
 SIPinjam FIK:
 - **menjamin tidak ada bentrok di level database** — kuliah, peminjaman, dan perawatan memakai satu pengunci jadwal;
 - menampilkan **denah interaktif** gedung dengan status tiap ruang pada jam yang dipilih;
 - mengatur **persetujuan bertingkat**, **daftar tunggu otomatis**, **serah-terima**, dan **sanksi poin** dengan blokir otomatis;
-- menyediakan **laporan** utilisasi ruang, permintaan alat, lama persetujuan, keterlambatan, biaya perawatan, dan rekap (PDF/Excel).
+- menyediakan **9 laporan** (PDF/Excel): utilisasi ruang, heatmap, permintaan alat, lama persetujuan, keterlambatan, biaya perawatan, rekap, riwayat peminjaman, dan jadwal kuliah.
 
 ## Fitur
 
@@ -43,7 +43,7 @@ Seeder mengisi Gedung Giri Santika II (31 ruang dari papan denah, denah 3 lantai
 
 ## Akun demo
 
-Kata sandi semua akun: `password` (ganti/hapus sebelum dipakai sungguhan; matikan daftar akun di halaman masuk dengan `SIPINJAM_SHOW_DEMO_ACCOUNTS=false`).
+Seeder membuat akun demo berikut dengan kata sandi `password`. Selama `SIPINJAM_SHOW_DEMO_ACCOUNTS=true` (bawaan), daftar ini juga tampil di halaman **Masuk** dan emailnya bisa diklik untuk mengisi formulir.
 
 | Peran | Email | Tempat |
 |---|---|---|
@@ -54,6 +54,29 @@ Kata sandi semua akun: `password` (ganti/hapus sebelum dipakai sungguhan; matika
 | Tata Usaha | `tu@sipinjam.test` | Panel |
 | Pimpinan (Wakil Dekan II) | `pimpinan@sipinjam.test` | Panel |
 | Superadmin | `superadmin@sipinjam.test` | Panel |
+
+### Menyembunyikan daftar akun demo
+
+Atur `SIPINJAM_SHOW_DEMO_ACCOUNTS=false`:
+
+- **Lokal:** ubah di `.env`, lalu `php artisan config:clear` (bila konfigurasi pernah di-cache).
+- **Production (Vercel):** Settings › Environment Variables › `SIPINJAM_SHOW_DEMO_ACCOUNTS` = `false` untuk **Production**, lalu **Redeploy**. Perubahan environment variable baru terbaca setelah deploy ulang.
+
+Setelah itu panel "Akun demo" hilang dari halaman Masuk. **Akunnya tetap ada dan tetap bisa dipakai** oleh siapa pun yang tahu email dan kata sandinya. Sebelum dipakai sungguhan, masuk sebagai superadmin → **Pengguna**, lalu ganti kata sandi akun demo (kolom **Kata sandi**) atau hapus akun yang tidak dipakai. Pastikan masih ada minimal satu superadmin dengan kata sandi baru sebelum menghapus `superadmin@sipinjam.test`.
+
+## Konfigurasi
+
+Variabel khusus SIPinjam di `.env` (lokal) atau Environment Variables Vercel (production; deploy ulang setelah mengubah):
+
+| Variabel | Bawaan | Fungsi |
+|---|---|---|
+| `SIPINJAM_SHOW_DEMO_ACCOUNTS` | `true` | Tampilkan daftar akun demo di halaman Masuk. Set `false` bila akun asli dipakai |
+| `CRON_SECRET` | — | Token `/cron/run` (kedaluwarsa pengajuan, tandai terlambat, perbarui laporan). Vercel Cron mengirimnya otomatis setiap 00.00 WIB. Tanpa nilai, endpoint selalu menolak (401) |
+| `SIPINJAM_CRON_TOKEN` | — | Sama dengan `CRON_SECRET` untuk server non-Vercel. Bila diisi, nilainya dipakai lebih dulu daripada `CRON_SECRET` |
+| `SIPINJAM_DEFAULT_BUILDING` | `GS2` | Kode gedung yang tampil di denah situs peminjam |
+| `SIPINJAM_EMAIL`, `SIPINJAM_WHATSAPP` | contoh | Kontak Tata Usaha di situs |
+
+Migrasi database **tidak** dijalankan otomatis oleh Vercel. Jalankan `php artisan migrate --force` ke database production sebelum push kode yang membutuhkan objek database baru (lihat [`docs/DEPLOY-VERCEL.md`](docs/DEPLOY-VERCEL.md)).
 
 ## Mengisi data asli
 
@@ -75,7 +98,8 @@ psql -d <database> -f database/sql-demo/01_anti_bentrok.sql
 
 | Dokumen | Isi |
 |---|---|
-| [`docs/erd.md`](docs/erd.md) · [`docs/erd.png`](docs/erd.png) | ERD (Mermaid dari skema) |
+| [`docs/erd/`](docs/erd/) | ERD per kelompok (6 diagram Graphviz dari katalog PostgreSQL, dibuat `scripts/erd/`) |
+| [`docs/erd.md`](docs/erd.md) · [`docs/erd.png`](docs/erd.png) | ERD lengkap satu gambar (Mermaid dari skema) |
 | [`docs/kamus-data.md`](docs/kamus-data.md) | Kamus data otomatis: kolom, constraint, index, function, trigger, policy |
 | [`docs/fitur-sql.md`](docs/fitur-sql.md) | Kebutuhan bisnis → teknik SQL → lokasi file |
 | [`docs/panduan-pengguna.md`](docs/panduan-pengguna.md) | Panduan per peran (lampiran HKI) |
@@ -83,6 +107,10 @@ psql -d <database> -f database/sql-demo/01_anti_bentrok.sql
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Catatan keputusan desain |
 | [`docs/DEPLOY-VERCEL.md`](docs/DEPLOY-VERCEL.md) | Deploy Vercel + Supabase |
 | [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md) | Pustaka pihak ketiga & pernyataan orisinalitas |
+| [`docs/laporan/`](docs/laporan/) | Laporan akhir Basis Data Lanjut (.docx + .pdf) |
+| [`docs/manual-book/`](docs/manual-book/) | Buku petunjuk penggunaan per peran (.docx + .pdf) |
+| [`docs/screenshots/`](docs/screenshots/) | Tangkapan layar production untuk laporan dan manual book |
+| [`scripts/laporan/`](scripts/laporan/) | Pembuat laporan & manual book (Python, tanpa dependensi) dan pengambil screenshot (Chrome headless) |
 | `docs/archive/rendara/` | Dokumen proyek sebelumnya |
 
 ## Di luar lingkup MVP (pengembangan lanjutan)
