@@ -1,0 +1,145 @@
+[
+ {
+  "name": "01-beranda-denah",
+  "email": null,
+  "path": "/?lantai=2&tanggal=2026-12-29&jam=10:00&ruang=GS2-LAB-INSYDE",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "02-beranda-hp",
+  "email": null,
+  "path": "/?lantai=1&tanggal=2026-12-29&jam=10:00&ruang=GS2-101",
+  "width": 390,
+  "height": 844
+ },
+ {
+  "name": "03-filter-status",
+  "email": null,
+  "path": "/?lantai=3&tanggal=2026-12-29&jam=10:00",
+  "width": 1440,
+  "height": 900,
+  "js": "document.querySelectorAll('.dn-legend-btn')[0].click(); 'filter kosong'"
+ },
+ {
+  "name": "04-masuk",
+  "email": null,
+  "path": "/masuk",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "05-form-bentrok",
+  "email": "mahasiswa@sipinjam.test",
+  "path": "/pengajuan/baru?ruang=GS2-101&tanggal=2026-12-29&mulai=08:00&selesai=10:00",
+  "width": 1440,
+  "height": 1000,
+  "wait": 5000
+ },
+ {
+  "name": "06-pengajuan-saya",
+  "email": "mahasiswa2@sipinjam.test",
+  "path": "/pengajuan",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "07-detail-tahapan",
+  "email": "dosen@sipinjam.test",
+  "path": "/pengajuan",
+  "width": 1440,
+  "height": 900,
+  "js": "(async () => { location.href = document.querySelector('a[href*=\"/pengajuan/PJM-\"]').href; })()",
+  "after": 3500
+ },
+ {
+  "name": "08-panduan",
+  "email": null,
+  "path": "/panduan",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "09-dasbor-tu",
+  "email": "tu@sipinjam.test",
+  "path": "/admin",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "10-antrean",
+  "email": "tu@sipinjam.test",
+  "path": "/admin/approvals",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "11-detail-peminjaman",
+  "email": "tu@sipinjam.test",
+  "path": "/admin/bookings/4",
+  "width": 1440,
+  "height": 900,
+  "wait": 7000
+ },
+ {
+  "name": "12-denah-admin",
+  "email": "tu@sipinjam.test",
+  "path": "/admin/denah",
+  "width": 1440,
+  "height": 900,
+  "wait": 5000
+ },
+ {
+  "name": "13-laporan-heatmap",
+  "email": "superadmin@sipinjam.test",
+  "path": "/admin/laporan?tab=heatmap-utilisasi&view=excel",
+  "width": 1440,
+  "height": 900,
+  "wait": 8000
+ },
+ {
+  "name": "14-laporan-utilisasi",
+  "email": "superadmin@sipinjam.test",
+  "path": "/admin/laporan?tab=utilisasi-ruang&view=excel",
+  "width": 1440,
+  "height": 900,
+  "wait": 8000
+ },
+ {
+  "name": "15-jadwal-kuliah",
+  "email": "superadmin@sipinjam.test",
+  "path": "/admin/course-schedules",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "16-audit-log",
+  "email": "pimpinan@sipinjam.test",
+  "path": "/admin/audit-logs",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "17-antrean-hp",
+  "email": "tu@sipinjam.test",
+  "path": "/admin/approvals",
+  "width": 390,
+  "height": 844
+ },
+ {
+  "name": "18-laporan-riwayat",
+  "email": "tu@sipinjam.test",
+  "path": "/admin/laporan?tab=riwayat-peminjaman&view=excel",
+  "width": 1440,
+  "height": 900,
+  "wait": 8000
+ },
+ {
+  "name": "19-laporan-jadwal",
+  "email": "tu@sipinjam.test",
+  "path": "/admin/laporan?tab=jadwal-kuliah&view=excel",
+  "width": 1440,
+  "height": 900,
+  "wait": 8000
+ }
+]

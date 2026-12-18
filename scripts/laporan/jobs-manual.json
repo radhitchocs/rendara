@@ -1,0 +1,219 @@
+[
+ {
+  "name": "m01-onboarding",
+  "email": null,
+  "path": "/?lantai=2&tanggal=2026-12-29&jam=10:00",
+  "width": 1440,
+  "height": 900,
+  "keepOnboarding": true
+ },
+ {
+  "name": "m02-menu-hp",
+  "email": null,
+  "path": "/",
+  "width": 390,
+  "height": 844,
+  "js": "document.querySelector('[aria-controls=mobile-menu]').click(); 'menu'"
+ },
+ {
+  "name": "m03-form-tersedia",
+  "email": "mahasiswa@sipinjam.test",
+  "path": "/pengajuan/baru?ruang=GS2-101&tanggal=2026-12-29&mulai=13:00&selesai=15:00",
+  "width": 1440,
+  "height": 1000,
+  "wait": 5000
+ },
+ {
+  "name": "m04-form-ormawa",
+  "email": "ormawa@sipinjam.test",
+  "path": "/pengajuan/baru?ruang=GS2-SEMINAR&tanggal=2026-12-29&mulai=08:00&selesai=12:00",
+  "width": 1440,
+  "height": 1000,
+  "wait": 5000,
+  "js": "window.scrollTo(0, document.querySelector('#purpose').getBoundingClientRect().top + window.scrollY - 140); 'scroll'"
+ },
+ {
+  "name": "m05-pengajuan-saya",
+  "email": "mahasiswa@sipinjam.test",
+  "path": "/pengajuan",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "m06-dialog-batal",
+  "email": "mahasiswa@sipinjam.test",
+  "path": "/pengajuan/PJM-65C977EE",
+  "width": 1440,
+  "height": 900,
+  "js": "[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Batalkan pengajuan').click(); 'dialog'"
+ },
+ {
+  "name": "m08-modal-setujui",
+  "email": "tu@sipinjam.test",
+  "path": "/admin/approvals",
+  "width": 1440,
+  "height": 900,
+  "wait": 4000,
+  "js": "[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Setujui').click(); 'modal'",
+  "after": 2500
+ },
+ {
+  "name": "m09-peminjaman-tab",
+  "email": "tu@sipinjam.test",
+  "path": "/admin/bookings",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "m10-modal-serah-terima",
+  "email": "tu@sipinjam.test",
+  "path": "/admin/bookings/6",
+  "width": 1440,
+  "height": 900,
+  "wait": 5000,
+  "js": "[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Serah-terima').click(); 'modal'",
+  "after": 2500
+ },
+ {
+  "name": "m11-modal-pengembalian",
+  "email": "tu@sipinjam.test",
+  "path": "/admin/bookings/4",
+  "width": 1440,
+  "height": 900,
+  "wait": 5000,
+  "js": "[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Pengembalian').click(); 'modal'",
+  "after": 2500
+ },
+ {
+  "name": "m12-perawatan",
+  "email": "tu@sipinjam.test",
+  "path": "/admin/maintenances",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "m13-perawatan-baru",
+  "email": "tu@sipinjam.test",
+  "path": "/admin/maintenances/create",
+  "width": 1440,
+  "height": 1000
+ },
+ {
+  "name": "m14-daftar-tunggu",
+  "email": "tu@sipinjam.test",
+  "path": "/admin/waitlists",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "m15-poin-sanksi",
+  "email": "tu@sipinjam.test",
+  "path": "/admin/penalty-points",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "m16-ruang",
+  "email": "tu@sipinjam.test",
+  "path": "/admin/rooms",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "m17-import-csv",
+  "email": "tu@sipinjam.test",
+  "path": "/admin/rooms",
+  "width": 1440,
+  "height": 900,
+  "wait": 4000,
+  "js": "[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Import CSV').click(); 'modal'",
+  "after": 2500
+ },
+ {
+  "name": "m18-aset",
+  "email": "laboran@sipinjam.test",
+  "path": "/admin/assets",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "m19-stok",
+  "email": "tu@sipinjam.test",
+  "path": "/admin/asset-stocks",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "m20-kalender",
+  "email": "tu@sipinjam.test",
+  "path": "/admin/academic-calendar-exceptions",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "m21-semester",
+  "email": "tu@sipinjam.test",
+  "path": "/admin/semesters",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "m22-dasbor-laboran",
+  "email": "laboran@sipinjam.test",
+  "path": "/admin",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "m23-antrean-pimpinan",
+  "email": "pimpinan@sipinjam.test",
+  "path": "/admin/approvals",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "m24-gedung",
+  "email": "superadmin@sipinjam.test",
+  "path": "/admin/buildings",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "m25-lantai-edit",
+  "email": "superadmin@sipinjam.test",
+  "path": "/admin/floors/1/edit",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "m26-unit",
+  "email": "superadmin@sipinjam.test",
+  "path": "/admin/units",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "m27-pengguna",
+  "email": "superadmin@sipinjam.test",
+  "path": "/admin/users",
+  "width": 1440,
+  "height": 900
+ },
+ {
+  "name": "m28-pengguna-edit",
+  "email": "superadmin@sipinjam.test",
+  "path": "/admin/users",
+  "width": 1440,
+  "height": 900,
+  "wait": 4000,
+  "js": "location.href = document.querySelector('a[href*=\"/admin/users/\"][href$=\"/edit\"]').href; 'edit'",
+  "after": 4000
+ },
+ {
+  "name": "m29-403-peminjam",
+  "email": "mahasiswa@sipinjam.test",
+  "path": "/admin",
+  "width": 1440,
+  "height": 900
+ }
+]
