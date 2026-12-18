@@ -29,7 +29,7 @@ class GiriSantika2Seeder extends Seeder
     /** Label pendek untuk ruang sempit di denah. */
     private const SHORT_LABELS = [
         'GS2-WC1A' => 'WC', 'GS2-WC1B' => 'WC', 'GS2-WC2A' => 'WC', 'GS2-WC2B' => 'WC', 'GS2-WC3A' => 'WC', 'GS2-WC3B' => 'WC',
-        'GS2-TEKNISI' => 'Tek.', 'GS2-KOORPRODI-MTI' => 'Koor. MTI', 'GS2-MTI' => 'Kelas MTI',
+        'GS2-MUSHOLLA' => 'Mus.', 'GS2-KOORPRODI-MTI' => 'Koor. MTI', 'GS2-MTI' => 'Kelas MTI',
     ];
 
     public function run(): void
@@ -75,7 +75,7 @@ class GiriSantika2Seeder extends Seeder
                     'approval_levels' => $room['levels'] ?? 1,
                     'description' => $room['description'] ?? null,
                     // Nama & posisi ruang dari papan/denah; kapasitas & fasilitas belum diukur di lapangan
-                    'is_verified' => false,
+                    'is_verified' => $room['verified'],
                 ]);
 
                 foreach (self::FACILITY_SETS[$room['facilities'] ?? ''] ?? [] as $code => $quantity) {
@@ -130,8 +130,7 @@ class GiriSantika2Seeder extends Seeder
                     $this->room('GS2-LAB-RBD', 'Lab. Rekayasa dan Bisnis Digital', 'lab', [620, 40, 170, 140], 'S', unit: 'LAB-RBD', capacity: 40,
                         description: 'Papan daftar ruang menulis "Laboratorium Bisnis Digital"; nama mengikuti denah.'),
                     $this->room('GS2-LAB-SAINSDATA', 'Lab. Sains Data', 'lab', [790, 40, 170, 140], 'S', unit: 'LAB-SAINSDATA', capacity: 40),
-                    $this->room('GS2-TEKNISI', 'Ruang Teknisi Lab (belum terverifikasi)', 'teknis', [40, 192, 44, 58], 'E',
-                        description: 'Tulisan di denah kurang terbaca.'),
+                    $this->room('GS2-MUSHOLLA', 'Musholla', 'lainnya', [40, 192, 44, 58], 'E', verified: true),
                     $this->room('GS2-LAB-SCR', 'Lab. SCR', 'lab', [40, 260, 190, 140], 'N', unit: 'LAB-SCR', capacity: 40),
                     $this->room('GS2-LAB-PPSTI', 'Lab. PPSTI', 'lab', [230, 260, 190, 140], 'N', unit: 'LAB-PPSTI', capacity: 40),
                     $this->room('GS2-LAB-INSYDE', 'Lab. INSYDE', 'lab', [420, 260, 220, 140], 'N', unit: 'LAB-INSYDE', capacity: 45),
@@ -180,6 +179,7 @@ class GiriSantika2Seeder extends Seeder
         int $levels = 1,
         ?string $facilities = null,
         ?string $description = null,
+        bool $verified = false,
     ): array {
         $bookable = $unit !== null && $capacity !== null;
 
@@ -195,6 +195,7 @@ class GiriSantika2Seeder extends Seeder
             'levels' => $levels,
             'facilities' => $facilities ?? ($bookable ? $type : null),
             'description' => $description,
+            'verified' => $verified,
         ];
     }
 }

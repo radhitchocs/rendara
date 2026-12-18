@@ -7,7 +7,7 @@ Semua baris berikut ditandai `is_verified = false` di database dan tampil dengan
 | No | Asumsi | Dasar | Yang perlu dicek |
 |---|---|---|---|
 | 1 | **R. Kelas 107 = Fasilkom Lab** (satu ruang, tampil "Fasilkom Lab (R. 107)") | Papan menulis "Ruang Kelas 107", denah menulis "Fasilkom Lab" di posisi yang sama | Nama resmi & fungsi ruang |
-| 2 | Ruang kecil di ujung Lt. 2 dekat Lab Solusi = **"Ruang Teknisi Lab (belum terverifikasi)"**, tidak dipinjamkan | Tulisan di denah kurang terbaca | Nama & fungsi |
+| 2 | Ruang kecil di ujung Lt. 2 dekat Lab Solusi = **Musholla**, tidak dipinjamkan | Sudah dicek lapangan (sebelumnya tertulis "Ruang Teknisi Lab" karena tulisan denah kurang terbaca) | — |
 | 3 | Nama lab mengikuti denah: **"Lab. Rekayasa dan Bisnis Digital"** (papan: "Laboratorium Bisnis Digital") | Denah lebih lengkap | Nama resmi |
 | 4 | Area luas Lt. 3 antara R. Seminar dan tangga = **selasar**, tidak dipinjamkan | Denah tidak memberi label | Fungsi area |
 | 5 | Judul denah Lt. 2 & 3 tertulis "Lantai 1" — dipakai label bahasa Inggris (Second/Third Floor) | Salah cetak papan | — |

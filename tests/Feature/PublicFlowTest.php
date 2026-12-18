@@ -40,6 +40,20 @@ test('beranda menampilkan denah tiga lantai Giri Santika II', function () {
         ->assertSeeInOrder(['aria-label="Hari sebelumnya"', 'dn-date-input', 'aria-label="Hari berikutnya"'], false);
 });
 
+test('ruang kecil Lt. 2 dekat Lab Solusi adalah Musholla, termasuk pada data lama yang masih Ruang Teknisi', function () {
+    $migration = require database_path('migrations/2026_12_18_064703_rename_lab_technician_room_to_musholla.php');
+    $migration->down();
+    expect(Room::where('code', 'GS2-TEKNISI')->exists())->toBeTrue();
+
+    $migration->up();
+
+    $room = Room::where('code', 'GS2-MUSHOLLA')->firstOrFail();
+    expect($room->name)->toBe('Musholla')
+        ->and($room->is_bookable)->toBeFalse()
+        ->and(collect($room->floor->plan_json['rooms'])->firstWhere('code', 'GS2-MUSHOLLA')['label'])->toBe('Mus.');
+    $this->get('/')->assertOk()->assertSee('Musholla')->assertDontSee('Ruang Teknisi');
+});
+
 test('navigasi HP punya tombol Menu berisi semua tautan utama', function () {
     $this->get(route('guide'))->assertOk()
         ->assertSee('aria-controls="mobile-menu"', false)
