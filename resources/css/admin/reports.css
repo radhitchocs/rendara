@@ -375,3 +375,12 @@
         height: 28rem;
     }
 }
+
+/* 9 laporan tidak muat satu baris di layar lebar: tab turun ke baris berikutnya; di HP tetap digeser. */
+@media (min-width: 768px) {
+    .rdr-tabs {
+        flex-wrap: wrap;
+        row-gap: 0.25rem;
+        overflow-x: visible;
+    }
+}

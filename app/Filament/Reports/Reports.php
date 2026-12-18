@@ -20,6 +20,8 @@ final class Reports
             new LateDamageReport,
             new MaintenanceCostReport,
             new BookingRecapReport,
+            new BookingHistoryReport,
+            new CourseScheduleReport,
         ];
 
         return collect($reports)->keyBy(fn (Report $report): string => $report->key())->all();
