@@ -49,7 +49,8 @@ class Reports extends Page
                 ], ReportRegistry::all())),
                 'defaults' => [
                     'start' => $today->copy()->startOfMonth()->toDateString(),
-                    'end' => $today->toDateString(),
+                    // Sampai akhir bulan agar peminjaman yang sudah disetujui untuk tanggal mendatang ikut terhitung.
+                    'end' => $today->copy()->endOfMonth()->toDateString(),
                 ],
                 'isUnitLocked' => $user->role->isUnitManager(),
                 'unitName' => $user->unit?->name,

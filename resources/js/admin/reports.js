@@ -124,10 +124,10 @@ export function rdReport(config) {
         setRange(range) {
             const today = new Date();
             const ranges = {
-                month: [new Date(today.getFullYear(), today.getMonth(), 1), today],
+                month: [new Date(today.getFullYear(), today.getMonth(), 1), new Date(today.getFullYear(), today.getMonth() + 1, 0)],
                 lastMonth: [new Date(today.getFullYear(), today.getMonth() - 1, 1), new Date(today.getFullYear(), today.getMonth(), 0)],
                 days30: [new Date(today.getFullYear(), today.getMonth(), today.getDate() - 29), today],
-                year: [new Date(today.getFullYear(), 0, 1), today],
+                year: [new Date(today.getFullYear(), 0, 1), new Date(today.getFullYear(), 11, 31)],
             };
             const [start, end] = ranges[range];
             this.filters.start = toDateString(start);
