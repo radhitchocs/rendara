@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Http\Responses\LogoutResponse;
 use Filament\Forms\Components\Field;
+use Filament\Http\Responses\Auth\Contracts\LogoutResponse as FilamentLogoutResponse;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Filters\BaseFilter;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -18,7 +20,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(FilamentLogoutResponse::class, LogoutResponse::class);
     }
 
     /**

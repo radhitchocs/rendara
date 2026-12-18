@@ -30,7 +30,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login()
+            // Tanpa ->login(): tamu yang membuka /admin diarahkan ke /masuk, satu halaman masuk untuk semua peran.
             ->brandName('SIPinjam FIK')
             ->databaseNotifications()
             ->brandLogo(fn () => view('filament.brand'))
