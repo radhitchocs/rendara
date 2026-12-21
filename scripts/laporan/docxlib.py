@@ -53,7 +53,15 @@ class Doc:
         self.lists = 0
         self.num_instances = []  # (numId, abstractId)
         self.headings = []  # (level, text)
+        self.anchors = []  # judul dan keterangan gambar/tabel sesuai urutan, dicari halamannya di PDF
+        self.captions = {'Gambar': [], 'Tabel': []}
         self.toc_pages = {}  # text -> page number
+
+    def _anchor_caption(self, caption):
+        kind = caption.split(' ', 1)[0]
+        if kind in self.captions:
+            self.captions[kind].append(caption)
+            self.anchors.append(caption)
 
     # ---- blok -----------------------------------------------------------
     def p(self, text, style=None, align=None, indent=True, keep=False):
@@ -70,10 +78,12 @@ class Doc:
 
     def h1(self, text):
         self.headings.append((1, text))
+        self.anchors.append(text)
         self.body.append(f'<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr>{run(text)}</w:p>')
 
     def h2(self, text):
         self.headings.append((2, text))
+        self.anchors.append(text)
         self.body.append(f'<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr>{run(text)}</w:p>')
 
     def h3(self, text):
@@ -113,6 +123,7 @@ class Doc:
 
     def table(self, header, rows, widths_cm, caption=None, font_half_points=None):
         if caption:
+            self._anchor_caption(caption)
             self.p(caption, style='Caption', keep=True)
         total = sum(widths_cm)
         grid = ''.join(f'<w:gridCol w:w="{int(w / total * TEXT_WIDTH_CM * 567)}"/>' for w in widths_cm)
@@ -140,26 +151,68 @@ class Doc:
         self.body.append(''.join(xml))
         self.body.append('<w:p><w:pPr><w:pStyle w:val="NoIndent"/><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:p>')
 
-    def image(self, path, width_cm, caption, alt):
+    def _media(self, path):
         idx = len(self.media) + 1
         name = f'image{idx}.png'
         rid = f'rIdImg{idx}'
         self.media.append((name, path))
         self.rels.append(f'<Relationship Id="{rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/{name}"/>')
+        return idx, name, rid
+
+    @staticmethod
+    def _pic(idx, name, rid, cx, cy, border=True):
+        line = '<a:ln w="6350"><a:solidFill><a:srgbClr val="808080"/></a:solidFill></a:ln>' if border else ''
+        return ('<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+                f'<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="{idx}" name="{name}"/><pic:cNvPicPr/></pic:nvPicPr>'
+                f'<pic:blipFill><a:blip r:embed="{rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
+                f'<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'
+                f'{line}</pic:spPr></pic:pic></a:graphicData></a:graphic>')
+
+    def image(self, path, width_cm, caption=None, alt='', border=True):
+        idx, name, rid = self._media(path)
         w, h = png_size(path)
         cx = int(width_cm * EMU_PER_CM)
         cy = int(cx * h / w)
+        keep = '<w:keepNext/>' if caption else ''
         self.body.append(
-            f'<w:p><w:pPr><w:pStyle w:val="Figure"/><w:keepNext/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">'
+            f'<w:p><w:pPr><w:pStyle w:val="Figure"/>{keep}</w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">'
             f'<wp:extent cx="{cx}" cy="{cy}"/><wp:docPr id="{idx}" name="Gambar {idx}" descr="{escape(alt, {chr(34): "&quot;"})}"/>'
             '<wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr>'
-            '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
-            f'<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="{idx}" name="{name}"/><pic:cNvPicPr/></pic:nvPicPr>'
-            f'<pic:blipFill><a:blip r:embed="{rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
-            f'<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'
-            '<a:ln w="6350"><a:solidFill><a:srgbClr val="808080"/></a:solidFill></a:ln></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>'
+            f'{self._pic(idx, name, rid, cx, cy, border)}</wp:inline></w:drawing></w:r></w:p>'
         )
-        self.p(caption, style='Caption')
+        if caption:
+            self._anchor_caption(caption)
+            self.p(caption, style='Caption')
+
+    def cover(self, path, alt):
+        """Gambar selebar halaman A4 di belakang teks pada halaman pertama, lalu pindah halaman."""
+        idx, name, rid = self._media(path)
+        cx, cy = int(21.0 * EMU_PER_CM), int(29.7 * EMU_PER_CM)
+        self.body.append(
+            '<w:p><w:pPr><w:pStyle w:val="NoIndent"/></w:pPr><w:r><w:drawing>'
+            '<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="0" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1">'
+            '<wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH>'
+            '<wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV>'
+            f'<wp:extent cx="{cx}" cy="{cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/>'
+            f'<wp:docPr id="{idx}" name="Sampul" descr="{escape(alt, {chr(34): "&quot;"})}"/><wp:cNvGraphicFramePr/>'
+            f'{self._pic(idx, name, rid, cx, cy, border=False)}</wp:anchor></w:drawing></w:r>'
+            '<w:r><w:br w:type="page"/></w:r></w:p>'
+        )
+
+    def list_of(self, kind):
+        """Daftar Gambar atau Daftar Tabel (kind: 'Gambar' / 'Tabel')."""
+        self.body.append(f'__LIST_{kind}__')
+
+    def _list_xml(self, kind):
+        return ''.join(f'<w:p><w:pPr><w:pStyle w:val="TOF"/></w:pPr>{run(text)}<w:r><w:tab/></w:r>{run(str(self.toc_pages.get(text, 0)))}</w:p>'
+                       for text in self.captions[kind])
+
+    def _block_xml(self, block):
+        if block == '__TOC__':
+            return self._toc_xml()
+        if block.startswith('__LIST_'):
+            return self._list_xml(block[7:-2])
+        return block
 
     def toc(self):
         """Daftar isi sebagai field TOC berisi entri jadi (diisi saat save dari self.headings)."""
@@ -186,7 +239,7 @@ class Doc:
         sect = ('<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter"/><w:pgSz w:w="11906" w:h="16838"/>'
                 '<w:pgMar w:top="2268" w:right="1701" w:bottom="1701" w:left="2268" w:header="709" w:footer="709" w:gutter="0"/>'
                 '<w:titlePg/></w:sectPr>')
-        document = f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document {ns}><w:body>{"".join(self._toc_xml() if b == '__TOC__' else b for b in self.body)}{sect}</w:body></w:document>'
+        document = f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document {ns}><w:body>{"".join(self._block_xml(b) for b in self.body)}{sect}</w:body></w:document>'
 
         styles = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
@@ -205,6 +258,7 @@ class Doc:
 <w:style w:type="paragraph" w:styleId="TableText"><w:name w:val="Isi Tabel"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:firstLine="0"/><w:jc w:val="left"/></w:pPr></w:style>
 <w:style w:type="paragraph" w:styleId="TOC1"><w:name w:val="toc 1"/><w:basedOn w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="right" w:leader="dot" w:pos="7938"/></w:tabs><w:spacing w:after="0" w:line="360" w:lineRule="auto"/><w:ind w:firstLine="0"/><w:jc w:val="left"/></w:pPr><w:rPr><w:b/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="TOC2"><w:name w:val="toc 2"/><w:basedOn w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="right" w:leader="dot" w:pos="7938"/></w:tabs><w:spacing w:after="0" w:line="360" w:lineRule="auto"/><w:ind w:left="480" w:firstLine="0"/><w:jc w:val="left"/></w:pPr></w:style>
+<w:style w:type="paragraph" w:styleId="TOF"><w:name w:val="table of figures"/><w:basedOn w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="right" w:leader="dot" w:pos="7938"/></w:tabs><w:spacing w:after="60" w:line="276" w:lineRule="auto"/><w:ind w:left="1134" w:right="567" w:hanging="1134" w:firstLine="0"/><w:jc w:val="left"/></w:pPr></w:style>
 <w:style w:type="paragraph" w:styleId="Reference"><w:name w:val="Daftar Pustaka"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="120" w:line="360" w:lineRule="auto"/><w:ind w:left="709" w:hanging="709"/><w:jc w:val="left"/></w:pPr></w:style>
 <w:style w:type="paragraph" w:styleId="Footer"><w:name w:val="footer"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:firstLine="0"/><w:jc w:val="center"/></w:pPr></w:style>
 <w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/><w:insideH w:val="single" w:sz="4"/><w:insideV w:val="single" w:sz="4"/></w:tblBorders></w:tblPr></w:style>

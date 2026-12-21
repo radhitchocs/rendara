@@ -43,9 +43,9 @@ def columns(table):
 d = Doc()
 
 # ---------------------------------------------------------------- Sampul
-d.blank(2)
 d.p('LAPORAN AKHIR PROYEK', style='Title')
 d.p('MATA KULIAH BASIS DATA LANJUT', style='Title')
+d.image(str(Path(__file__).parent / 'assets/logo-upn.png'), 3.2, alt='Logo UPN “Veteran” Jawa Timur', border=False)
 d.blank(1)
 d.p('**SIPinjam FIK: Sistem Peminjaman Ruang dan Aset Fakultas Ilmu Komputer UPN “Veteran” Jawa Timur Berbasis PostgreSQL**', align='center', indent=False)
 d.p('Studi Kasus Gedung Giri Santika II (FIK 2)', align='center', indent=False)
@@ -54,17 +54,38 @@ d.p('Disusun oleh: **Kelompok 7**', align='center', indent=False)
 for name, npm in [('Bayu Samudro', '25081010099'), ('Agus Bayu Saputra', '25081010065'), ('Muhammad Baqir', '25081010035'), ('Dimas Nurul Yaqin', '25081010110'), ('Radith Pribadi Tegar', '25081010124'), ('Ega Putra Firmansyah', '25081010146'), ('Feivel Timithy Lengkong', '25081010345')]:
     d.p(f'{name} ({npm})', align='center', indent=False)
 d.blank(1)
-d.p('Dosen Pengampu: [Nama Dosen]', align='center', indent=False)
-d.p('Kelas: [Kelas]', align='center', indent=False)
+d.p('Dosen Pengampu: Ani Dijah Rahajoe', align='center', indent=False)
+d.p('Kelas: Basis Data Lanjut F081', align='center', indent=False)
 d.blank(1)
-for line in ['PROGRAM STUDI [NAMA PROGRAM STUDI]', 'FAKULTAS ILMU KOMPUTER', 'UNIVERSITAS PEMBANGUNAN NASIONAL “VETERAN” JAWA TIMUR', '2026']:
+for line in ['PROGRAM STUDI INFORMATIKA', 'FAKULTAS ILMU KOMPUTER', 'UNIVERSITAS PEMBANGUNAN NASIONAL “VETERAN” JAWA TIMUR', '2026']:
     d.p(f'**{line}**', align='center', indent=False)
 
-# ---------------------------------------------------------------- Daftar isi
+# ---------------------------------------------------------------- Kata pengantar
+d.page_break()
+d.p('**KATA PENGANTAR**', align='center', indent=False)
+d.blank(1)
+d.p('Puji syukur kami panjatkan ke hadirat Tuhan Yang Maha Esa atas rahmat dan karunia-Nya sehingga laporan akhir proyek berjudul “SIPinjam FIK: Sistem Peminjaman Ruang dan Aset Fakultas Ilmu Komputer UPN “Veteran” Jawa Timur Berbasis PostgreSQL” ini dapat diselesaikan. Laporan ini disusun untuk memenuhi tugas mata kuliah Basis Data Lanjut kelas F081, Program Studi Informatika, Fakultas Ilmu Komputer UPN “Veteran” Jawa Timur.')
+d.p('Laporan ini membahas perancangan dan implementasi aplikasi peminjaman ruang dan alat dengan uji coba di Gedung Giri Santika II (FIK 2). Fokus utama proyek adalah penerapan fitur basis data lanjut, antara lain exclusion constraint, trigger, function PL/pgSQL, Row Level Security, materialized view, dan window function, untuk menjaga aturan peminjaman langsung di dalam basis data PostgreSQL.')
+d.p('Kami mengucapkan terima kasih kepada Ani Dijah Rahajoe selaku dosen pengampu mata kuliah Basis Data Lanjut atas bimbingan dan ilmu yang diberikan selama perkuliahan, serta kepada semua pihak yang telah membantu penyusunan proyek ini.')
+d.p('Kami menyadari bahwa laporan dan aplikasi ini masih memiliki kekurangan. Oleh karena itu, kritik dan saran yang membangun sangat kami harapkan. Semoga laporan ini bermanfaat bagi pembaca dan bagi pengembangan layanan peminjaman ruang di lingkungan Fakultas Ilmu Komputer.')
+d.blank(1)
+d.p('Surabaya, Desember 2026', align='right', indent=False)
+d.blank(1)
+d.p('**Kelompok 7**', align='right', indent=False)
+
+# ---------------------------------------------------------------- Daftar isi, gambar, tabel
 d.page_break()
 d.p('**DAFTAR ISI**', align='center', indent=False)
 d.blank(1)
 d.toc()
+d.page_break()
+d.p('**DAFTAR GAMBAR**', align='center', indent=False)
+d.blank(1)
+d.list_of('Gambar')
+d.page_break()
+d.p('**DAFTAR TABEL**', align='center', indent=False)
+d.blank(1)
+d.list_of('Tabel')
 
 # ================================================================ BAB I
 d.h1('BAB I PENDAHULUAN')
@@ -442,8 +463,8 @@ d.image(str(SHOT / '03-filter-status.png'), 14.0, 'Gambar 5.2 Filter status “K
         'Denah Lantai 3 dengan filter status Kosong aktif; R. Seminar dan R. Kelas 303 ditonjolkan')
 
 d.h2('5.2 Halaman Masuk')
-d.p('Semua peran masuk melalui satu halaman yang sama menggunakan email dan kata sandi. Peminjam diarahkan ke halaman Pengajuan saya, sedangkan pengelola diarahkan ke panel. Membuka alamat panel tanpa masuk maupun keluar dari panel juga kembali ke halaman ini. Bila akun peminjam membuka alamat panel, aplikasi menampilkan penjelasan bahwa akun tersebut tidak memiliki akses beserta tombol untuk keluar dan masuk dengan akun lain. Untuk keperluan demonstrasi, halaman ini menampilkan daftar akun demo yang dapat diklik untuk mengisi formulir.')
-d.image(str(SHOT / '04-masuk.png'), 14.0, 'Gambar 5.3 Halaman masuk dengan daftar akun demo', 'Halaman Masuk SIPinjam FIK')
+d.p('Semua peran masuk melalui satu halaman yang sama menggunakan email dan kata sandi. Peminjam diarahkan ke halaman Pengajuan saya, sedangkan pengelola diarahkan ke panel. Membuka alamat panel tanpa masuk maupun keluar dari panel juga kembali ke halaman ini. Bila akun peminjam membuka alamat panel, aplikasi menampilkan penjelasan bahwa akun tersebut tidak memiliki akses beserta tombol untuk keluar dan masuk dengan akun lain. Daftar akun demo yang dapat diklik untuk mengisi formulir dapat ditampilkan untuk keperluan demonstrasi melalui pengaturan `SIPINJAM_SHOW_DEMO_ACCOUNTS`; pada production daftar tersebut disembunyikan.')
+d.image(str(SHOT / '04-masuk.png'), 14.0, 'Gambar 5.3 Halaman masuk', 'Halaman Masuk SIPinjam FIK berisi isian email dan kata sandi')
 
 d.h2('5.3 Pengajuan Peminjaman')
 d.p('Formulir pengajuan terdiri atas tiga bagian: waktu, ruang dan alat, serta kegiatan. Panel ringkasan di sebelah kanan menampilkan ruang, tanggal, jam, pengelola, kapasitas, dan alur persetujuan, sekaligus memeriksa ketersediaan secara langsung. Pada Gambar 5.4, R. Kelas 101 pada pukul 08.00–10.00 bentrok dengan dua jadwal kuliah sehingga tombol kirim dinonaktifkan dan sistem menawarkan jam kosong terdekat serta pilihan daftar tunggu. Walaupun pemeriksaan ini dilakukan di antarmuka, keputusan akhir tetap diambil oleh basis data saat pengajuan dikirim.')
@@ -535,11 +556,50 @@ for ref in [
 ]:
     d.p(ref, style='Reference')
 
+# ================================================================ Lampiran
+d.h1('LAMPIRAN')
+d.h2('Lampiran A. Alamat Aplikasi dan Kode Sumber')
+d.table(['Keterangan', 'Alamat'], [
+    ['Situs peminjam', 'https://sipinjam-fik.vercel.app'],
+    ['Panel pengelola', 'https://sipinjam-fik.vercel.app/admin'],
+    ['Panduan meminjam', 'https://sipinjam-fik.vercel.app/panduan'],
+    ['Kode sumber', 'https://github.com/radhitchocs/rendara'],
+], [4.5, 10.5], caption='Tabel A.1 Alamat aplikasi dan kode sumber')
+d.p('Petunjuk penggunaan setiap menu dijelaskan secara rinci pada dokumen terpisah, yaitu Buku Petunjuk Penggunaan SIPinjam FIK.')
+
+d.h2('Lampiran B. Akun Uji per Peran')
+d.p('Akun berikut tersedia pada production untuk mencoba setiap peran. Kata sandi akun uji tidak dicantumkan pada laporan ini dan diberikan langsung oleh kelompok.')
+d.table(['Peran', 'Email', 'Unit / keterangan'], [
+    ['Superadmin', 'superadmin@sipinjam.test', 'Seluruh data'],
+    ['Pimpinan (Wakil Dekan II)', 'pimpinan@sipinjam.test', 'Persetujuan tingkat 2, laporan, audit log'],
+    ['Tata Usaha', 'tu@sipinjam.test', 'TU FIK: ruang kelas dan R. Seminar'],
+    ['Laboran', 'laboran@sipinjam.test', 'Laboratorium INSYDE'],
+    ['Laboran', 'laboran.sainsdata@sipinjam.test', 'Laboratorium Sains Data'],
+    ['Dosen', 'dosen@sipinjam.test', 'Peminjam'],
+    ['Ormawa', 'ormawa@sipinjam.test', 'Peminjam (Himpunan Mahasiswa Informatika)'],
+    ['Mahasiswa', 'mahasiswa@sipinjam.test', 'Peminjam'],
+    ['Mahasiswa', 'mahasiswa2@sipinjam.test', 'Peminjam dengan poin sanksi (akun diblokir)'],
+], [3.4, 6.6, 5.0], caption='Tabel B.1 Akun uji per peran', font_half_points=22)
+
+d.h2('Lampiran C. Daftar Skrip Demonstrasi SQL')
+d.table(['Skrip', 'Fitur yang didemonstrasikan'], [
+    ['`01_anti_bentrok.sql`', 'Exclusion constraint (GiST + tstzrange) menolak pemakaian ruang yang bentrok'],
+    ['`02_generate_series_jadwal.sql`', 'Jadwal kuliah mingguan dibentangkan menjadi slot nyata dengan generate_series'],
+    ['`03_stok_berjumlah.sql`', 'Trigger dan advisory lock mencegah peminjaman alat melebihi stok'],
+    ['`04_waitlist_otomatis.sql`', 'Daftar tunggu naik otomatis ketika slot dilepas'],
+    ['`05_sanksi_blokir.sql`', 'Poin sanksi keterlambatan/kerusakan dan blokir akun otomatis'],
+    ['`06_rls_per_unit.sql`', 'Row Level Security membatasi data per unit pengelola'],
+    ['`07_concurrency_skip_locked.sql`', 'FOR UPDATE SKIP LOCKED dan advisory lock pada dua sesi bersamaan'],
+    ['`08_materialized_view_laporan.sql`', 'Materialized view laporan dan REFRESH CONCURRENTLY'],
+    ['`09_window_cte_laporan.sql`', 'Window function, CTE, percentile, dan GROUPING SETS pada function laporan'],
+    ['`10_audit_log.sql`', 'Audit log otomatis melalui trigger'],
+], [7.4, 7.6], caption='Tabel C.1 Skrip demonstrasi SQL pada folder database/sql-demo', font_half_points=22)
+
 import json, os
 pages_file = os.environ.get('TOC_PAGES')
 if pages_file and os.path.exists(pages_file):
     d.toc_pages = json.load(open(pages_file))
-json.dump([t for _, t in d.headings], open(os.environ.get('HEADINGS_OUT', '/dev/null'), 'w'))
+json.dump(d.anchors, open(os.environ.get('HEADINGS_OUT', '/dev/null'), 'w'))
 OUT.parent.mkdir(parents=True, exist_ok=True)
-d.save(str(OUT), 'Laporan Akhir SIPinjam FIK', 'Kelompok SIPinjam FIK')
+d.save(str(OUT), 'Laporan Akhir SIPinjam FIK', 'Kelompok 7')
 print('wrote', OUT)

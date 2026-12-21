@@ -38,24 +38,10 @@ def blok(akses, url, tujuan, langkah, hasil=None, catatan=None):
 
 
 # ================================================================ Sampul
-d.blank(3)
-d.p('BUKU PETUNJUK PENGGUNAAN', style='Title')
-d.blank(1)
-d.p('**Aplikasi SIPinjam FIK**', align='center', indent=False)
-d.p('**Sistem Peminjaman Ruang dan Aset Fakultas Ilmu Komputer**', align='center', indent=False)
-d.p('Uji coba: Gedung Giri Santika II (FIK 2)', align='center', indent=False)
-d.blank(2)
-d.p('Disusun Oleh: **Kelompok 7**', align='center', indent=False)
-for name, npm in [('Bayu Samudro', '25081010099'), ('Agus Bayu Saputra', '25081010065'), ('Muhammad Baqir', '25081010035'), ('Dimas Nurul Yaqin', '25081010110'), ('Radith Pribadi Tegar', '25081010124'), ('Ega Putra Firmansyah', '25081010146'), ('Feivel Timithy Lengkong', '25081010345')]:
-    d.p(f'{name} (NPM: {npm})', align='center', indent=False)
-d.blank(1)
-d.p('Dosen Pengampu: [Nama Dosen]', align='center', indent=False)
-d.blank(2)
-d.p('**FAKULTAS ILMU KOMPUTER**', align='center', indent=False)
-d.p('**UNIVERSITAS PEMBANGUNAN NASIONAL “VETERAN” JAWA TIMUR**', align='center', indent=False)
-d.p('**2026**', align='center', indent=False)
+# Desain sampul: cover-manual.html, dirender ke assets/cover-manual.png (perintah ada di berkas HTML).
+d.cover(str(Path(__file__).parent / 'assets/cover-manual.png'),
+        'Sampul Buku Petunjuk Penggunaan SIPinjam FIK, Kelompok 7, mata kuliah Basis Data Lanjut kelas F081, dosen pengampu Ani Dijah Rahajoe')
 
-d.page_break()
 d.p('**DAFTAR ISI**', align='center', indent=False)
 d.blank(1)
 d.toc()
@@ -89,14 +75,14 @@ d.bullets([
 # ================================================================ 2
 d.h1('2. Akun dan Akses')
 d.h2('2.1 Masuk ke Aplikasi')
-gambar(L / '04-masuk.png', 'Halaman Masuk', 'Halaman Masuk dengan isian email dan kata sandi serta daftar akun demo')
+gambar(L / '04-masuk.png', 'Halaman Masuk', 'Halaman Masuk dengan isian email dan kata sandi')
 blok('Semua pengguna', f'Tombol **Masuk** di pojok kanan atas, atau {SITE}/masuk',
      'Masuk menggunakan akun yang terdaftar.',
      ['Buka situs SIPinjam FIK, lalu klik **Masuk**.',
       'Isi **Email** dan **Kata sandi**. Centang **Ingat saya** bila perangkat milik pribadi.',
       'Klik tombol **Masuk**.'],
      'Mahasiswa, ormawa, dan dosen diarahkan ke halaman **Pengajuan saya**. Laboran, TU, pimpinan, dan superadmin diarahkan ke panel pengelola.',
-     'Halaman ini dipakai oleh semua peran, termasuk pengelola. Pada masa uji coba, halaman ini menampilkan daftar akun demo; klik salah satu email untuk mengisi formulir secara otomatis. Percobaan masuk dibatasi 10 kali per menit untuk setiap akun.')
+     'Halaman ini dipakai oleh semua peran, termasuk pengelola. Percobaan masuk dibatasi 10 kali per menit untuk setiap akun.')
 
 d.h2('2.2 Membuka Panel Pengelola')
 blok('Laboran, TU, pimpinan, superadmin', f'{SITE}/admin, atau tautan **Panel pengelola** di bagian bawah situs',
@@ -394,19 +380,14 @@ for q, a in [
     d.p(a)
 
 # ================================================================ 8
-d.h1('8. Kontak Bantuan')
-d.p('Untuk kendala penggunaan atau perubahan data, hubungi:')
-d.bullets(['**Tata Usaha FIK:** [email/nomor kontak TU FIK]', '**Pengelola aplikasi:** [nama dan email pengelola]'])
-
-# ================================================================ 9
-d.h1('9. Penutup')
+d.h1('8. Penutup')
 d.p('Buku petunjuk ini menjelaskan penggunaan SIPinjam FIK sesuai fitur yang tersedia pada masa uji coba di Gedung Giri Santika II. Data kapasitas, fasilitas, jadwal kuliah, dan inventaris alat yang tampil saat ini masih berupa data contoh dan akan diperbarui setelah verifikasi lapangan. Fitur pendaftaran mandiri, lupa kata sandi, dan notifikasi email/WhatsApp belum tersedia.')
 d.p('Masukan dari pengguna sangat membantu pengembangan aplikasi selanjutnya, termasuk penambahan gedung lain di lingkungan Fakultas Ilmu Komputer.')
 
 pages_file = os.environ.get('TOC_PAGES')
 if pages_file and os.path.exists(pages_file):
     d.toc_pages = json.load(open(pages_file))
-json.dump([t for _, t in d.headings], open(os.environ.get('HEADINGS_OUT', '/dev/null'), 'w'))
+json.dump(d.anchors, open(os.environ.get('HEADINGS_OUT', '/dev/null'), 'w'))
 OUT.parent.mkdir(parents=True, exist_ok=True)
-d.save(str(OUT), 'Buku Petunjuk Penggunaan SIPinjam FIK', 'Kelompok SIPinjam FIK')
+d.save(str(OUT), 'Buku Petunjuk Penggunaan SIPinjam FIK', 'Kelompok 7')
 print('wrote', OUT, 'gambar', fig[0])
